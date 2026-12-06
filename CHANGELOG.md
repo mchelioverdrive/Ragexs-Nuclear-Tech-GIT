@@ -9,3 +9,7 @@
 - Give nine roster airframes configurable MIRV payloads. Their carriers release tracked warheads with independent descents and impacts. Reuse the existing payload effects and persist in-flight carrier and warhead state.
 - Give roster classes distinct launch and flight profiles. Display each airframe's configured loadout and compatible launch platforms while preserving existing recipes and registry IDs.
 - Center and fit the spinning roster missile and airframe models within 16×16 inventory slots.
+
+2026-12-06 02:35 — Keep colorless gases invisible in the world
+
+- Exclude carbon monoxide, radon, tomb gas, flammable gas, and explosive gas from chunk render passes and keep their block textures out of world particles. Preserve their inventory icons, gas detection, and simulation. Fire smoke and the designed effects of visible gases remain separate.

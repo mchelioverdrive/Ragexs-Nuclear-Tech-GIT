@@ -76,6 +76,8 @@ ABM and micro missiles are no longer pre-fueled. Load **Rocket Fuel** into the l
 
 Machines that burn fuel or handle exhaust can produce carbon monoxide while running. This includes fireboxes, heating ovens, and fluid burners when they are consuming fuel. Ordinary fire also releases carbon monoxide near active players, so fireplaces and accidental indoor fires need ventilation too. Read machine tooltips for the carbon monoxide warning and ventilate enclosed work areas before operating those machines. Steel grates, item grates, and air vents can help vent carbon monoxide from enclosed spaces.
 
+Carbon monoxide is invisible. The Pollution Detector's CO reading and the Gas Sensor can detect it. The fire produces its own visible smoke.
+
 Combustion machines also stop operating while water touches a side or top of any part of their multiblock. Keep every exposed multiblock face dry; water directly below a machine does not trigger this shutdown.
 
 ## Atmosphere-dependent machinery

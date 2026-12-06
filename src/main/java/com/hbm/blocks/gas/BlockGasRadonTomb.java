@@ -17,7 +17,7 @@ import net.minecraft.init.Blocks;
 import net.minecraft.world.World;
 import net.minecraftforge.common.util.ForgeDirection;
 
-public class BlockGasRadonTomb extends BlockGasBase {
+public class BlockGasRadonTomb extends BlockGasInvisible {
 	
 	/*
 	 * You should not have come here.

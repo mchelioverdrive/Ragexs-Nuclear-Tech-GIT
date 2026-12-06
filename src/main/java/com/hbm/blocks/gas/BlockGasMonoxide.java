@@ -18,7 +18,7 @@ import net.minecraft.util.MathHelper;
 import net.minecraft.world.World;
 import net.minecraftforge.common.util.ForgeDirection;
 
-public class BlockGasMonoxide extends BlockGasBase {
+public class BlockGasMonoxide extends BlockGasInvisible {
 
 	private static final String EXPOSURE_KEY = "hbmMonoxideExposure";
 	private static final String LAST_EXPOSURE_KEY = "hbmMonoxideLastExposure";

@@ -15,7 +15,7 @@ import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.world.World;
 import net.minecraftforge.common.util.ForgeDirection;
 
-public class BlockGasRadon extends BlockGasBase {
+public class BlockGasRadon extends BlockGasInvisible {
 
 	public BlockGasRadon() {
 		super(0.1F, 0.8F, 0.1F);

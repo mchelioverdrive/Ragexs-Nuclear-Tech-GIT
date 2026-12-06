@@ -13,7 +13,7 @@ import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
 import net.minecraftforge.common.util.ForgeDirection;
 
-public class BlockGasFlammable extends BlockGasBase {
+public class BlockGasFlammable extends BlockGasInvisible {
 	
 	public static HashSet<Block> fireSources = new HashSet();
 	
