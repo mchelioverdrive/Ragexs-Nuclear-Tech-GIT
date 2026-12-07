@@ -60,10 +60,18 @@ public class NBTStructure {
 		public final int fixedHeight;
 		public final java.util.function.Predicate<BiomeGenBase> biomeRule;
 		public final SpawnRule spawnRule;
+		private final com.hbm.config.StructureConfig.Feature feature;
 
 		public Definition(String id, ResourceLocation resource, int dimension, int rarity, int centerOffsetX, int centerOffsetZ,
 			HeightStrategy heightStrategy, int fixedHeight, java.util.function.Predicate<BiomeGenBase> biomeRule, SpawnRule spawnRule) {
-			if(rarity < 1) throw new IllegalArgumentException("Structure rarity must be positive");
+			this(id, resource, dimension, rarity, centerOffsetX, centerOffsetZ, heightStrategy, fixedHeight, biomeRule, spawnRule, null);
+		}
+
+		public Definition(String id, ResourceLocation resource, int dimension, int rarity, int centerOffsetX, int centerOffsetZ,
+			HeightStrategy heightStrategy, int fixedHeight, java.util.function.Predicate<BiomeGenBase> biomeRule, SpawnRule spawnRule,
+			com.hbm.config.StructureConfig.Feature feature) {
+			if(rarity < 0) throw new IllegalArgumentException("Structure rarity must be nonnegative");
+			this.feature = feature;
 			this.id = id;
 			this.structure = getOrLoad(resource);
 			this.dimension = dimension;
@@ -416,6 +424,7 @@ public class NBTStructure {
 		@Override
 		public boolean addComponentParts(World world, Random rand, StructureBoundingBox box) {
 			if(structure == null) return false;
+			if(definition != null && definition.feature != null && !definition.feature.enabled(world)) return true;
 			if(!heightSet) {
 				int total = 0;
 				int samples = 0;
@@ -427,6 +436,7 @@ public class NBTStructure {
 				}
 				setHeight((samples > 0 ? total / samples : 64) - 1);
 			}
+			if(definition != null && definition.feature != null && !definition.feature.acceptsHeight(boundingBox.minY)) return true;
 			return structure.build(world, boundingBox, box);
 		}
 	}
@@ -450,6 +460,7 @@ public class NBTStructure {
 		}
 
 		public void generateStructures(World world, Random rand, IChunkProvider chunkProvider, int chunkX, int chunkZ) {
+			if(definition.rarity == 0 || definition.feature != null && !definition.feature.enabled(world)) return;
 			try {
 				func_151539_a(chunkProvider, world, chunkX, chunkZ, null);
 				generateStructuresInChunk(world, rand, chunkX, chunkZ);
@@ -465,7 +476,9 @@ public class NBTStructure {
 
 		@Override
 		protected boolean canSpawnStructureAtCoords(int chunkX, int chunkZ) {
-			if(worldObj.provider.dimensionId != definition.dimension) return false;
+			if(worldObj.provider.dimensionId != definition.dimension || definition.rarity == 0) return false;
+			if(definition.feature != null && (!definition.feature.enabled(worldObj)
+					|| !definition.feature.acceptsBiome(worldObj, (chunkX << 4) + 8, (chunkZ << 4) + 8))) return false;
 			if(definition.biomeRule != null && !definition.biomeRule.test(worldObj.getWorldChunkManager().getBiomeGenAt((chunkX << 4) + 8, (chunkZ << 4) + 8))) return false;
 			return (definition.rarity == 1 || rand.nextInt(definition.rarity) == 0)
 				&& (definition.spawnRule == null || definition.spawnRule.canSpawn(worldObj, chunkX, chunkZ));

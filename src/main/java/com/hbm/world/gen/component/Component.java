@@ -381,7 +381,8 @@ abstract public class Component extends StructureComponent {
 		
 		if(inventory != null) {
 			amount = (int)Math.floor(amount * StructureConfig.lootAmountFactor);
-			WeightedRandomChestContent.generateChestContents(rand, content, inventory, amount < 1 ? 1 : amount);
+			if(StructureConfig.lootAmountFactor > 0 && content.length != 0)
+				WeightedRandomChestContent.generateChestContents(rand, content, inventory, Math.max(1, amount));
 			return true;
 		}
 		
@@ -414,7 +415,8 @@ abstract public class Component extends StructureComponent {
 		
 		if(inventory != null && lock != null) {
 			amount = (int)Math.floor(amount * StructureConfig.lootAmountFactor);
-			WeightedRandomChestContent.generateChestContents(rand, content, inventory, amount < 1 ? 1 : amount);
+			if(StructureConfig.lootAmountFactor > 0 && content.length != 0)
+				WeightedRandomChestContent.generateChestContents(rand, content, inventory, Math.max(1, amount));
 			
 			lock.setPins(rand.nextInt(999) + 1);
 			lock.setMod(mod);

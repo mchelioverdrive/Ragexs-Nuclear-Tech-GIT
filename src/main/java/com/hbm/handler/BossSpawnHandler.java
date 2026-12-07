@@ -82,11 +82,13 @@ public class BossSpawnHandler {
 		//	}
 		//}
 
-		if(MobConfig.enableRaids && !data.impact) {
+		if(MobConfig.enableRaids && MobConfig.raidDelay > 0 && MobConfig.raidChance > 0
+				&& (MobConfig.raidAmount > 0 || MobConfig.raidDrones > 0) && !data.impact) {
 
 			if(world.getTotalWorldTime() % MobConfig.raidDelay == 0) {
 
-				if(world.rand.nextInt(MobConfig.raidChance) == 0 && !world.playerEntities.isEmpty() && world.provider.isSurfaceWorld()) {
+				if(MobConfig.raidChance > 0 && !world.playerEntities.isEmpty() && world.provider.isSurfaceWorld()
+						&& world.rand.nextInt(MobConfig.raidChance) == 0) {
 
 					for(Object obj : world.loadedEntityList) {
 						if(obj instanceof EntityFRIEND) return;

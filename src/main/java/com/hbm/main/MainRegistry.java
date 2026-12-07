@@ -1272,9 +1272,13 @@ public class MainRegistry {
 
     private void loadConfig(FMLPreInitializationEvent event) {
 
-		Configuration config = new Configuration(event.getSuggestedConfigurationFile());
+		RtmConfiguration config;
+        try {
+            config = new RtmConfiguration(event.getSuggestedConfigurationFile(), false);
+        } catch(java.io.IOException | IllegalArgumentException ex) {
+            throw new IllegalStateException("Could not read hbm.cfg. Correct the configuration error and restart.", ex);
+        }
         mainConfiguration = config;
-		config.load();
 
 		GeneralConfig.loadFromConfig(config);
 		com.hbm.config.GeminiConfig.loadFromConfig(config);
@@ -1309,12 +1313,16 @@ public class MainRegistry {
 		com.hbm.config.SettlementConfig.settings = new com.hbm.config.SettlementConfig.Values(config);
 		SpaceConfig.loadFromConfig(config);
 
-		config.save();
+		try {
+			config.saveValidated();
+		} catch(java.io.IOException ex) {
+			throw new IllegalStateException("Could not save or back up hbm.cfg. Check the configuration directory and restart.", ex);
+		}
 
 		try {
 			if(GeneralConfig.enableThermosPreventer && Class.forName("thermos.ThermosClassTransformer") != null) {
 				throw new IllegalStateException("The mod tried to start on a Thermos or it's fork server and therefore stopped. To allow the server to start on Thermos, change the appropriate "
-						+ "config entry (0.00 in hbm.cfg). This was done because, by default, Thermos "
+						+ "config entry (compatibility.crashOnThermos in hbm.cfg). This was done because, by default, Thermos "
 						+ "uses a so-called \"optimization\" feature that reduces tile ticking a lot, which will inevitably break a lot of machines. Most people aren't even aware "
 						+ "of this, and start blaming random mods for all their stuff breaking. In order to adjust or even disable this feature, edit \"tileentities.yml\" in your "
 						+ "Thermos install folder. If you believe that crashing the server until a config option is changed is annoying, then I would agree, but it's still preferable "

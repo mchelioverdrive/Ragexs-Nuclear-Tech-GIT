@@ -71,7 +71,7 @@ Requires operator permission level 2; console and other dimensions control the s
 
 Requires operator permission level 2. Rereads `config/hbm.cfg`, validates it before applying supported runtime settings, and reports errors while retaining previous valid values. Supports dedicated-server console and integrated servers. Reloads Gemini settings (including activation mode, hostile suppression multipliers, and population limits), mace and bear mace gameplay settings, server logging/diagnostics and login options. Woodcrawler biome spawn weight, entity, block and item registration, recipes, and JSON machine files are startup-only for this command. Existing world gamerules, invasion progression, entities and saved conversion/incubation timelines remain intact. See [the supported settings and spawn-hook limitations](configuration.md#live-server-configuration-reload).
 
-Use `/gamerule geminionly true|false` to change the current save's automatic hostile spawn filter immediately. Its initial default is `21_gemini.geminiOnly=false`; configuration reload never replaces an existing gamerule value.
+Use `/gamerule geminionly true|false` to change the current save's automatic hostile spawn filter immediately. Its initial default is `entities.gemini.geminiOnly=false`; configuration reload never replaces an existing gamerule value.
 
 ### `/ntmdisease inspect|clear <player|entityId> [rabies|deep_root]`
 

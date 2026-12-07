@@ -108,17 +108,22 @@ public final class SettlementGenerator implements IWorldGenerator {
         session.progress(chunk).seeded = true;
 
         Values config = SettlementConfig.settings;
+        boolean any = false;
+        for(SettlementKind kind : KINDS) if(kind.frequency(world, config) > 0) { any = true; break; }
+        if(!any) return;
         Random random = new Random(world.getSeed() ^ (long) cx * 341873128712L ^ (long) cz * 132897987541L ^ 0x73B604C1326F20E7L);
         int start = random.nextInt(KINDS.length - 1);
         for(int i = 0; i < KINDS.length - 1; i++) {
             SettlementKind kind = KINDS[(start + i) % (KINDS.length - 1)];
-            int frequency = kind.frequency(config);
+            int frequency = kind.frequency(world, config);
             if(frequency == 0 || random.nextInt(frequency) != 0) continue;
             int x = (cx << 4) + 8, z = (cz << 4) + 8;
             if(Math.abs(x) >= 29999600 || Math.abs(z) >= 29999600) return;
             BiomeGenBase biome = world.getWorldChunkManager().getBiomeGenAt(x, z);
-            Candidate candidate = new Candidate(SettlementDistrict.alternatives(kind, x, z, random.nextLong(), config),
-                    chunk.getHeightValue(x & 15, z & 15) - 1, world.getTotalWorldTime());
+            int y = chunk.getHeightValue(x & 15, z & 15) - 1;
+            if(!kind.feature().acceptsBiome(biome) || !kind.feature().acceptsHeight(y)) continue;
+            Candidate candidate = new Candidate(SettlementDistrict.alternatives(world, kind, x, z, random.nextLong(), config),
+                    y, world.getTotalWorldTime());
             if(!BiomeDictionary.isBiomeOfType(biome, Type.PLAINS) && !BiomeDictionary.isBiomeOfType(biome, Type.SAVANNA)
                     && !BiomeDictionary.isBiomeOfType(biome, Type.SPARSE)) {
                 diagnostic(world, "rejected", candidate.description(), "biome " + biome.biomeName);
@@ -206,7 +211,7 @@ public final class SettlementGenerator implements IWorldGenerator {
 
         // Serialize terrain mutation so overlapping wand jobs apply in order.
         Site site = session.data(world).nextPlacement();
-        if(site != null) {
+        if(site != null && (!site.natural || natural && (site.placement == null || site.placement.kind.frequency(world, config) > 0))) {
             place(world, provider, session, site, config.workPerTick);
             return;
         }
@@ -245,7 +250,7 @@ public final class SettlementGenerator implements IWorldGenerator {
             while(layouts.hasNext()) {
                 SettlementDistrict district = layouts.next();
                 String rejection = null;
-                if(!district.enabled(config)) rejection = "structure types or connected roads disabled by configuration";
+                if(!district.enabled(world, config, candidate.surfaceY)) rejection = "structure types or connected roads disabled by configuration";
                 else if(session.data.tooClose(district.bounds, config.separation)) rejection = "site separation or overlap";
                 if(rejection == null) {
                     Availability state = session.availability(provider, district);
@@ -282,7 +287,7 @@ public final class SettlementGenerator implements IWorldGenerator {
     private static void survey(WorldServer world, ChunkProviderServer provider, Session session, int budget) {
         Draft draft = session.draft;
         boolean natural = draft.site.natural;
-        if(natural && (draft.changed || !naturalAllowed(world) || !draft.district.enabled(SettlementConfig.settings))) {
+        if(natural && (draft.changed || !naturalAllowed(world) || !draft.district.enabled(world, SettlementConfig.settings, draft.candidate.surfaceY))) {
             rejectSurvey(world, provider, session, draft, "site edited or natural generation disabled during survey", false);
             return;
         }
@@ -718,7 +723,7 @@ public final class SettlementGenerator implements IWorldGenerator {
 
     private static boolean naturalAllowed(World world) {
         return world instanceof WorldServer && world.provider.dimensionId == 0 && !StaplerWorldType.suppressStructures(world)
-                && (StructureConfig.enableStructures == 1 || StructureConfig.enableStructures == 2 && world.getWorldInfo().isMapFeaturesEnabled());
+                && StructureConfig.masterEnabled(world, false) && StructureConfig.allowedByMapFlag(world, StructureConfig.enableStructures);
     }
 
     private static ChunkProviderServer provider(World world) {

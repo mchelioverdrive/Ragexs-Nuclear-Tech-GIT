@@ -1,6 +1,8 @@
 package com.hbm.world.gen.structure;
 
 import com.hbm.config.SettlementConfig.Values;
+import com.hbm.config.StructureConfig.Feature;
+import net.minecraft.world.World;
 
 public enum SettlementKind {
     RESTAURANT("mcdonalds", "classic", "modern", "roadside"),
@@ -29,6 +31,10 @@ public enum SettlementKind {
         if((this == FARM && variant == 3) || (this == HOUSE && (variant == 4 || variant == 5))) return 0;
         return -1;
     }
+
+    Feature feature() { return Feature.valueOf(name()); }
+
+    int frequency(World world, Values config) { return this != ROAD && feature().enabled(world) ? frequency(config) : 0; }
 
     int frequency(Values config) {
         switch(this) {

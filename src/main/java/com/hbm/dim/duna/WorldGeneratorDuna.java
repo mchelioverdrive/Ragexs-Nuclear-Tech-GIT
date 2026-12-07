@@ -7,6 +7,7 @@ import com.hbm.blocks.BlockEnums;
 import com.hbm.blocks.ModBlocks;
 import com.hbm.config.SpaceConfig;
 import com.hbm.config.WorldConfig;
+import com.hbm.config.StructureConfig.Feature;
 import com.hbm.dim.CelestialBody;
 import com.hbm.dim.WorldTypeTeleport;
 import com.hbm.lib.RefStrings;
@@ -29,11 +30,11 @@ public class WorldGeneratorDuna implements IWorldGenerator {
 	@Override
 	public void generate(Random random, int chunkX, int chunkZ, World world, IChunkProvider chunkGenerator, IChunkProvider chunkProvider) {
 		if(world.provider.dimensionId == SpaceConfig.dunaDimension) {
-			if(world.getWorldInfo().getTerrainType() == WorldTypeTeleport.martian) {
+			if(Feature.MARTIAN_BASE.enabled(world) && world.getWorldInfo().getTerrainType() == WorldTypeTeleport.martian) {
 				if(martianBase == null || martianWorld.get() != world) {
 					Definition definition = new Definition("RTMMartianBase", new ResourceLocation(RefStrings.MODID, "structures/martian-base.nbt"),
 						SpaceConfig.dunaDimension, 1, 0, 0, HeightStrategy.AVERAGE_SURFACE, 0, null,
-						(w, x, z) -> x == 0 && z == 0 && w.getWorldInfo().getTerrainType() == WorldTypeTeleport.martian);
+						(w, x, z) -> x == 0 && z == 0 && w.getWorldInfo().getTerrainType() == WorldTypeTeleport.martian, Feature.MARTIAN_BASE);
 					martianBase = new RegisteredStructureGenerator(definition);
 					martianWorld = new WeakReference<World>(world);
 				}

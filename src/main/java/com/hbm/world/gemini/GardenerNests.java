@@ -315,6 +315,7 @@ public final class GardenerNests extends WorldSavedData {
         return new GeminiInvasionManager.StructureInfo("underground_gardener", nest.x, nest.y, nest.z, world.provider.dimensionId, status);
     }
     private static String generationGate(World world) {
+        if(GeminiConfig.gardenerNestChance == 0 || !com.hbm.config.StructureConfig.Feature.GARDENER_NEST.enabled(world)) return "RTM nest generation disabled";
         String global = GeminiInvasionManager.structureGate(world, 3);
         if(global != null) return global;
         if(!GeminiConfig.gardenerEnabled) return "gardener.enabled is false";
@@ -764,6 +765,7 @@ public final class GardenerNests extends WorldSavedData {
             if(!nest.debug && !(active(world) && world.getGameRules().getGameRuleBooleanValue("mobGriefing"))) continue;
             if(nest.siteRejected || nest.failed && world.getTotalWorldTime() % 200 != 0) continue;
             if(!nest.built || nest.accessVersion == 0) {
+                if(!nest.debug && (GeminiConfig.gardenerNestChance == 0 || !com.hbm.config.StructureConfig.Feature.GARDENER_NEST.enabled(world))) continue;
                 int cursor = nest.cursor, phase = nest.phase;
                 build(world, nest);
                 if(nest.siteRejected) {
@@ -1043,6 +1045,8 @@ public final class GardenerNests extends WorldSavedData {
             if(!world.getChunkProvider().chunkExists(x >> 4, z >> 4)) {
                 schedule.unloaded(); countRejection(rejected, "origin chunk unloaded"); continue;
             }
+            com.hbm.config.StructureConfig.Feature feature = com.hbm.config.StructureConfig.Feature.GARDENER_NEST;
+            if(!feature.acceptsHeight(y - 1) || !feature.acceptsBiome(world, x, z)) continue;
             Nest nest = new Nest(x, y, z); nest.ensureCapacity();
             nest.homeX = homeX; nest.homeZ = homeZ; nest.hasHome = true;
             nests.add(nest); schedule.plan(); markDirty(); nest.journalReady = checkpoint(world, this);

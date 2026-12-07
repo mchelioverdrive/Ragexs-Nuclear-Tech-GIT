@@ -18,6 +18,7 @@ import com.hbm.world.gen.structure.SettlementRoads.Profile;
 
 import net.minecraft.util.MathHelper;
 import net.minecraft.world.ChunkCoordIntPair;
+import net.minecraft.world.World;
 import net.minecraft.world.gen.structure.StructureBoundingBox;
 
 /** A finite set of lots and their common road. No part requests new chunks. */
@@ -42,14 +43,14 @@ final class SettlementDistrict {
         this.road = road;
     }
 
-    static List<SettlementDistrict> alternatives(SettlementKind kind, int x, int z, long seed, Values config) {
+    static List<SettlementDistrict> alternatives(World world, SettlementKind kind, int x, int z, long seed, Values config) {
         Random random = new Random(seed);
         Rotation rotation = ROTATIONS[random.nextInt(4)];
         int variant = variant(kind, random);
         long lotSeed = random.nextLong();
         List<SettlementDistrict> options = new ArrayList<>();
         Profile profile = config.roads ? profile(kind) : null;
-        if(profile != null) options.add(connected(kind, x, z, rotation, variant, lotSeed, profile, random, config));
+        if(profile != null) options.add(connected(world, kind, x, z, rotation, variant, lotSeed, profile, random, config));
         for(int fallback = variant; fallback >= 0; fallback = kind.smallerVariant(fallback)) {
             for(int turn = 0; turn < ROTATIONS.length; turn++) {
                 SettlementDistrict single = new SettlementDistrict(kind, x, z, ROTATIONS[(rotation.ordinal() + turn) & 3], null);
@@ -60,16 +61,16 @@ final class SettlementDistrict {
         return options;
     }
 
-    private static SettlementDistrict connected(SettlementKind kind, int x, int z, Rotation rotation, int variant,
+    private static SettlementDistrict connected(World world, SettlementKind kind, int x, int z, Rotation rotation, int variant,
             long lotSeed, Profile profile, Random random, Values config) {
         SettlementDistrict district = new SettlementDistrict(kind, x, z, rotation, profile);
         district.add(kind, variant, 0, true, lotSeed);
 
         int count = 1;
-        if(kind == SettlementKind.HOUSE && config.neighborhoods && config.neighborhoodSize > 1 && random.nextInt(4) != 0)
+        if(kind == SettlementKind.HOUSE && config.neighborhoods && com.hbm.config.StructureConfig.Feature.NEIGHBORHOOD.enabled(world) && config.neighborhoodSize > 1 && random.nextInt(4) != 0)
             count = 2 + random.nextInt(config.neighborhoodSize - 1);
-        if(kind == SettlementKind.STORE && SettlementKind.RESTAURANT.frequency(config) > 0) count = 2;
-        if(kind == SettlementKind.RESTAURANT && SettlementKind.HOUSE.frequency(config) > 0 && random.nextInt(3) == 0) count = 2;
+        if(kind == SettlementKind.STORE && SettlementKind.RESTAURANT.frequency(world, config) > 0) count = 2;
+        if(kind == SettlementKind.RESTAURANT && SettlementKind.HOUSE.frequency(world, config) > 0 && random.nextInt(3) == 0) count = 2;
         if(kind == SettlementKind.FARM && random.nextBoolean()) count = 2;
         if(kind == SettlementKind.DATA_CENTER && variant != 2 && random.nextInt(3) == 0) count = 2;
         int distance = 0;
@@ -95,9 +96,14 @@ final class SettlementDistrict {
         return district;
     }
 
-    boolean enabled(Values config) {
-        if((road != null && !config.roads) || (kind == SettlementKind.HOUSE && lots.size() > 1 && !config.neighborhoods)) return false;
-        for(Lot lot : lots) if(lot.kind.frequency(config) == 0) return false;
+    boolean enabled(World world, Values config, int y) {
+        if(road != null && !config.roads) return false;
+        if(kind == SettlementKind.HOUSE && lots.size() > 1) {
+            com.hbm.config.StructureConfig.Feature neighborhood = com.hbm.config.StructureConfig.Feature.NEIGHBORHOOD;
+            if(!config.neighborhoods || !neighborhood.enabled(world) || !neighborhood.acceptsBiome(world, x, z) || !neighborhood.acceptsHeight(y)) return false;
+        }
+        for(Lot lot : lots) if(lot.kind.frequency(world, config) == 0
+            || !lot.kind.feature().acceptsBiome(world, x, z) || !lot.kind.feature().acceptsHeight(y)) return false;
         return true;
     }
 

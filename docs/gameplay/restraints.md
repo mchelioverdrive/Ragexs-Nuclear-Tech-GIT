@@ -1,6 +1,6 @@
 # Restraints and simplified sedation
 
-Handcuffs, straight jackets and tranquilizers support adult villagers, zombies, skeletons and other tall, narrow humanoid creatures. Bosses and oversized entities are excluded. Player restraint and sedation are **disabled by default**; server owners must explicitly enable `allowPlayerRestraint` in `27_restraints` in `hbm.cfg`.
+Handcuffs, straight jackets and tranquilizers support adult villagers, zombies, skeletons and other tall, narrow humanoid creatures. Bosses and oversized entities are excluded. Player restraint and sedation are **disabled by default**; server owners must explicitly enable `allowPlayerRestraint` in `equipment.restraints` in `hbm.cfg`.
 
 ## Capturing and escorting
 
@@ -22,7 +22,7 @@ A stun stops voluntary movement, jumping, standard AI, attacks and world interac
 
 With restraints enabled, use an empty hand or lead to grab an eligible stunned target. Compatible humanoids can receive Handcuffs or a Straight Jacket and can be escorted into the Guillotine, Brazen Bull, Electric Chair, Injection Table or Hanging Station. Their existing size, equipment and activation rules apply. Player stuns respect PvP and Faraday protection. Escorting, equipping or loading a player into a device still requires `allowPlayerRestraint`. Mounts, occupied riders, known mechanical entities and entity types listed in `excludedEntityTypes` resist the taser. The vanilla Wither is eligible when bosses and hostile mobs are both enabled. Bosses with independent movement, including the Ender Dragon, remain excluded.
 
-All eight keys are in `27_restraints` and support `/rntconfig reload`. Reloaded values apply to future activations. A cooldown or stun already in progress keeps its original duration. A lowered capacity caps existing stacks, with the tooltip updated when the server next processes the stack in an inventory or charger.
+All eight keys are in `equipment.restraints.taser` and support `/rntconfig reload`. Reloaded values apply to future activations. A cooldown or stun already in progress keeps its original duration. A lowered capacity caps existing stacks, with the tooltip updated when the server next processes the stack in an inventory or charger.
 
 | Key | Default | Accepted values |
 | --- | --- | --- |
@@ -78,7 +78,7 @@ With `allowPlayerRestraint` enabled, eligible players can also use Terminal Inje
 
 ## Configuration and compatibility
 
-`27_restraints` controls the subsystem and devices, player support, sedation onset/duration/recovery, injection duration, damage amounts, chair energy use and bull temperature limits. Zero damage values disable that source of damage. Disabling restraints releases affected entities as they tick. Disabling devices releases their captives while leaving equipped restraints in place.
+`equipment.restraints` controls the subsystem and devices, player support, sedation onset/duration/recovery, injection duration, damage amounts, chair energy use and bull temperature limits. Zero damage values disable that source of damage. Disabling restraints releases affected entities as they tick. Disabling devices releases their captives while leaving equipped restraints in place.
 
 The generic compatibility check uses entity type and physical dimensions. `additionalHumanoidTypes` includes extra registry names; `excludedEntityTypes` excludes false positives. Neither overrides size limits or the boss exclusion. The bull additionally requires a captive no taller than 2.1 blocks.
 

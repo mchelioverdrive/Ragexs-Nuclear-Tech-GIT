@@ -19,6 +19,7 @@ import com.hbm.entity.missile.EntityRideableRocket.EntityRideableRocketDummy;
 import com.hbm.entity.mob.*;
 import com.hbm.entity.mob.botprime.*;
 import com.hbm.config.GiantGhastConfig;
+import com.hbm.config.MobConfig.AmbientMob;
 import com.hbm.entity.mob.giantghast.EntityGiantGhast;
 import com.hbm.entity.mob.giantghast.EntityGiantGhastFireball;
 import com.hbm.entity.mob.giantghast.EntitySummonedGhast;
@@ -270,11 +271,11 @@ public class EntityMappings {
 		addMob(EntityPlasticBag.class, "entity_plastic_bag", 0xd0d0d0, 0x808080);
 		addMob(EntityParasiteMaggot.class, "entity_parasite_maggot", 0xd0d0d0, 0x808080);
 
-		addSpawn(EntityCreeperPhosgene.class, 5, 1, 1, EnumCreatureType.monster, BiomeGenBase.getBiomeGenArray());
-		addSpawn(EntityCreeperVolatile.class, 10, 1, 1, EnumCreatureType.monster, BiomeGenBase.getBiomeGenArray());
-		addSpawn(EntityCreeperGold.class, 1, 1, 1, EnumCreatureType.monster, BiomeGenBase.getBiomeGenArray());
-		addSpawn(EntityPlasticBag.class, 1, 1, 3, EnumCreatureType.waterCreature, BiomeDictionary.getBiomesForType(Type.OCEAN));
-		addSpawn(EntityPigeon.class, 1, 5, 10, EnumCreatureType.creature, BiomeDictionary.getBiomesForType(Type.PLAINS));
+		addSpawn(EntityCreeperPhosgene.class, AmbientMob.PHOSGENE_CREEPER.weight(), 1, 1, EnumCreatureType.monster, BiomeGenBase.getBiomeGenArray());
+		addSpawn(EntityCreeperVolatile.class, AmbientMob.VOLATILE_CREEPER.weight(), 1, 1, EnumCreatureType.monster, BiomeGenBase.getBiomeGenArray());
+		addSpawn(EntityCreeperGold.class, AmbientMob.GOLD_CREEPER.weight(), 1, 1, EnumCreatureType.monster, BiomeGenBase.getBiomeGenArray());
+		addSpawn(EntityPlasticBag.class, AmbientMob.PLASTIC_BAG.weight(), 1, 3, EnumCreatureType.waterCreature, BiomeDictionary.getBiomesForType(Type.OCEAN));
+		addSpawn(EntityPigeon.class, AmbientMob.PIGEON.weight(), 5, 10, EnumCreatureType.creature, BiomeDictionary.getBiomesForType(Type.PLAINS));
 
 		int id = 0;
 		for(Quartet<Class<? extends Entity>, String, Integer, Boolean> entry : entityMappings) {
@@ -375,14 +376,13 @@ public class EntityMappings {
 	}
 
 	public static void addSpawn(Class<? extends EntityLiving> entityClass, int weightedProb, int min, int max, EnumCreatureType typeOfCreature, BiomeGenBase... biomes) {
-
+		if(weightedProb <= 0) return;
+		biomes:
 		for(BiomeGenBase biome : biomes) {
 
 			if(biome == null) continue;
 			if(biome instanceof BiomeGenBaseCelestial) continue;
 			if (biome == BiomeGenBase.sky || biome == BiomeGenBase.hell) continue;
-			//duhhhhhhhh lets ban ragex from makin duh heckin issues xdddd mlp reference!!!!
-			// mfw phosgene spawns on end
 
 			List<SpawnListEntry> spawns = biome.getSpawnableList(typeOfCreature);
 
@@ -392,7 +392,7 @@ public class EntityMappings {
 					entry.itemWeight = weightedProb;
 					entry.minGroupCount = min;
 					entry.maxGroupCount = max;
-					break;
+					continue biomes;
 				}
 			}
 

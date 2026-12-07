@@ -7,7 +7,8 @@ import java.util.Map;
 import java.util.Random;
 
 import com.hbm.blocks.ModBlocks;
-import com.hbm.config.GeneralConfig;
+import com.hbm.config.StructureConfig;
+import com.hbm.config.StructureConfig.Feature;
 import com.hbm.config.WorldConfig;
 import com.hbm.world.dungeon.AncientTomb;
 import com.hbm.world.dungeon.Antenna;
@@ -45,6 +46,7 @@ public class LegacyStructureGenerator implements IWorldGenerator {
 		TOMB(-29, 29, -29, 29), JUNGLE(-62, 38, -62, 38);
 
 		final int minX, maxX, minZ, maxZ;
+		final Feature feature = Feature.valueOf(name());
 		Kind(int minX, int maxX, int minZ, int maxZ) {
 			this.minX = minX;
 			this.maxX = maxX;
@@ -95,20 +97,15 @@ public class LegacyStructureGenerator implements IWorldGenerator {
 
 	@Override
 	public void generate(Random rand, int chunkX, int chunkZ, World current, IChunkProvider chunkGenerator, IChunkProvider chunkProvider) {
-		if(current.provider.dimensionId != 0 || !dungeonsEnabled(current)) return;
+		if(current.provider.dimensionId != 0 || !StructureConfig.allowsLegacySites(current)) return;
 		boolean anyEnabled = false;
-		for(Kind kind : KINDS) if(kind.rarity() > 0) { anyEnabled = true; break; }
+		for(Kind kind : KINDS) if(kind.rarity() > 0 && kind.feature.enabled(current)) { anyEnabled = true; break; }
 		if(!anyEnabled) return;
 		if(world.get() != current) {
 			generator = new LegacyMapGen();
 			world = new WeakReference<World>(current);
 		}
 		generator.generateStructures(current, rand, chunkProvider, chunkX, chunkZ);
-	}
-
-	private static boolean dungeonsEnabled(World world) {
-		return !com.hbm.world.squirrelstapler.StaplerWorldType.suppressStructures(world)
-				&& (GeneralConfig.enableDungeons == 1 || GeneralConfig.enableDungeons != 0 && world.getWorldInfo().isMapFeaturesEnabled());
 	}
 
 	public static class LegacyMapGen extends MapGenStructure {
@@ -127,7 +124,7 @@ public class LegacyStructureGenerator implements IWorldGenerator {
 
 		private static boolean chosen(World world, Kind kind, int chunkX, int chunkZ) {
 			int rarity = kind.rarity();
-			if(rarity <= 0) return false;
+			if(rarity <= 0 || !kind.feature.enabled(world) || !kind.feature.acceptsChunk(world, chunkX, chunkZ)) return false;
 			long choice = world.getSeed() + (long)chunkX * 341873128712L + (long)chunkZ * 132897987541L + (long)kind.ordinal() * 0x9E3779B97F4A7C15L;
 			choice ^= choice >>> 33;
 			choice *= 0xff51afd7ed558ccdL;
@@ -137,12 +134,12 @@ public class LegacyStructureGenerator implements IWorldGenerator {
 
 		@Override
 		protected boolean canSpawnStructureAtCoords(int chunkX, int chunkZ) {
-			if(!dungeonsEnabled(worldObj)) return false;
+			if(!StructureConfig.allowsLegacySites(worldObj)) return false;
 			BiomeGenBase biome = null;
 			for(Kind kind : KINDS) {
 				if(!chosen(worldObj, kind, chunkX, chunkZ)) continue;
 				if(biome == null) biome = worldObj.getWorldChunkManager().getBiomeGenAt(chunkX * 16, chunkZ * 16);
-				if(kind.accepts(biome)) return true;
+				if(kind.accepts(biome) && kind.feature.acceptsBiome(biome)) return true;
 			}
 			return false;
 		}
@@ -160,7 +157,7 @@ public class LegacyStructureGenerator implements IWorldGenerator {
 			super(chunkX, chunkZ);
 			BiomeGenBase biome = world.getWorldChunkManager().getBiomeGenAt(chunkX * 16, chunkZ * 16);
 			for(Kind kind : KINDS) {
-				if(LegacyMapGen.chosen(world, kind, chunkX, chunkZ) && kind.accepts(biome))
+				if(LegacyMapGen.chosen(world, kind, chunkX, chunkZ) && kind.accepts(biome) && kind.feature.acceptsBiome(biome))
 					components.add(new Component(kind, (chunkX << 4) + rand.nextInt(16), (chunkZ << 4) + rand.nextInt(16), rand.nextLong(), rand.nextInt(256)));
 			}
 			updateBoundingBox();
@@ -208,6 +205,7 @@ public class LegacyStructureGenerator implements IWorldGenerator {
 
 		@Override
 		public boolean addComponentParts(World world, Random ignored, StructureBoundingBox box) {
+			if(kind.rarity() <= 0 || !kind.feature.enabled(world) || !StructureConfig.allowsLegacySites(world)) return true;
 			if(!heightSet) {
 				int total = 0, count = 0;
 				for(int x = box.minX; x <= box.maxX; x++) for(int z = box.minZ; z <= box.maxZ; z++) {
@@ -217,6 +215,9 @@ public class LegacyStructureGenerator implements IWorldGenerator {
 				groundY = count == 0 ? 64 : total / count;
 				heightSet = true;
 			}
+			int anchorY = kind == Kind.LIBRARY ? libraryY : kind == Kind.VAULT ? 16 + new Random(seed).nextInt(32)
+				: kind == Kind.JUNGLE ? 20 : groundY;
+			if(!kind.feature.acceptsHeight(anchorY) || !kind.feature.acceptsBiome(world, anchorX, anchorZ)) return true;
 			Map<Long, List<RecordingStructureWorld.Placement>> blocks = layout == null ? null : layout.get();
 			if(blocks == null) {
 				BiomeGenBase biome = world.getWorldChunkManager().getBiomeGenAt(anchorX, anchorZ);

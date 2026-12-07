@@ -19,9 +19,9 @@ public final class ColossusConfig {
         String s = CommonConfig.CATEGORY_MOBS + ".prismarineColossus";
         enabled = bool(c, s, "enabled", "Allow new Colossus encounters. Saved bosses remain loadable.", true);
         requireWitherStormDefeat = bool(c, s, "requireWitherStormDefeat", "Require a recorded Wither Storm defeat for normal Colossus activation. Operator commands bypass this.", true);
-        generateOceanTemples = bool(c, s, "generateOceanTemples", "Allow new Overworld Ocean Temples where RTM structure generation is enabled. Existing temples are preserved.", true);
+        generateOceanTemples = bool(c, s, "generateOceanTemples", "Allow new Overworld Ocean Temples where RTM dungeon generation is enabled. Existing temples are preserved.", true);
         oceanTempleMinSeparation = integer(c, s, "oceanTempleMinSeparation", "Minimum distance between Ocean Temple centers in blocks, rounded up to whole chunks for new candidate sites.", 2048, 96, 65536);
-        oceanTempleRarity = integer(c, s, "oceanTempleRarity", "One candidate per grid cell, with a 1-in-N chance to attempt generation. Higher values are rarer.", 2, 1, 1024);
+        oceanTempleRarity = integer(c, s, "oceanTempleRarity", "One candidate per grid cell, with a 1-in-N chance to attempt generation. Higher values are rarer. Zero disables new temples.", 2, 0, 1024);
         requireTempleInteraction = bool(c, s, "requireTempleInteraction", "Require a right-click on the Ocean Temple core. False also permits activation when a player approaches the core.", true);
         health = number(c, s, "health", "Boss health; respects the native 1.7.10 health attribute limit.", 600, 20, 1024);
         damage = number(c, s, "attackDamage", "Base punch damage; slam, stomp, sweep and consume scale from this.", 24, 1, 200);
@@ -50,8 +50,7 @@ public final class ColossusConfig {
     }
     private static boolean bool(Configuration c, String s, String key, String comment, boolean value) { return CommonConfig.createConfigBool(c, s, key, comment, value); }
     private static float number(Configuration c, String s, String key, String comment, float value, float min, float max) {
-        double n = CommonConfig.createConfigDouble(c, s, key, comment, value);
-        return Double.isFinite(n) ? (float)Math.max(min, Math.min(max, n)) : value;
+        return (float) c.get(s, key, (double) value, comment, min, max).getDouble();
     }
-    private static int integer(Configuration c, String s, String key, String comment, int value, int min, int max) { return Math.max(min, Math.min(max, CommonConfig.createConfigInt(c, s, key, comment, value))); }
+    private static int integer(Configuration c, String s, String key, String comment, int value, int min, int max) { return c.get(s, key, value, comment, min, max).getInt(); }
 }

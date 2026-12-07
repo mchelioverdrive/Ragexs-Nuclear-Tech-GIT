@@ -5,6 +5,7 @@ import java.util.List;
 
 import com.hbm.blocks.ModBlocks;
 import com.hbm.config.WorldConfig;
+import com.hbm.config.MobConfig.AmbientMob;
 import com.hbm.dim.CelestialBody;
 import com.hbm.dim.ChunkProviderCelestial;
 import com.hbm.dim.laythe.biome.BiomeGenBaseLaythe;
@@ -55,7 +56,8 @@ public class ChunkProviderLaythe extends ChunkProviderCelestial {
 		oil.setSize(10, 17);
 
 		//todo change:
-		spawnedOfFlesh.add(new SpawnListEntry(EntityCreeperFlesh.class, 10, 4, 4));
+		int fleshWeight = AmbientMob.FLESH_CREEPER.weight();
+		if(fleshWeight > 0) spawnedOfFlesh.add(new SpawnListEntry(EntityCreeperFlesh.class, fleshWeight, 4, 4));
 
 		//snowires.rock = Blocks.packed_ice;
 		//snowires.regolith = Blocks.snow;

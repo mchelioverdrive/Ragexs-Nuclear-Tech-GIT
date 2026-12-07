@@ -13,3 +13,8 @@
 2026-12-06 02:35 — Keep colorless gases invisible in the world
 
 - Exclude carbon monoxide, radon, tomb gas, flammable gas, and explosive gas from chunk render passes and keep their block textures out of world particles. Preserve their inventory icons, gas detection, and simulation. Fire smoke and the designed effects of visible gases remain separate.
+
+2026-12-07 00:51 — Reorganize RTM configuration and world generation controls
+
+- Group Forge settings by gameplay system, preserve customized entries through schema migration, and back up the original configuration before replacing legacy keys.
+- Add separate structure and dungeon masters plus site-level generation rules. Honor zero frequencies and empty weighted generation pools. Correct the water and chlorine geyser controls and add individual ambient mob switches with the previously unconditional ambient roster disabled by default.

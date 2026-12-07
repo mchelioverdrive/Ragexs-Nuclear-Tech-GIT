@@ -5,6 +5,8 @@ import java.util.Random;
 import com.hbm.blocks.ModBlocks;
 import com.hbm.config.SandwormConfig;
 import com.hbm.config.SpaceConfig;
+import com.hbm.config.StructureConfig;
+import com.hbm.config.StructureConfig.Feature;
 import com.hbm.items.ModItems;
 import com.hbm.world.generator.DungeonToolbox;
 
@@ -19,11 +21,21 @@ import net.minecraft.world.World;
 import net.minecraft.world.chunk.IChunkProvider;
 
 public final class WorldGeneratorSirocco implements IWorldGenerator {
+    private static final Feature[] FEATURES = {Feature.MINING_OUTPOST, Feature.SURVEY_WRECK,
+        Feature.RESEARCH_RUIN, Feature.EXCAVATION, Feature.WORM_TRENCH};
     @Override public void generate(Random random, int chunkX, int chunkZ, World world, IChunkProvider generator, IChunkProvider provider) {
         if(world.provider.dimensionId != SpaceConfig.siroccoDimension || !SandwormConfig.surface.structures
                 || !world.getWorldInfo().isMapFeaturesEnabled() || !world.getChunkProvider().chunkExists(chunkX, chunkZ)) return;
-        int kind = random.nextInt(512);
-        if(kind > 5) return;
+        int maximum = StructureConfig.siroccoSelectionSlots;
+        if(maximum == 0) return;
+        int total = 0;
+        for(Feature feature : FEATURES) total += feature.weight(world, chunkX, chunkZ);
+        if(total == 0) return;
+        int draw = random.nextInt(Math.max(maximum, total));
+        if(draw >= total) return;
+        int kind = 0;
+        for(; kind < FEATURES.length; kind++) if((draw -= FEATURES[kind].weight(world, chunkX, chunkZ)) < 0) break;
+        Feature feature = FEATURES[kind];
         int x = (chunkX << 4) + 8, z = (chunkZ << 4) + 8;
         int low = 256, high = 0;
         for(int dx = -4; dx <= 4; dx++) for(int dz = -4; dz <= 4; dz++) {
@@ -31,7 +43,8 @@ public final class WorldGeneratorSirocco implements IWorldGenerator {
             low = Math.min(low, y);
             high = Math.max(high, y);
         }
-        if(low < 16 || high > 240 || high - low > 3) return;
+        if(low < 16 || high > 240 || high - low > 3 || !feature.acceptsHeight(high - 1)
+                || !feature.acceptsBiome(world, x, z)) return;
         if(kind >= 4) {
             for(int dx = -4; dx <= 4; dx++) {
                 int center = (dx * dx) / 8 - 1;

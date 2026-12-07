@@ -48,14 +48,14 @@ public final class RestraintConfig {
         public final float damage;
 
         public TaserValues(Configuration c) {
-            enabled = c.get(CATEGORY, "enableTaser", true).getBoolean(true);
+            enabled = c.get(CATEGORY, "enableTaser", true, "Allow firing the taser and applying its stun.").getBoolean(true);
             duration = c.getInt("taserDurationTicks", CATEGORY, 100, 1, 1200, "Duration of a successful taser stun.");
             cooldown = c.getInt("taserCooldownTicks", CATEGORY, 40, 1, 1200, "Cooldown shared by all tasers used by the same player.");
             capacity = c.getInt("taserMaxActivations", CATEGORY, 16, 1, 1024, "Maximum full discharges stored in one taser.");
             double configuredDamage = c.get(CATEGORY, "taserDamage", 1D, "Damage in HP per accepted discharge. Zero applies only the stun.", 0D, 100D).getDouble(1D);
             damage = Double.isFinite(configuredDamage) ? (float) Math.max(0D, Math.min(100D, configuredDamage)) : 1F;
             players = c.get(CATEGORY, "taserAllowPlayers", true, "Allow player stuns where PvP is permitted.").getBoolean(true);
-            hostile = c.get(CATEGORY, "taserAllowHostileMobs", true).getBoolean(true);
+            hostile = c.get(CATEGORY, "taserAllowHostileMobs", true, "Allow the taser to stun compatible hostile mobs.").getBoolean(true);
             passive = c.get(CATEGORY, "taserAllowPassiveMobs", true, "Allow non-hostile living mobs, including villagers.").getBoolean(true);
             bosses = c.get(CATEGORY, "taserAllowBosses", false, "Allow compatible bosses. Mechanical entities and bosses with independent movement remain excluded.").getBoolean(false);
         }

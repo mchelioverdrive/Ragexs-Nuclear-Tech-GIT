@@ -115,13 +115,9 @@ public class WorldGeneratorCelestial implements IWorldGenerator {
 
     public void generateBedrockOres(World world, Random rand, int x, int z, Block planetStone) {
 		//todo add a way to generate bedrock ores to already existing worlds
-        if(rand.nextInt(3) == 0) {
-            List<WeightedRandomGeneric<BedrockOreDefinition>> list = BedrockOre.weightedOres;
-            SolarSystem.Body bodyEnum = CelestialBody.getEnum(world);
-
-            // If we haven't got any defined body bedrock ores, default to earth bedrock ores
-            if(BedrockOre.weightedPlanetOres.containsKey(bodyEnum))
-                list = BedrockOre.weightedPlanetOres.get(bodyEnum);
+        if(WorldConfig.celestialBedrockOreOneInChunks <= 0) return;
+        List<WeightedRandomGeneric<BedrockOreDefinition>> list = BedrockOre.weightedPlanetOres.getOrDefault(CelestialBody.getEnum(world), BedrockOre.weightedOres);
+        if(!list.isEmpty() && rand.nextInt(WorldConfig.celestialBedrockOreOneInChunks) == 0) {
 
             @SuppressWarnings("unchecked")
             WeightedRandomGeneric<BedrockOreDefinition> item = (WeightedRandomGeneric<BedrockOreDefinition>) WeightedRandom.getRandomItem(rand, list);

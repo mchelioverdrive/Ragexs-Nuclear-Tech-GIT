@@ -1,6 +1,8 @@
 package com.hbm.world.squirrelstapler;
 
 import com.hbm.items.ItemAmmoEnums.Ammo762NATO;
+import com.hbm.config.StructureConfig;
+import com.hbm.config.StructureConfig.Feature;
 import com.hbm.items.ModItems;
 import cpw.mods.fml.common.IWorldGenerator;
 import net.minecraft.block.Block;
@@ -18,6 +20,7 @@ import net.minecraft.world.storage.MapData;
 import java.util.Random;
 
 final class StaplerForest implements IWorldGenerator {
+    private static final Feature[] LANDMARKS = {Feature.STAPLER_BLIND, Feature.STAPLER_POST, Feature.STAPLER_CAIRN};
     static final int CABIN_X = 40, CABIN_Z = 8;
     static final int DISPLAY_X = 42, DISPLAY_Z = 3;
     static final int TALLY_X = 44;
@@ -29,6 +32,7 @@ final class StaplerForest implements IWorldGenerator {
         if(!StaplerWorldType.isForest(world)) return;
         int x = (chunkX << 4) + 8, z = (chunkZ << 4) + 8;
         if(x == CABIN_X && z == CABIN_Z) {
+            if(!Feature.STAPLER_CABIN.enabled(world) || !Feature.STAPLER_CABIN.acceptsBiome(world, x, z)) return;
             StaplerCampaign campaign = StaplerCampaign.get(world);
             if(campaign.cabinY == 0) buildCabin(world, campaign);
             return;
@@ -37,9 +41,18 @@ final class StaplerForest implements IWorldGenerator {
         makeTrail(world, chunkX << 4, chunkZ << 4, random);
         if(chunkX == 0 && chunkZ == 0) {
             int y = ground(world, 11, 10);
-            if(y > 0) sign(world, 11, y, 10, false, 4, "HUNTER'S CABIN", "Follow trail", "east", "");
-        } else if(Math.max(Math.abs(chunkX), Math.abs(chunkZ)) >= 4 && random.nextInt(40) == 0) {
-            landmark(world, x, z, random.nextInt(3));
+            if(y > 0 && Feature.STAPLER_CABIN.enabled(world)) sign(world, 11, y, 10, false, 4, "HUNTER'S CABIN", "Follow trail", "east", "");
+        } else if(Math.max(Math.abs(chunkX), Math.abs(chunkZ)) >= 4 && StructureConfig.staplerLandmarkOneInChunks > 0) {
+            int total = 0;
+            for(Feature feature : LANDMARKS) total += feature.weight(world, chunkX, chunkZ);
+            if(total == 0 || random.nextInt(StructureConfig.staplerLandmarkOneInChunks) != 0) return;
+            int draw = random.nextInt(total);
+            for(int kind = 0; kind < LANDMARKS.length; kind++) {
+                if((draw -= LANDMARKS[kind].weight(world, chunkX, chunkZ)) < 0) {
+                    if(LANDMARKS[kind].acceptsBiome(world, x, z)) landmark(world, x, z, kind);
+                    break;
+                }
+            }
         }
     }
 
@@ -69,7 +82,7 @@ final class StaplerForest implements IWorldGenerator {
 
     private static void landmark(World world, int x, int z, int kind) {
         int y = ground(world, x, z);
-        if(y < 0) return;
+        if(y < 0 || !LANDMARKS[kind].acceptsHeight(y)) return;
         for(int dz = -3; dz <= 3; dz++) for(int dx = -3; dx <= 3; dx++) {
             int floor = ground(world, x + dx, z + dz);
             if(floor < 0 || Math.abs(floor - y) > 3) return;
@@ -102,6 +115,7 @@ final class StaplerForest implements IWorldGenerator {
     private static void buildCabin(World world, StaplerCampaign data) {
         int surface = ground(world, CABIN_X, CABIN_Z);
         int y = surface < 0 ? 66 : surface + 1;
+        if(!Feature.STAPLER_CABIN.acceptsHeight(y)) return;
         for(int z = 2; z <= 14; z++) for(int x = 33; x <= 47; x++) {
             for(int dy = 0; dy <= 10; dy++) clear(world, x, y + dy, z);
             if(x < 35 || x > 45 || z < 3 || z > 13) continue;

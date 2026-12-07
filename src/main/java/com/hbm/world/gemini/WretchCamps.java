@@ -87,6 +87,7 @@ public final class WretchCamps extends WorldSavedData {
         return 0;
     }
     private static String generationGate(World world) {
+        if(!com.hbm.config.StructureConfig.Feature.WRETCH_CAMP.enabled(world)) return "RTM Wretch camp generation disabled";
         String global = GeminiInvasionManager.structureGate(world, 4);
         if(global != null) return global;
         if(!GeminiConfig.wretchEnabled) return "wretch.enabled is false";
@@ -272,7 +273,10 @@ public final class WretchCamps extends WorldSavedData {
             }
             int surface = ground(world, x, z);
             if(surface < 1) { GardenerNests.countRejection(rejected, "no surface terrain"); continue; }
-            Camp camp = WretchCampSettlement.create(world, x, MathHelper.clamp_int(surface, 1, world.getActualHeight() - 20), z);
+            int y = MathHelper.clamp_int(surface, 1, world.getActualHeight() - 20);
+            com.hbm.config.StructureConfig.Feature feature = com.hbm.config.StructureConfig.Feature.WRETCH_CAMP;
+            if(!feature.acceptsHeight(y) || !feature.acceptsBiome(world, x, z)) continue;
+            Camp camp = WretchCampSettlement.create(world, x, y, z);
             if(!GeminiStructureSchedule.footprint(world, x, z, camp.size / 2 + 2))
                 camp.size = 80; // Still village-sized; fit the loaded area without requesting chunks.
             plans++; schedule.plan();
@@ -289,7 +293,7 @@ public final class WretchCamps extends WorldSavedData {
         if(preparation.reason != null) return preparation.reason;
         String bounds = preparation.checkBounds(world);
         if(bounds != null) return bounds;
-        if(mode == StructurePlacementMode.NATURAL && !active(world)) return "natural generation gate changed";
+        if(mode == StructurePlacementMode.NATURAL && (!active(world) || !com.hbm.config.StructureConfig.Feature.WRETCH_CAMP.enabled(world))) return "natural generation gate changed";
         // The exact graded edits, identity and cursor exist before the first world write.
         // Recovery replays this plan, never resamples already modified terrain.
         camp.job = preparation.cells(); camp.cursor = camp.pass = camp.idle = 0;
@@ -400,7 +404,7 @@ public final class WretchCamps extends WorldSavedData {
         for(int count = 0; count < camps.size(); count++) {
             if(nextJob >= camps.size()) nextJob = 0;
             Camp camp = camps.get(nextJob++);
-            if(camp.job == null || !(camp.debug || active(world)
+            if(camp.job == null || !(camp.debug || active(world) && com.hbm.config.StructureConfig.Feature.WRETCH_CAMP.enabled(world)
                 && world.getGameRules().getGameRuleBooleanValue("mobGriefing")
                 && world.getGameRules().getGameRuleBooleanValue("doMobSpawning"))) continue;
             if(camp.failed && world.getTotalWorldTime() % 200 != 0) continue;

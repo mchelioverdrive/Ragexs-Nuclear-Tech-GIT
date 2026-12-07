@@ -190,7 +190,7 @@ public final class GeminiConfig {
 			values.geminiActivationMode = ActivationMode.valueOf(activationMode);
 		} catch(IllegalArgumentException ex) {
 			// Reload rejects invalid choices before parsing. Recover the startup config with the default.
-			config.getCategory(CATEGORY).get(ACTIVATION_MODE_KEY).set(DEFAULT_ACTIVATION_MODE.name());
+			RtmConfiguration.configuredProperty(config, CATEGORY, ACTIVATION_MODE_KEY).set(DEFAULT_ACTIVATION_MODE.name());
 			MainRegistry.logger.warn("Invalid {}.{} value '{}'. Using {}.", CATEGORY, ACTIVATION_MODE_KEY,
 					activationMode, DEFAULT_ACTIVATION_MODE);
 		}
@@ -202,8 +202,8 @@ public final class GeminiConfig {
 		values.phase4DelayDays = config.getInt("phase4DelayDays", CATEGORY, 7, 1, 10000,
 				"Additional active Minecraft days in phase 3 before Wretch camps unlock. Unlocked phases never regress.");
 		for(int i = 0; i < 4; i++) values.phaseEncounterPercent[i] = config.getInt("phase" + (i + 1) + "EncounterPercent",
-				CATEGORY, new int[] {25, 50, 75, 100}[i], 1, 100,
-				"Acceptance percent for ordinary natural Woodcrawler attempts and existing Gardener discovery. Scripted Woodcrawler encounters use their own phase intervals/counts with no percentage roll; saved countdowns are retained.");
+				CATEGORY, new int[] {25, 50, 75, 100}[i], 0, 100,
+				"Acceptance percent for ordinary natural Woodcrawler attempts and existing Gardener discovery. Zero prevents these admissions. Scripted Woodcrawler encounters use their own phase intervals/counts with no percentage roll; saved countdowns are retained.");
 		values.maxLoadedCreatures = config.getInt("maxLoadedCreatures", CATEGORY, 32, 0, 256,
 				"Combined loaded Gemini creature admission cap, excluding disposable boss parts. Zero stops natural admissions; manual spawn eggs bypass the cap and saved creatures are always retained.");
 		parseWoodcrawlerEncounters(config, values);
@@ -232,7 +232,7 @@ public final class GeminiConfig {
 		values.fakePersonMaxLoaded = config.getInt("fakePersonMaxLoaded", CATEGORY, 16, 0, 128,
 				"Maximum loaded Fake People for conversions and initial camp residents. Zero disables these admissions; manual spawn eggs bypass the cap and saved creatures are retained. No independent biome spawn entries are added.");
 		values.fakePersonConversionChance = config.getFloat("fakePersonConversionChance", CATEGORY, 0.80F, 0F, 1F,
-				"Saved conversion outcome: Fake Person probability; the remainder produces a Woodcrawler (default 80/20). Population-limited cocoons wait without rerolling. Previous defaults 0.35/0.90 migrate once to 0.80; other custom values are retained.");
+				"Saved conversion outcome: Fake Person probability; the remainder produces a Woodcrawler (default 80/20). Population-limited cocoons wait without rerolling. Saved configuration values are preserved.");
 		String fakePeople = CATEGORY + ".fakePeople";
 		values.fakePersonHilltopScreaming = config.getBoolean("hilltopScreaming", fakePeople, true, "Enable occasional hilltop screams from idle Fake People of either disguise.");
 		values.fakePersonHilltopSearchRadius = config.getInt("hilltopSearchRadius", fakePeople, 48, 4, 48, "Maximum distance in blocks from the Fake Person to a candidate hilltop.");
@@ -242,15 +242,7 @@ public final class GeminiConfig {
 		values.fakePersonScreamAudibleDistance = config.getInt("screamAudibleDistance", fakePeople, 96, 16, 192, "Nominal audible distance in blocks. Uses native positional sound attenuation.");
 		values.fakePersonScreamNightProbability = config.getFloat("nighttimeScreamProbability", fakePeople, 0.75F, 0F, 1F, "Chance to try for a hilltop when an opportunity comes up at night. Other times use one quarter of this chance.");
 		if(Float.isNaN(values.fakePersonScreamNightProbability)) values.fakePersonScreamNightProbability = 0.75F;
-		int conversionDefaultsVersion = config.getInt("woodcrawlerConversionDefaultsVersion", CATEGORY, 0, 0, 1,
-				"Internal one-time conversion-default migration. Saved cocoon decisions are never changed.");
-		if(conversionDefaultsVersion == 0) {
-			if(values.fakePersonConversionChance == 0.35F || values.fakePersonConversionChance == 0.90F) {
-				values.fakePersonConversionChance = 0.80F;
-				config.get(CATEGORY, "fakePersonConversionChance", 0.80D).set(0.80D);
-			}
-			config.get(CATEGORY, "woodcrawlerConversionDefaultsVersion", 0).set(1);
-		}
+		if(config instanceof RtmConfiguration) ((RtmConfiguration) config).retire(CATEGORY, "woodcrawlerConversionDefaultsVersion");
 		values.woodcrawlerConversionSeconds = config.getInt("woodcrawlerConversionSeconds", CATEGORY, 30, 1, 3600,
 				"Loaded active seconds to process a villager in a Woodcrawler cocoon. Saved per capture; pauses while Gemini activity is disabled, locked or in Peaceful.");
 		String mockery = CATEGORY + ".mockery";
@@ -320,7 +312,7 @@ public final class GeminiConfig {
         values.gardenerReplenishSeconds = config.getInt("replenishSeconds", gardener, 300, 10, 86400,
                 "Active seconds between single resident replacements after death. Initial residents spawn on nest completion and retry blocked admissions each active second. No catch-up after unloading or shutdown.");
 
-		values.gardenerNestChance = config.getInt("nestChance", gardener, 8, 1, 10000,
+		values.gardenerNestChance = config.getInt("nestChance", gardener, 8, 0, 10000,
 				"Legacy pacing input when nestIntervalSeconds is absent (8 maps to 120 seconds). Loaded-area scheduling replaces the old discovery roll; saved construction requests at most one missing chunk per tick. No offline catch-up.");
 		values.gardenerNestLimit = config.getInt("nestLimit", gardener, 32, 0, 64,
 				"World lifetime nest limit, including abandoned partial nests and defeated bosses. Zero disables new nests; saved jobs can finish. Expanded nest footprints may not overlap.");
@@ -372,7 +364,7 @@ public final class GeminiConfig {
 				"Enable rare phase-3 Ocean Gardeners in loaded deep Overworld oceans during the invasion. Saved residents remain dormant when disabled.");
 		values.oceanGardenerMaxLoaded = config.getInt("maxLoaded", ocean, 1, 0, 16,
 				"Loaded natural Ocean Gardener cap, separate from underground Gardeners. Admitted manual eggs bypass caps. Saved residents remain.");
-		values.oceanGardenerChance = config.getInt("encounterChance", ocean, 32, 1, 10000,
+		values.oceanGardenerChance = config.getInt("encounterChance", ocean, 32, 0, 10000,
 				"One-in-N roll per active minute before phase probability and four loaded deep-water probes. Territories stay 512 blocks apart, with 128 lifetime reservations.");
 		values.deepRootEnabled = config.getBoolean("enabled", disease, true,
 				"Enable Deep Root Disease from phase 2 in the Overworld. Disabling pauses saved progress and removes its symptoms; no offline or unloaded catch-up.");

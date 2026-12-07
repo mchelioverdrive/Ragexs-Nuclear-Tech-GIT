@@ -385,14 +385,14 @@ public class ExplosionNukeGeneric {
 			}
 
 			else if (b == ModBlocks.ore_uranium) {
-				rand = random.nextInt(VersatileConfig.getSchrabOreChance());
+				rand = schrabRoll(random);
 				if (rand == 1) {
 					world.setBlock(x, y, z, ModBlocks.ore_uranium_scorched);
 				}
 			}
 
 			else if (b == ModBlocks.ore_nether_uranium) {
-				rand = random.nextInt(VersatileConfig.getSchrabOreChance());
+				rand = schrabRoll(random);
 				if (rand == 1) {
 					//world.setBlock(x, y, z, ModBlocks.ore_nether_schrabidium);
 					world.setBlock(x, y, z, ModBlocks.ore_nether_uranium_scorched);
@@ -400,7 +400,7 @@ public class ExplosionNukeGeneric {
 			}
 
 			else if (b == ModBlocks.ore_gneiss_uranium) {
-				rand = random.nextInt(VersatileConfig.getSchrabOreChance());
+				rand = schrabRoll(random);
 				if (rand == 1) {
 					world.setBlock(x, y, z, ModBlocks.ore_gneiss_uranium_scorched);
 				}
@@ -544,5 +544,9 @@ public class ExplosionNukeGeneric {
 				world.setBlockToAir(x, y, z);
 			}
 		}
+	}
+	private static int schrabRoll(Random random) {
+		int chance = VersatileConfig.getSchrabOreChance();
+		return chance > 0 ? random.nextInt(chance) : -1;
 	}
 }

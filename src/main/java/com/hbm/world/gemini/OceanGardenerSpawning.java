@@ -63,7 +63,7 @@ public final class OceanGardenerSpawning extends WorldSavedData {
             World world = event.world;
             if(event.phase != TickEvent.Phase.END || world.getTotalWorldTime() % 1200 != 0 || !active(world)
                     || world.playerEntities.isEmpty() || !world.getGameRules().getGameRuleBooleanValue("doMobSpawning")
-                    || world.rand.nextInt(GeminiConfig.oceanGardenerChance) != 0
+                    || GeminiConfig.oceanGardenerChance == 0 || world.rand.nextInt(GeminiConfig.oceanGardenerChance) != 0
                     || world.rand.nextInt(100) >= GeminiInvasionManager.encounterPercent(world)
                     || !GeminiPopulation.canAdmit(world, EntityOceanGardener.class, null, GeminiConfig.oceanGardenerMaxLoaded)) return;
             OceanGardenerSpawning data = (OceanGardenerSpawning) world.mapStorage.loadData(OceanGardenerSpawning.class, NAME);

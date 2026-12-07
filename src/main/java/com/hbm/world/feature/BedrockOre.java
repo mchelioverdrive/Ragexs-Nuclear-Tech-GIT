@@ -164,18 +164,14 @@ public class BedrockOre {
 	}
 
 	public static void registerBedrockOre(List<WeightedRandomGeneric<BedrockOreDefinition>> list, BedrockOreDefinition def, int weight) {
+		if(weight <= 0) return;
 		WeightedRandomGeneric<BedrockOreDefinition> weighted = new WeightedRandomGeneric<BedrockOreDefinition>(def, weight);
 		list.add(weighted);
 	}
 
 	public static void registerBedrockOre(SolarSystem.Body body, BedrockOreDefinition def, int weight) {
-		WeightedRandomGeneric<BedrockOreDefinition> weighted = new WeightedRandomGeneric<BedrockOreDefinition>(def, weight);
-
-		if(!weightedPlanetOres.containsKey(body))
-			weightedPlanetOres.put(body, new ArrayList<WeightedRandomGeneric<BedrockOreDefinition>>());
-
-		List<WeightedRandomGeneric<BedrockOreDefinition>> list = weightedPlanetOres.get(body);
-		list.add(weighted);
+		List<WeightedRandomGeneric<BedrockOreDefinition>> list = weightedPlanetOres.computeIfAbsent(body, ignored -> new ArrayList<>());
+		registerBedrockOre(list, def, weight);
 	}
 
 	public static void generate(World world, int x, int z, ItemStack stack, FluidStack acid, int color, int tier) {

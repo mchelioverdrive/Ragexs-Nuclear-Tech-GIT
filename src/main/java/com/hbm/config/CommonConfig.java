@@ -14,9 +14,8 @@ public class CommonConfig {
 	 * its getters silently replace bad numbers; neither is appropriate for an admin reload. */
 	public static Configuration readForReload(java.io.File file, Configuration schema) throws java.io.IOException {
 		byte[] contents = java.nio.file.Files.readAllBytes(file.toPath());
-		int expected = checkReloadStructure(contents);
-		ReloadConfiguration candidate = new ReloadConfiguration(file);
-		candidate.read();
+		int expected = checkReloadStructure(contents, true);
+		RtmConfiguration candidate = new RtmConfiguration(file, true);
 		int actual = 0;
 		for(String category : candidate.getCategoryNames()) {
 			for(Property property : candidate.getCategory(category).values()) {
@@ -58,14 +57,9 @@ public class CommonConfig {
 		return candidate;
 	}
 
-	private static final class ReloadConfiguration extends Configuration {
-		ReloadConfiguration(java.io.File file) { super(file); }
-		@Override public void load() { } // Suppress constructor recovery/renaming; explicitly parse below.
-		void read() { super.load(); }
-	}
 
 	/** Supplement Forge's parser: it does not reject unclosed categories/lists at EOF. */
-	private static int checkReloadStructure(byte[] contents) throws java.io.IOException {
+	static int checkReloadStructure(byte[] contents, boolean requireProperties) throws java.io.IOException {
 		int depth = 0, properties = 0;
 		boolean list = false;
 		try(java.io.BufferedReader reader = new java.io.BufferedReader(new Configuration.UnicodeInputStreamReader(
@@ -86,7 +80,7 @@ public class CommonConfig {
 				}
 			}
 		}
-		if(depth != 0 || list || properties == 0) throw new IllegalArgumentException("Empty or unfinished configuration category/list");
+		if(depth != 0 || list || requireProperties && properties == 0) throw new IllegalArgumentException("Empty or unfinished configuration category/list");
 		return properties;
 	}
 	

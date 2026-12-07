@@ -137,7 +137,18 @@ public class WorldConfig {
 	public static float craterBiomeOuterRad = 0.5F;
 	public static float craterBiomeWaterMult = 5F;
 
+	public static int bedrockOreOneInChunks = 3, netherBedrockOreOneInChunks = 10, celestialBedrockOreOneInChunks = 3;
+	public static int scatteredRuinOneIn = 3;
+	public static int netherGeyserAttempts = 1, smolderingNetherrackAttempts = 30, oilSandOneInChunks = 200;
+
 	public static void loadFromConfig(Configuration config) {
+		scatteredRuinOneIn = generationCount(config, "worldgen.structures.scattered", "ruinGroupOneInCandidates", 3, true);
+		bedrockOreOneInChunks = generationCount(config, "worldgen.ores.bedrock.overworld", "oneInChunks", 3, true);
+		netherBedrockOreOneInChunks = generationCount(config, "worldgen.ores.bedrock.nether", "oneInChunks", 10, true);
+		celestialBedrockOreOneInChunks = generationCount(config, "worldgen.ores.bedrock.celestial", "oneInChunks", 3, true);
+		oilSandOneInChunks = generationCount(config, "worldgen.environment.petroleum", "oilSandOneInChunks", 200, true);
+		netherGeyserAttempts = generationCount(config, "worldgen.environment.netherGeyser", "attemptsPerChunk", 1, false);
+		smolderingNetherrackAttempts = generationCount(config, "worldgen.environment.smolderingNetherrack", "attemptsPerChunk", 30, false);
 
 		final String CATEGORY_OREGEN = CommonConfig.CATEGORY_ORES;
 
@@ -169,12 +180,12 @@ public class WorldConfig {
 		alexandriteSpawn = CommonConfig.createConfigInt(config, CATEGORY_OREGEN, "2.20_alexandriteSpawnRate", "Spawns an alexandrite vein every nTH chunk", 100);
 		oilSpawn = CommonConfig.createConfigInt(config, CATEGORY_OREGEN, "2.21_oilSpawnRate", "Spawns an oil bubble every nTH chunk", 100);
 		bedrockOilSpawn = CommonConfig.createConfigInt(config, CATEGORY_OREGEN, "2.22_bedrockOilSpawnRate", "Spawns a bedrock oil node every nTH chunk", 200);
-		meteoriteSpawn = CommonConfig.createConfigInt(config, CATEGORY_OREGEN, "2.23_meteoriteSpawnRate", "Spawns a fallen meteorite every nTH chunk", 200);
-		nickelSpawn = CommonConfig.createConfigInt(config, CATEGORY_OREGEN, "2.24_nickelSpawnrate", "Amount of nickel ore veins per chunk", 12);
+		if(config instanceof RtmConfiguration) ((RtmConfiguration) config).retire(CATEGORY_OREGEN, "2.23_meteoriteSpawnRate");
+		nickelSpawn = CommonConfig.createConfigInt(config, CATEGORY_OREGEN, "2.24_nickelSpawnrate", "Nickel attempts per celestial chunk; Duna also uses this value for its separate iron deposits. Zero disables those attempts", 12);
 		zincSpawn = CommonConfig.createConfigInt(config, CATEGORY_OREGEN, "2.25_zincSpawnrate", "Amount of zinc ore veins per chunk", 8);
 		potashSpawn = CommonConfig.createConfigInt(config, CATEGORY_OREGEN, "2.NEW_potashSpawnrate", "Amount of potash ore veins per chunk", 4);
-		polluciteSpawn = CommonConfig.createConfigInt(config, CATEGORY_OREGEN, "2.NEW_polluciteSpawnrate", "Amount of pollucite ore veins per chunk", 4);
-		mineralSpawn = CommonConfig.createConfigInt(config, CATEGORY_OREGEN, "2.26_mineralSpawnrate", "Amount of mineral ore veins per chunk", 4);
+		polluciteSpawn = CommonConfig.createConfigInt(config, CATEGORY_OREGEN, "2.NEW_polluciteSpawnrate", "Pollucite and tin vein placement attempts per Overworld chunk, for each ore. Zero disables both", 4);
+		if(config instanceof RtmConfiguration) ((RtmConfiguration) config).retire(CATEGORY_OREGEN, "2.26_mineralSpawnrate");
 		dunaOilSpawn = CommonConfig.createConfigInt(config, CATEGORY_OREGEN, "2.27S_oilSpawnRate", "Spawns an oil bubble every nTH chunk (on Duna)", 100);
 		laytheOilSpawn = CommonConfig.createConfigInt(config, CATEGORY_OREGEN, "2.28S_oilSpawnRate", "Spawns a DS oil bubble every nTH chunk (on Laythe)", 100);
 		eveGasSpawn = CommonConfig.createConfigInt(config, CATEGORY_OREGEN, "2.29S_gasSpawnRate", "Spawns a natural gas bubble every nTH chunk (on Eve)", 100);
@@ -194,8 +205,8 @@ public class WorldConfig {
 		bedrockNiterSpawn = CommonConfig.createConfigInt(config, CATEGORY_OREGEN, "2.B11_bedrockNiterWeight", "Spawn weight for niter bedrock ore", 50);
 		bedrockFluoriteSpawn = CommonConfig.createConfigInt(config, CATEGORY_OREGEN, "2.B12_bedrockFluoriteWeight", "Spawn weight for fluorite bedrock ore", 50);
 		bedrockRedstoneSpawn = CommonConfig.createConfigInt(config, CATEGORY_OREGEN, "2.B13_bedrockRedstoneWeight", "Spawn weight for redstone bedrock ore", 50);
-		bedrockBismuthSpawn = CommonConfig.createConfigInt(config, CATEGORY_OREGEN, "2.B08_bedrockBismuthSpawn", "Spawns a bedrock bismuth deposit every nTH chunk", 400);
-		bedrockCadmiumSpawn = CommonConfig.createConfigInt(config, CATEGORY_OREGEN, "2.B09_bedrockCadmiumSpawn", "Spawns a bedrock cadmium deposit every nTH chunk", 400);
+		if(config instanceof RtmConfiguration) ((RtmConfiguration) config).retire(CATEGORY_OREGEN, "2.B08_bedrockBismuthSpawn");
+		if(config instanceof RtmConfiguration) ((RtmConfiguration) config).retire(CATEGORY_OREGEN, "2.B09_bedrockCadmiumSpawn");
 		// JESUS CHRIST....
 		// bedrockChlorocalciteSpawn = CommonConfig.createConfigInt(config, CATEGORY_OREGEN, "2.B14_bedrockbChlorocalciteWeight", "Spawn weight for chlorocalcite bedrock ore", 35);
 		bedrockChlorocalciteSpawn = CommonConfig.createConfigInt(config, CATEGORY_OREGEN, "2.B14_bedrockChlorocalciteWeight", "Spawn weight for chlorocalcite bedrock ore", 35);
@@ -226,42 +237,42 @@ public class WorldConfig {
 
 		endTikiteSpawn = CommonConfig.createConfigInt(config, CATEGORY_OREGEN, "2.E00_tikiteSpawnrate", "Amount of end trixite per chunk", 8);
 
-		enableRandom = CommonConfig.createConfigBool(config, CATEGORY_OREGEN, "2.R00_enableRandomOre", "Amount of random ore per chunk", false);
-		randomSpawn = CommonConfig.createConfigInt(config, CATEGORY_OREGEN, "2.R01_randomOreSpawnrate", "Amount of random ore per chunk", 0);
+		enableRandom = CommonConfig.createConfigBool(config, CATEGORY_OREGEN, "2.R00_enableRandomOre", "Allows random ore to generate and registers its recipe ingredients. The attempt count must also be positive.", false);
+		randomSpawn = CommonConfig.createConfigInt(config, CATEGORY_OREGEN, "2.R01_randomOreSpawnrate", "Random ore placement attempts per chunk. Requires enableRandomOre. Zero disables attempts.", 0);
 
 		final String CATEGORY_DUNGEON = CommonConfig.CATEGORY_DUNGEONS;
-		radioStructure = CommonConfig.createConfigInt(config, CATEGORY_DUNGEON, "4.00_radioSpawn", "Spawn radio station on every nTH chunk", 500);
-		antennaStructure = CommonConfig.createConfigInt(config, CATEGORY_DUNGEON, "4.01_antennaSpawn", "Spawn antenna on every nTH chunk", 250);
-		atomStructure = CommonConfig.createConfigInt(config, CATEGORY_DUNGEON, "4.02_atomSpawn", "Spawn power plant on every nTH chunk", 500);
-		vertibirdStructure = CommonConfig.createConfigInt(config, CATEGORY_DUNGEON, "4.03_vertibirdSpawn", "Spawn vertibird on every nTH chunk", 500);
-		dungeonStructure = CommonConfig.createConfigInt(config, CATEGORY_DUNGEON, "4.04_dungeonSpawn", "Spawn library dungeon on every nTH chunk", 64);
-		relayStructure = CommonConfig.createConfigInt(config, CATEGORY_DUNGEON, "4.05_relaySpawn", "Spawn relay on every nTH chunk", 500);
-		satelliteStructure = CommonConfig.createConfigInt(config, CATEGORY_DUNGEON, "4.06_satelliteSpawn", "Spawn satellite dish on every nTH chunk", 500);
-		factoryStructure = CommonConfig.createConfigInt(config, CATEGORY_DUNGEON, "4.09_factorySpawn", "Spawn factory on every nTH chunk", 1000);
-		dudStructure = CommonConfig.createConfigInt(config, CATEGORY_DUNGEON, "4.10_dudSpawn", "Spawn dud on every nTH chunk", 500);
-		spaceshipStructure = CommonConfig.createConfigInt(config, CATEGORY_DUNGEON, "4.11_spaceshipSpawn", "Spawn spaceship on every nTH chunk", 1000);
-		barrelStructure = CommonConfig.createConfigInt(config, CATEGORY_DUNGEON, "4.12_barrelSpawn", "Spawn waste tank on every nTH chunk", 5000);
-		broadcaster = CommonConfig.createConfigInt(config, CATEGORY_DUNGEON, "4.13_broadcasterSpawn", "Spawn corrupt broadcaster on every nTH chunk", 5000);
-		minefreq = CommonConfig.createConfigInt(config, CATEGORY_DUNGEON, "4.14_landmineSpawn", "Spawn AP landmine on every nTH chunk", 64);
-		radfreq = CommonConfig.createConfigInt(config, CATEGORY_DUNGEON, "4.15_radHotspotSpawn", "Spawn radiation hotspot on every nTH chunk", 5000);
-		vaultfreq = CommonConfig.createConfigInt(config, CATEGORY_DUNGEON, "4.16_vaultSpawn", "Spawn locked safe on every nTH chunk", 2500);
-		geyserWater = CommonConfig.createConfigInt(config, CATEGORY_DUNGEON, "4.17_geyserWaterSpawn", "Spawn water geyser on every nTH chunk", 3000);
-		geyserChlorine = CommonConfig.createConfigInt(config, CATEGORY_DUNGEON, "4.18_geyserChlorineSpawn", "Spawn poison geyser on every nTH chunk", 3000);
-		geyserVapor = CommonConfig.createConfigInt(config, CATEGORY_DUNGEON, "4.19_geyserVaporSpawn", "Spawn vapor geyser on every nTH chunk", 500);
-		meteorStructure = CommonConfig.createConfigInt(config, CATEGORY_DUNGEON, "4.20_meteorSpawn", "Spawn meteor dungeon on every nTH chunk", 15000);
-		capsuleStructure = CommonConfig.createConfigInt(config, CATEGORY_DUNGEON, "4.21_capsuleSpawn", "Spawn landing capsule on every nTH chunk", 100);
-		arcticStructure = CommonConfig.createConfigInt(config, CATEGORY_DUNGEON, "4.22_arcticVaultSpawn", "Spawn arctic code vault on every nTH chunk", 500);
-		jungleStructure = CommonConfig.createConfigInt(config, CATEGORY_DUNGEON, "4.23_jungleDungeonSpawn", "Spawn jungle dungeon on every nTH chunk", 2000);
-		pyramidStructure = CommonConfig.createConfigInt(config, CATEGORY_DUNGEON, "4.24_pyramidSpawn", "Spawn pyramid on every nTH chunk", 4000);
+		radioStructure = CommonConfig.createConfigInt(config, CATEGORY_DUNGEON, "4.00_radioSpawn", "One-in-N chance per eligible chunk for radio station. Higher is rarer. Zero disables generation.", 500);
+		antennaStructure = CommonConfig.createConfigInt(config, CATEGORY_DUNGEON, "4.01_antennaSpawn", "One-in-N chance per eligible chunk for antenna. Higher is rarer. Zero disables generation.", 250);
+		atomStructure = CommonConfig.createConfigInt(config, CATEGORY_DUNGEON, "4.02_atomSpawn", "One-in-N chance per eligible chunk for power plant. Higher is rarer. Zero disables generation.", 500);
+		if(config instanceof RtmConfiguration) ((RtmConfiguration) config).retire(CATEGORY_DUNGEON, "4.03_vertibirdSpawn");
+		dungeonStructure = CommonConfig.createConfigInt(config, CATEGORY_DUNGEON, "4.04_dungeonSpawn", "One-in-N chance per eligible chunk for library dungeon. Higher is rarer. Zero disables generation.", 64);
+		relayStructure = CommonConfig.createConfigInt(config, CATEGORY_DUNGEON, "4.05_relaySpawn", "One-in-N chance per eligible chunk for relay. Higher is rarer. Zero disables generation.", 500);
+		satelliteStructure = CommonConfig.createConfigInt(config, CATEGORY_DUNGEON, "4.06_satelliteSpawn", "One-in-N chance per eligible chunk for satellite dish. Higher is rarer. Zero disables generation.", 500);
+		factoryStructure = CommonConfig.createConfigInt(config, CATEGORY_DUNGEON, "4.09_factorySpawn", "One-in-N chance per eligible chunk for factory. Higher is rarer. Zero disables generation.", 1000);
+		if(config instanceof RtmConfiguration) ((RtmConfiguration) config).retire(CATEGORY_DUNGEON, "4.10_dudSpawn");
+		if(config instanceof RtmConfiguration) ((RtmConfiguration) config).retire(CATEGORY_DUNGEON, "4.11_spaceshipSpawn");
+		barrelStructure = CommonConfig.createConfigInt(config, CATEGORY_DUNGEON, "4.12_barrelSpawn", "One-in-N chance per eligible chunk for waste tank. Higher is rarer. Zero disables generation.", 5000);
+		if(config instanceof RtmConfiguration) ((RtmConfiguration) config).retire(CATEGORY_DUNGEON, "4.13_broadcasterSpawn");
+		if(config instanceof RtmConfiguration) ((RtmConfiguration) config).retire(CATEGORY_DUNGEON, "4.14_landmineSpawn");
+		radfreq = CommonConfig.createConfigInt(config, CATEGORY_DUNGEON, "4.15_radHotspotSpawn", "One-in-N chance per eligible chunk for radiation hotspot. Higher is rarer. Zero disables generation.", 5000);
+		vaultfreq = CommonConfig.createConfigInt(config, CATEGORY_DUNGEON, "4.16_vaultSpawn", "One-in-N chance per eligible chunk for locked safe. Higher is rarer. Zero disables generation.", 2500);
+		geyserWater = CommonConfig.createConfigInt(config, CATEGORY_DUNGEON, "4.17_geyserWaterSpawn", "One-in-N chance per eligible chunk for water geyser. Higher is rarer. Zero disables generation.", 3000);
+		geyserChlorine = CommonConfig.createConfigInt(config, CATEGORY_DUNGEON, "4.18_geyserChlorineSpawn", "One-in-N chance per eligible chunk for poison geyser. Higher is rarer. Zero disables generation.", 3000);
+		geyserVapor = CommonConfig.createConfigInt(config, CATEGORY_DUNGEON, "4.19_geyserVaporSpawn", "One-in-N chance per eligible chunk for vapor geyser. Higher is rarer. Zero disables generation.", 500);
+		if(config instanceof RtmConfiguration) ((RtmConfiguration) config).retire(CATEGORY_DUNGEON, "4.20_meteorSpawn");
+		capsuleStructure = CommonConfig.createConfigInt(config, CATEGORY_DUNGEON, "4.21_capsuleSpawn", "One-in-N chance per eligible chunk for landing capsule. Higher is rarer. Zero disables generation.", 100);
+		arcticStructure = CommonConfig.createConfigInt(config, CATEGORY_DUNGEON, "4.22_arcticVaultSpawn", "One-in-N chance per eligible chunk for arctic code vault. Higher is rarer. Zero disables generation.", 500);
+		jungleStructure = CommonConfig.createConfigInt(config, CATEGORY_DUNGEON, "4.23_jungleDungeonSpawn", "One-in-N chance per eligible chunk for jungle dungeon. Higher is rarer. Zero disables generation.", 2000);
+		pyramidStructure = CommonConfig.createConfigInt(config, CATEGORY_DUNGEON, "4.24_pyramidSpawn", "One-in-N chance per eligible chunk for pyramid. Higher is rarer. Zero disables generation.", 4000);
 
 		final String CATEGORY_METEOR = CommonConfig.CATEGORY_METEORS;
-		enableMeteorStrikes = CommonConfig.createConfigBool(config, CATEGORY_METEOR, "5.00_enableMeteorStrikes", "Toggles the spawning of meteors", true);
-		enableMeteorShowers = CommonConfig.createConfigBool(config, CATEGORY_METEOR, "5.01_enableMeteorShowers", "Toggles meteor showers, which start with a 1% chance for every spawned meteor", true);
+		enableMeteorStrikes = CommonConfig.createConfigBool(config, CATEGORY_METEOR, "5.00_enableMeteorStrikes", "Allow falling meteor entities to continue on the server. Automatic ambient meteor spawning is inactive.", true);
+		if(config instanceof RtmConfiguration) ((RtmConfiguration) config).retire(CATEGORY_METEOR, "5.01_enableMeteorShowers");
 		enableMeteorTails = CommonConfig.createConfigBool(config, CATEGORY_METEOR, "5.02_enableMeteorTails", "Toggles the particle effect created by falling meteors", true);
-		enableSpecialMeteors = CommonConfig.createConfigBool(config, CATEGORY_METEOR, "5.03_enableSpecialMeteors", "Toggles rare, special meteor types with different impact effects", true);
-		meteorStrikeChance = CommonConfig.createConfigInt(config, CATEGORY_METEOR, "5.03_meteorStrikeChance", "The probability of a meteor spawning (an average of once every nTH ticks)", 20 * 60 * 60 * 5);
-		meteorShowerChance = CommonConfig.createConfigInt(config, CATEGORY_METEOR, "5.04_meteorShowerChance", "The probability of a meteor spawning during meteor shower (an average of once every nTH ticks)", 20 * 60 * 15);
-		meteorShowerDuration = CommonConfig.createConfigInt(config, CATEGORY_METEOR, "5.05_meteorShowerDuration", "Max duration of meteor shower in ticks", 20 * 60 * 30);
+		enableSpecialMeteors = CommonConfig.createConfigBool(config, CATEGORY_METEOR, "5.03_enableSpecialMeteors", "Allow rare special impacts when a caller requests randomized meteor generation.", true);
+		if(config instanceof RtmConfiguration) ((RtmConfiguration) config).retire(CATEGORY_METEOR, "5.03_meteorStrikeChance");
+		if(config instanceof RtmConfiguration) ((RtmConfiguration) config).retire(CATEGORY_METEOR, "5.04_meteorShowerChance");
+		if(config instanceof RtmConfiguration) ((RtmConfiguration) config).retire(CATEGORY_METEOR, "5.05_meteorShowerDuration");
 
 		final String CATEGORY_BIOMES = CommonConfig.CATEGORY_BIOMES;
 		enableCraterBiomes = CommonConfig.createConfigBool(config, CATEGORY_BIOMES, "17.B_toggle", "Enables the biome change caused by nuclear explosions", true);
@@ -273,33 +284,14 @@ public class WorldConfig {
 		craterBiomeOuterRad = (float) CommonConfig.createConfigDouble(config, CATEGORY_BIOMES, "17.R02_craterBiomeOuterRad", "mSv/s for the outer crater biome", 0.5D);
 		craterBiomeWaterMult = (float) CommonConfig.createConfigDouble(config, CATEGORY_BIOMES, "17.R03_craterBiomeWaterMult", "Multiplier for mSv/s in crater biomes when in water", 5D);
 
-		radioStructure = CommonConfig.setDefZero(radioStructure, 1000);
-		antennaStructure = CommonConfig.setDefZero(antennaStructure, 1000);
-		atomStructure = CommonConfig.setDefZero(atomStructure, 1000);
-		vertibirdStructure = CommonConfig.setDefZero(vertibirdStructure, 1000);
-		dungeonStructure = CommonConfig.setDefZero(dungeonStructure, 1000);
-		relayStructure = CommonConfig.setDefZero(relayStructure, 1000);
-		satelliteStructure = CommonConfig.setDefZero(satelliteStructure, 1000);
-		factoryStructure = CommonConfig.setDefZero(factoryStructure, 1000);
-		dudStructure = CommonConfig.setDefZero(dudStructure, 1000);
-		spaceshipStructure = CommonConfig.setDefZero(spaceshipStructure, 1000);
-		barrelStructure = CommonConfig.setDefZero(barrelStructure, 1000);
-		geyserWater = CommonConfig.setDefZero(geyserWater, 1000);
-		geyserChlorine = CommonConfig.setDefZero(geyserChlorine, 1000);
-		geyserVapor = CommonConfig.setDefZero(geyserVapor, 1000);
-		broadcaster = CommonConfig.setDefZero(broadcaster, 1000);
-		minefreq = CommonConfig.setDefZero(minefreq, 1000);
-		radfreq = CommonConfig.setDefZero(radfreq, 1000);
-		vaultfreq = CommonConfig.setDefZero(vaultfreq, 1000);
-		meteorStructure = CommonConfig.setDefZero(meteorStructure, 15000);
-		jungleStructure = CommonConfig.setDefZero(jungleStructure, 1000);
-		capsuleStructure = CommonConfig.setDefZero(capsuleStructure, 100);
-		arcticStructure = CommonConfig.setDefZero(arcticStructure, 500);
 
 
 
-		meteorStrikeChance = CommonConfig.setDef(meteorStrikeChance, 1000);
-		meteorShowerChance = CommonConfig.setDef(meteorShowerChance, 1000);
 	}
 
+	private static int generationCount(Configuration config, String category, String key, int fallback, boolean oneIn) {
+		return config.getInt(key, category, fallback, 0, oneIn ? 1000000 : 1024, oneIn
+			? "One-in-N chance per eligible chunk. Higher is rarer. Zero disables generation."
+			: "Placement attempts per eligible chunk. Higher attempts more often. Zero disables generation.");
+	}
 }

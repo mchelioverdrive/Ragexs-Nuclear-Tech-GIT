@@ -3,6 +3,7 @@ package com.hbm.world.gen.terrain;
 import com.hbm.blocks.ModBlocks;
 import com.hbm.config.GeneralConfig;
 import com.hbm.config.WorldConfig;
+import com.hbm.config.StructureConfig;
 import com.hbm.dim.WorldProviderCelestial;
 
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
@@ -17,7 +18,7 @@ import net.minecraftforge.event.world.ChunkEvent;
 public class OverworldLargeTerrain {
 
 	private final MapGenBubble oil = new MapGenBubble(WorldConfig.oilSpawn);
-	private final MapGenBubble oilSand = new MapGenBubble(200);
+	private final MapGenBubble oilSand = new MapGenBubble(WorldConfig.oilSandOneInChunks);
 	private final MapGenSellafield sellafield = new MapGenSellafield();
 	private final MapGenBedrockOil bedrockOil = new MapGenBedrockOil();
 
@@ -50,7 +51,8 @@ public class OverworldLargeTerrain {
 			|| (GeneralConfig.enableDungeons != 0 && world.getWorldInfo().isMapFeaturesEnabled());
 		if(world.provider.dimensionId == 0 && dungeons) {
 			oilSand.generate(world.getChunkProvider(), world, chunk);
-			if(GeneralConfig.enableRad && !com.hbm.world.squirrelstapler.StaplerWorldType.suppressStructures(world))
+			if(WorldConfig.radfreq > 0 && GeneralConfig.enableRad && StructureConfig.Feature.SELLAFIELD.enabled(world)
+				&& !com.hbm.world.squirrelstapler.StaplerWorldType.suppressStructures(world))
 				sellafield.generate(world.getChunkProvider(), world, chunk);
 		}
 	}

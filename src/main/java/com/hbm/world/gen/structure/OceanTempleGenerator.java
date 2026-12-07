@@ -6,6 +6,7 @@ import java.util.Random;
 import com.hbm.blocks.ModBlocks;
 import com.hbm.config.ColossusConfig;
 import com.hbm.config.StructureConfig;
+import com.hbm.config.StructureConfig.Feature;
 import com.hbm.entity.mob.colossus.ColossusContent;
 import com.hbm.world.progression.BossProgression;
 import com.hbm.world.progression.BossProgression.Boss;
@@ -45,16 +46,14 @@ public final class OceanTempleGenerator implements IWorldGenerator {
 
     @Override
     public void generate(Random random, int chunkX, int chunkZ, World current, IChunkProvider terrain, IChunkProvider chunks) {
-        if(current.isRemote || current.provider.dimensionId != 0 || com.hbm.world.squirrelstapler.StaplerWorldType.suppressStructures(current)) return;
+        if(current.provider.dimensionId != 0 || !enabled(current)) return;
         int x = center(chunkX), z = center(chunkZ);
         if(!current.checkChunksExist(x, FLOOR, z, x + 15, WATER_SURFACE, z + 15)) return;
-        boolean newStarts = ColossusConfig.generateOceanTemples && (StructureConfig.enableStructures == 1
-            || StructureConfig.enableStructures == 2 && current.getWorldInfo().isMapFeaturesEnabled());
         if(world.get() != current) {
             world = new WeakReference<World>(current);
             map = new TempleMap();
         }
-        map.populate(current, chunks, random, chunkX, chunkZ, newStarts);
+        map.populate(current, chunks, random, chunkX, chunkZ);
     }
 
     public static boolean isCompleteAt(World world, int x, int y, int z) {
@@ -85,9 +84,7 @@ public final class OceanTempleGenerator implements IWorldGenerator {
     }
 
     public static int[] surveyCandidate(World world, int x, int z) {
-        if(!ColossusConfig.generateOceanTemples || com.hbm.world.squirrelstapler.StaplerWorldType.suppressStructures(world)
-            || StructureConfig.enableStructures == 0
-            || StructureConfig.enableStructures == 2 && !world.getWorldInfo().isMapFeaturesEnabled()) return null;
+        if(!enabled(world)) return null;
         int size = cellSize();
         int cellX = Math.floorDiv(x >> 4, size), cellZ = Math.floorDiv(z >> 4, size);
         int[] nearest = null;
@@ -146,6 +143,13 @@ public final class OceanTempleGenerator implements IWorldGenerator {
         return false;
     }
 
+    private static boolean enabled(World world) {
+        return Feature.OCEAN_TEMPLE.enabled(world) && Feature.OCEAN_TEMPLE.acceptsHeight(FLOOR)
+            && ColossusConfig.generateOceanTemples && ColossusConfig.oceanTempleRarity > 0
+            && !com.hbm.world.squirrelstapler.StaplerWorldType.suppressStructures(world)
+            && StructureConfig.allowedByMapFlag(world, StructureConfig.enableStructures);
+    }
+
     private static int gap() { return (ColossusConfig.oceanTempleMinSeparation + 15) / 16; }
     private static int jitter() { return Math.min(32, gap() / 2); }
     private static int cellSize() { return gap() + jitter(); }
@@ -158,6 +162,7 @@ public final class OceanTempleGenerator implements IWorldGenerator {
     }
 
     private static boolean deepOcean(World world, int x, int z) {
+        if(!Feature.OCEAN_TEMPLE.acceptsBiome(world, x, z)) return false;
         for(int dx = -EXTENT; dx <= EXTENT; dx += EXTENT) {
             for(int dz = -EXTENT; dz <= EXTENT; dz += EXTENT) {
                 BiomeGenBase biome = world.getWorldChunkManager().getBiomeGenAt(x + dx, z + dz);
@@ -178,12 +183,11 @@ public final class OceanTempleGenerator implements IWorldGenerator {
             range = 2;
         }
 
-        void populate(World world, IChunkProvider chunks, Random random, int chunkX, int chunkZ, boolean newStarts) {
+        void populate(World world, IChunkProvider chunks, Random random, int chunkX, int chunkZ) {
             populationX = chunkX;
             populationZ = chunkZ;
             try {
-                if(newStarts) func_151539_a(chunks, world, chunkX, chunkZ, null);
-                // Finish placing saved starts even when generation of new temples is disabled.
+                func_151539_a(chunks, world, chunkX, chunkZ, null);
                 generateStructuresInChunk(world, random, chunkX, chunkZ);
             } finally {
                 worldObj = null;

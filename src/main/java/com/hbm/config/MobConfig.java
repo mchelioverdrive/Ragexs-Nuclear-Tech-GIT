@@ -108,7 +108,38 @@ public class MobConfig {
 	public static double rampantSmokeStackOverride = 0.4;
 	public static double pollutionMult = 3;
 
+	public enum AmbientMob {
+		PHOSGENE_CREEPER("phosgeneCreeper", 5, "surface monster biomes"),
+		VOLATILE_CREEPER("volatileCreeper", 10, "surface monster biomes"),
+		GOLD_CREEPER("goldCreeper", 1, "surface monster biomes"),
+		FLESH_CREEPER("fleshCreeper", 10, "Laythe's custom monster list"),
+		PLASTIC_BAG("plasticBag", 1, "ocean water creature lists"),
+		PIGEON("pigeon", 1, "plains passive creature lists");
+
+		private final String name, location;
+		private final int defaultWeight;
+		private int weight;
+
+		AmbientMob(String name, int defaultWeight, String location) {
+			this.name = name;
+			this.defaultWeight = defaultWeight;
+			this.location = location;
+		}
+
+		private void load(Configuration config) {
+			String category = "entities.ambient." + name;
+			boolean enabled = config.getBoolean("enabled", category, false,
+				"Allow natural spawns in " + location + ". Eggs, commands and saved mobs remain available.");
+			int configuredWeight = config.getInt("spawnWeight", category, defaultWeight, 0, 1000,
+				"Relative spawn selection weight in " + location + ". Higher makes this mob more likely. Zero prevents natural spawns.");
+			weight = enabled ? configuredWeight : 0;
+		}
+
+		public int weight() { return weight; }
+	}
+
 	public static void loadFromConfig(Configuration config) {
+		for(AmbientMob mob : AmbientMob.values()) mob.load(config);
 
 		final String CATEGORY = CommonConfig.CATEGORY_MOBS;
 		naturalVillagers = new NaturalVillagerValues(config);
@@ -120,13 +151,13 @@ public class MobConfig {
 		maskmanUnderground = CommonConfig.createConfigBool(config, CATEGORY, "12.M04_maskmanUnderound", "Whether players need to be underground for mask man to spawn", true);
 
 		enableRaids = CommonConfig.createConfigBool(config, CATEGORY, "12.F00_enableFBIRaids", "Whether there should be FBI raids", false);
-		raidDelay = CommonConfig.createConfigInt(config, CATEGORY, "12.F01_raidDelay", "How many world ticks need to pass for a check to be performed", 30 * 60 * 60);
-		raidChance = CommonConfig.createConfigInt(config, CATEGORY, "12.F02_raidChance", "1:x chance to spawn a raid, must be at least 1", 3);
-		raidAmount = CommonConfig.createConfigInt(config, CATEGORY, "12.F03_raidAmount", "How many FBI agents are spawned each raid", 15);
+		raidDelay = config.get(CATEGORY, "12.F01_raidDelay", 30 * 60 * 60, "Ticks between scheduled natural raid checks. Zero disables those checks.", 0, Integer.MAX_VALUE).getInt();
+		raidChance = CommonConfig.createConfigInt(config, CATEGORY, "12.F02_raidChance", "One-in-N chance per eligible raid check. Higher is rarer. Zero disables natural raids.", 3);
+		raidAmount = config.get(CATEGORY, "12.F03_raidAmount", 15, "Agents spawned per raid. Zero skips agents; drones are configured separately.", 0, 1024).getInt();
 		raidAttackDelay = CommonConfig.createConfigInt(config, CATEGORY, "12.F04_raidAttackDelay", "Time between individual attempts to break machines", 40);
 		raidAttackReach = CommonConfig.createConfigInt(config, CATEGORY, "12.F05_raidAttackReach", "How far away machines can be broken", 2);
 		raidAttackDistance = CommonConfig.createConfigInt(config, CATEGORY, "12.F06_raidAttackDistance", "How far away agents will spawn from the targeted player", 32);
-		raidDrones = CommonConfig.createConfigInt(config, CATEGORY, "12.F07_raidDrones", "How many quadcopter drones are spawned each raid", 5);
+		raidDrones = config.get(CATEGORY, "12.F07_raidDrones", 5, "Drones spawned per raid. Zero skips drones; agents are configured separately.", 0, 1024).getInt();
 
 		enableElementals = CommonConfig.createConfigBool(config, CATEGORY, "12.E00_enableMeltdownElementals", "Whether there should be radiation elementals", false);
 		elementalDelay = CommonConfig.createConfigInt(config, CATEGORY, "12.E01_elementalDelay", "How many world ticks need to pass for a check to be performed", 30 * 60 * 60);
@@ -137,8 +168,8 @@ public class MobConfig {
 		enableDucks = CommonConfig.createConfigBool(config, CATEGORY, "12.D00_enableDucks", "Whether pressing O should allow the player to duck", false);
 		enableMobGear = CommonConfig.createConfigBool(config, CATEGORY, "12.D01_enableMobGear", "Whether zombies and skeletons should have additional gear when spawning", false);
 
-		enableHives = CommonConfig.createConfigBool(config, CATEGORY, "12.G00_enableHives", "Whether glyphid hives should spawn", false);
-		hiveSpawn = CommonConfig.createConfigInt(config, CATEGORY, "12.G01_hiveSpawn", "The average amount of chunks per hive", 256);
+		if(config instanceof RtmConfiguration) ((RtmConfiguration) config).retire(CATEGORY, "12.G00_enableHives");
+		if(config instanceof RtmConfiguration) ((RtmConfiguration) config).retire(CATEGORY, "12.G01_hiveSpawn");
 		scoutThreshold = CommonConfig.createConfigDouble(config, CATEGORY, "12.G02_scoutThreshold", "Minimum amount of soot for scouts to spawn", 1);
 		spawnMax = CommonConfig.createConfigDouble(config, CATEGORY, "12.G07_spawnMax", "Maximum amount of glyphids being able to exist at once through natural spawning", 50);
 		targetingThreshold = CommonConfig.createConfigDouble(config, CATEGORY, "12.G08_targetingThreshold", "Minimum amount of soot required for glyphids' extended targeting range to activate", 1D);

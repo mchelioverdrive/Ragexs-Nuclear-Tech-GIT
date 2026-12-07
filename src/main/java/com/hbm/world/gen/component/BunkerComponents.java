@@ -23,6 +23,13 @@ public class BunkerComponents {
 	public static class BunkerStart extends ProceduralStructureStart {
 		
 		public BunkerStart() {}
+
+		@Override public void generateStructure(World world, Random rand, StructureBoundingBox box) {
+			com.hbm.config.StructureConfig.Feature bunker = com.hbm.config.StructureConfig.Feature.BUNKER;
+			if(bunker.enabled(world) && bunker.acceptsHeight(getBoundingBox().minY)
+					&& bunker.acceptsBiome(world, (func_143019_e() << 4) + 8, (func_143018_f() << 4) + 8))
+				super.generateStructure(world, rand, box);
+		}
 		
 		public BunkerStart(World world, Random rand, int chunkX, int chunkZ) {
 			super(chunkX, chunkZ);

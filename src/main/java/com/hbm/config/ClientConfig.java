@@ -70,7 +70,7 @@ public class ClientConfig {
 		configMap.put("GUN_MODEL_FOV", GUN_MODEL_FOV);
 		configMap.put("GUN_VISUAL_RECOIL", GUN_VISUAL_RECOIL);
 		configMap.put("ITEM_TOOLTIP_SHOW_OREDICT", ITEM_TOOLTIP_SHOW_OREDICT);
-		configMap.put("ITEM_TOOLTIP_SHOW_OREDICT", ITEM_TOOLTIP_SHOW_CUSTOM_NUKE);
+		configMap.put("ITEM_TOOLTIP_SHOW_CUSTOM_NUKE", ITEM_TOOLTIP_SHOW_CUSTOM_NUKE);
 		configMap.put("MAIN_MENU_WACKY_SPLASHES", MAIN_MENU_WACKY_SPLASHES);
 		configMap.put("DODD_RBMK_DIAGNOSTIC", DODD_RBMK_DIAGNOSTIC);
 		configMap.put("RENDER_CABLE_HANG", RENDER_CABLE_HANG);
@@ -129,7 +129,14 @@ public class ClientConfig {
 		nukeCloudMaxTotalCloudlets.set(8192);
 
 		try {
-			JsonObject json = gson.fromJson(new FileReader(config), JsonObject.class);
+			JsonObject json;
+			try(FileReader reader = new FileReader(config)) {
+				json = gson.fromJson(reader, JsonObject.class);
+			}
+			if(json == null) return;
+			// Older releases wrote the custom-nuke value under the ore-dictionary key.
+			if(!json.has("ITEM_TOOLTIP_SHOW_CUSTOM_NUKE") && json.has("ITEM_TOOLTIP_SHOW_OREDICT"))
+				json.add("ITEM_TOOLTIP_SHOW_CUSTOM_NUKE", json.get("ITEM_TOOLTIP_SHOW_OREDICT"));
 
 			for(Entry<String, ConfigWrapper> line : configMap.entrySet()) {
 

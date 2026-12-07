@@ -5,6 +5,7 @@ import java.util.Random;
 import com.hbm.blocks.ModBlocks;
 import com.hbm.config.BossProgressionConfig;
 import com.hbm.config.StructureConfig;
+import com.hbm.config.StructureConfig.Feature;
 import com.hbm.world.progression.BossArenaBlock;
 import com.hbm.world.progression.BossProgression;
 import com.hbm.world.progression.BossProgression.Arena;
@@ -26,24 +27,26 @@ public final class BossArenaGenerator implements IWorldGenerator {
 
     public static boolean generatesIn(World world) {
         BossProgressionConfig.Values config = BossProgressionConfig.settings;
-        return config.enabled && config.enableStructures && !StaplerWorldType.suppressStructures(world)
-            && (StructureConfig.enableStructures == 1
-                || StructureConfig.enableStructures == 2 && world.getWorldInfo().isMapFeaturesEnabled());
+        return StructureConfig.masterEnabled(world, true) && config.enabled && config.enableStructures
+            && !StaplerWorldType.suppressStructures(world) && StructureConfig.allowedByMapFlag(world, StructureConfig.enableStructures);
     }
 
     @Override
     public void generate(Random random, int chunkX, int chunkZ, World world, IChunkProvider terrain, IChunkProvider chunks) {
         int dimension = world.provider.dimensionId;
-        if(world.isRemote || dimension != 0 && dimension != -1 || StaplerWorldType.suppressStructures(world)) return;
+        if(dimension != 0 && dimension != -1 || !generatesIn(world)) return;
+        if(dimension == -1 ? !arenaEnabled(world, Boss.GIANT_GHAST)
+            : !arenaEnabled(world, Boss.GIANT_MAGMA_GOLEM) && !arenaEnabled(world, Boss.GIANT_ENDERMAN)) return;
         int x = center(chunkX), z = center(chunkZ);
         if(Math.abs(x) > MAP_LIMIT || Math.abs(z) > MAP_LIMIT
             || !world.checkChunksExist(x, 1, z, x + 15, 100, z + 15)) return;
 
         BossProgression data = BossProgression.get(world);
         Arena arena = recordedWindow(data, dimension, chunkX, chunkZ);
-        if(arena == null && generatesIn(world)) {
+        if(arena == null) {
             int size = cellSize();
-            Arena candidate = candidate(world.getSeed(), dimension, Math.floorDiv(chunkX, size), Math.floorDiv(chunkZ, size));
+            Arena candidate = candidate(world, dimension, Math.floorDiv(chunkX, size), Math.floorDiv(chunkZ, size));
+            if(candidate == null) return;
             int cx = candidate.x >> 4, cz = candidate.z >> 4;
             if(inWindow(chunkX - cx) && inWindow(chunkZ - cz) && candidate.boss.isEnabled()
                 && world.getActualHeight() > roof(candidate.boss) + 4 && data.hasSeparation(candidate.boss, candidate.x, candidate.z)
@@ -52,7 +55,7 @@ public final class BossArenaGenerator implements IWorldGenerator {
                 arena = data.reserve(candidate.boss, candidate.x, candidate.z);
             }
         }
-        if(arena == null) return;
+        if(arena == null || !arenaEnabled(world, arena.boss) || !feature(arena.boss).acceptsBiome(world, arena.x, arena.z)) return;
         int column = chunkX - (arena.x >> 4) - FIRST_SLICE;
         int row = chunkZ - (arena.z >> 4) - FIRST_SLICE;
         int bit = 1 << (row * 4 + column);
@@ -79,7 +82,8 @@ public final class BossArenaGenerator implements IWorldGenerator {
     }
 
     public static int[] surveyCandidate(World seedWorld, World target, Boss boss, int x, int z) {
-        if(!generatesIn(seedWorld) || !boss.isEnabled()) return null;
+        World generationWorld = target == null ? seedWorld : target;
+        if(!generatesIn(generationWorld) || !arenaEnabled(generationWorld, boss)) return null;
         if(target != null && target.getActualHeight() <= roof(boss) + 4) return null;
         int size = cellSize();
         int cellX = Math.floorDiv(x >> 4, size), cellZ = Math.floorDiv(z >> 4, size);
@@ -88,8 +92,8 @@ public final class BossArenaGenerator implements IWorldGenerator {
         BossProgression data = BossProgression.get(seedWorld);
         for(int dz = -4; dz <= 4; dz++) {
             for(int dx = -4; dx <= 4; dx++) {
-                Arena candidate = candidate(seedWorld.getSeed(), boss.dimension, cellX + dx, cellZ + dz);
-                if(candidate.boss != boss || Math.abs(candidate.x) > MAP_LIMIT || Math.abs(candidate.z) > MAP_LIMIT) continue;
+                Arena candidate = candidate(generationWorld, boss.dimension, cellX + dx, cellZ + dz);
+                if(candidate == null || candidate.boss != boss || Math.abs(candidate.x) > MAP_LIMIT || Math.abs(candidate.z) > MAP_LIMIT) continue;
                 long offsetX = (long)candidate.x - x, offsetZ = (long)candidate.z - z;
                 long distance = offsetX * offsetX + offsetZ * offsetZ;
                 if(distance >= nearest || !data.hasSeparation(boss, candidate.x, candidate.z)) continue;
@@ -103,14 +107,29 @@ public final class BossArenaGenerator implements IWorldGenerator {
         return point;
     }
 
-    private static Arena candidate(long seed, int dimension, int cellX, int cellZ) {
-        Random random = new Random(seed ^ (cellX * 341873128712L + cellZ * 132897987541L + dimension * 78168472331L + SALT));
+    private static Feature feature(Boss boss) {
+        switch(boss) {
+            case GIANT_GHAST: return Feature.GHAST_ARENA;
+            case GIANT_MAGMA_GOLEM: return Feature.GOLEM_ARENA;
+            default: return Feature.ENDERMAN_ARENA;
+        }
+    }
+
+    private static boolean arenaEnabled(World world, Boss boss) {
+        return boss.isEnabled() && feature(boss).enabledInDimension(world, boss.dimension) && feature(boss).acceptsHeight(boss.floor);
+    }
+
+    private static Arena candidate(World world, int dimension, int cellX, int cellZ) {
+        Boss boss = dimension == -1 ? Boss.GIANT_GHAST : ((cellX + cellZ) & 1) == 0 ? Boss.GIANT_MAGMA_GOLEM : Boss.GIANT_ENDERMAN;
+        if(!arenaEnabled(world, boss)) return null;
+        Random random = new Random(world.getSeed() ^ (cellX * 341873128712L + cellZ * 132897987541L + dimension * 78168472331L + SALT));
         int jitter = jitter();
         int size = cellSize();
         int x = center(cellX * size + 2 + random.nextInt(jitter + 1));
         int z = center(cellZ * size + 2 + random.nextInt(jitter + 1));
-        Boss boss = dimension == -1 ? Boss.GIANT_GHAST : ((cellX + cellZ) & 1) == 0 ? Boss.GIANT_MAGMA_GOLEM : Boss.GIANT_ENDERMAN;
-        return new Arena(boss, x, z);
+        Feature feature = feature(boss);
+        if(feature.frequency() > 1 && random.nextInt(feature.frequency()) != 0) return null;
+        return world.provider.dimensionId != dimension || feature.acceptsBiome(world, x, z) ? new Arena(boss, x, z) : null;
     }
 
     private static int center(int chunk) { return (chunk << 4) + 8; }

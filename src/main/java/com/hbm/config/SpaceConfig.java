@@ -139,7 +139,7 @@ public class SpaceConfig {
 			throw new IllegalArgumentException("17.16_siroccoDimension must be in -4096..4096 and cannot replace a vanilla dimension");
 
 		final String CATEGORY_GENERAL = CommonConfig.CATEGORY_GENERAL;
-		maxProbeDistance = CommonConfig.createConfigInt(config, CATEGORY_GENERAL, "1.90_maxProbeDistance", "How far from the center of the dimension can probes generate landing coordinates", maxProbeDistance);
+		maxProbeDistance = config.get(CATEGORY_GENERAL, "1.90_maxProbeDistance", 32000, "Maximum coordinate magnitude in blocks for probe landing and station placement. Must be positive.", 256, 29999984).getInt();
 		enableVolcanoGen = CommonConfig.createConfigBool(config, CATEGORY_GENERAL, "1.91_enableVolcanoGen", "Should volcanoes be active when spawning, disabling will prevent natural volcanoes from spewing lava and growing", enableVolcanoGen);
 		enablePlanetRingRendering = CommonConfig.createConfigBool(config, CATEGORY_GENERAL, "1.92_enablePlanetRingRendering", "Client-side only: render presentation-only rings for ringed planets in celestial skies", enablePlanetRingRendering);
 

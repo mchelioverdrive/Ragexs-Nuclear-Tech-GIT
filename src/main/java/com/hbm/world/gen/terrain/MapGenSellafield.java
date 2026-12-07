@@ -2,6 +2,7 @@ package com.hbm.world.gen.terrain;
 
 import com.hbm.blocks.ModBlocks;
 import com.hbm.config.WorldConfig;
+import com.hbm.config.StructureConfig.Feature;
 
 import net.minecraft.block.Block;
 import net.minecraft.init.Blocks;
@@ -39,8 +40,14 @@ public class MapGenSellafield extends MapGenBase {
 
 	@Override
 	protected void func_151538_a(World world, int sourceX, int sourceZ, int targetX, int targetZ, Block[] unused) {
-		if(WorldConfig.radfreq <= 0 || rand.nextInt(WorldConfig.radfreq) != 0
-			|| world.getWorldChunkManager().getBiomeGenAt(sourceX * 16, sourceZ * 16) != BiomeGenBase.desert) return;
+		if(!Feature.SELLAFIELD.roll(world, rand, sourceX, sourceZ, WorldConfig.radfreq)) return;
+		BiomeGenBase biome = world.getWorldChunkManager().getBiomeGenAt(sourceX * 16, sourceZ * 16);
+		if(biome != BiomeGenBase.desert || !Feature.SELLAFIELD.acceptsBiome(biome)) return;
+		for(int attempt = 0; attempt < Feature.SELLAFIELD.attempts(); attempt++)
+			placeCrater(sourceX, sourceZ, targetX, targetZ);
+	}
+
+	private void placeCrater(int sourceX, int sourceZ, int targetX, int targetZ) {
 
 		int centerX = rand.nextInt(16);
 		int centerZ = rand.nextInt(16);
@@ -60,6 +67,7 @@ public class MapGenSellafield extends MapGenBase {
 
 				int craterDepth = Math.max(0, (int)((1.0D - distance * distance / (radius * radius)) * depth));
 				int top = topBlock(bx, bz);
+				if(!Feature.SELLAFIELD.acceptsHeight(top)) continue;
 				Block existing = chunk.getBlock(bx, top, bz);
 				if(existing == ModBlocks.sellafield || existing == ModBlocks.sellafield_slaked) continue;
 				if(top >= craterDepth * 2) {
