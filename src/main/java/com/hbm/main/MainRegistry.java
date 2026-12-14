@@ -324,6 +324,7 @@ public class MainRegistry {
 		proxy.registerPreRenderInfo();
 		ModBlocks.mainRegistry();
 		ModItems.mainRegistry();
+		com.hbm.items.MythologyItems.register();
 		com.hbm.world.squirrelstapler.StaplerMode.registerItems();
 		ModBiomes.init();
 		proxy.registerRenderInfo();
@@ -1099,6 +1100,9 @@ public class MainRegistry {
 		MinecraftForge.EVENT_BUS.register(wretchEvents);
 		FMLCommonHandler.instance().bus().register(wretchEvents);
 		GameRegistry.registerWorldGenerator(new com.hbm.world.gemini.WretchCamps.Generator(), 100);
+		GameRegistry.registerWorldGenerator(new com.hbm.world.gen.MinotaurLabyrinth(), 110);
+		com.hbm.entity.mob.mythology.MythologySpawning.registerBiomeSpawns();
+		FMLCommonHandler.instance().bus().register(new com.hbm.entity.mob.mythology.MythologySpawning());
 		com.hbm.world.gemini.GeminiPopulation geminiPopulation = new com.hbm.world.gemini.GeminiPopulation();
 		MinecraftForge.EVENT_BUS.register(geminiPopulation);
 		FMLCommonHandler.instance().bus().register(geminiPopulation);
@@ -1282,6 +1286,7 @@ public class MainRegistry {
 
 		GeneralConfig.loadFromConfig(config);
 		com.hbm.config.GeminiConfig.loadFromConfig(config);
+		com.hbm.config.MythologyConfig.loadFromConfig(config);
 		com.hbm.config.RestraintConfig.loadFromConfig(config);
 		MaceConfig.settings = new MaceConfig.Values(config);
 		WoodchipperConfig.settings = new WoodchipperConfig.Values(config);

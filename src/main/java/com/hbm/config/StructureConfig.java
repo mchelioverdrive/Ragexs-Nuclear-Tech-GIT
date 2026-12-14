@@ -68,7 +68,8 @@ public class StructureConfig {
         STAPLER_CABIN(STRUCTURES, "staplerCabin"),
         STAPLER_BLIND(STRUCTURES, "staplerLandmarks.brokenBlind", 1, "weight"),
         STAPLER_POST(STRUCTURES, "staplerLandmarks.stillPost", 1, "weight"),
-        STAPLER_CAIRN(STRUCTURES, "staplerLandmarks.echoCairn", 1, "weight");
+        STAPLER_CAIRN(STRUCTURES, "staplerLandmarks.echoCairn", 1, "weight"),
+        MINOTAUR_LABYRINTH(DUNGEONS, "minotaurLabyrinth", 240, "oneInChunks");
 
         public final String category;
         private final String family, frequencyKey;

@@ -37,7 +37,7 @@ The category paths below appear in lower case in the generated file. Most contro
 | Legacy surface structures | `worldgen.structures.radiostation`, `.antenna`, `.relay`, `.satellitedish`, `.factory`, `.landingcapsule`, `.lockedsafe`, `.powdercaches`, `.icespikecache` |
 | Hazardous sites | `worldgen.structures.hazardous` subcategories `powerplant`, `wastetank`, `sellafieldcrater`, `scatteredlabone`, `scatteredlabtwo`, `scatteredsilo` |
 | Scattered structures | `worldgen.structures.scattered` subcategories `ruinone` through `ruinfour`, `deserthouseone`, `deserthousetwo`, `taigaworkshop`, `ruralhouse`, `office`, `corneroffice` |
-| Dungeons | `worldgen.dungeons.library`, `.jungletemple`, `.oceantemple` |
+| Dungeons | `worldgen.dungeons.library`, `.jungletemple`, `.oceantemple`, `.minotaurlabyrinth` |
 | Underground facilities | `worldgen.dungeons.underground` subcategories `arcticvault`, `ancienttomb`, `scatteredbunker`, `martianbase`, `gardenernest` |
 | Boss progression | `worldgen.dungeons.arenas` subcategories `giantghast`, `giantmagmagolem`, `giantenderman`. The arena group also has an enable setting and shared spacing. |
 | Settlements | `worldgen.structures.settlements` subcategories `restaurant`, `store`, `datacenter`, `farm`, `house`, `neighborhood`. Roads share the parent settings. |
@@ -51,6 +51,20 @@ Naturally generated slices and candidates use the same gates during normal chunk
 ### Ambient mob spawning
 
 Natural spawning for Phosgene, Volatile, Gold and Flesh Creepers, Plastic Bags, and Pigeons defaults to off. Each has an `enabled` switch and `spawnWeight` under `entities.ambient`. To allow Phosgene Creepers, set `entities.ambient.phosgenecreeper.enabled=true`, leave its spawn weight above zero, and restart. These switches only affect new natural spawns. Existing creatures, eggs and commands remain available. Scripted encounters such as Gemini, Sandworms, UAPs and boss progression use their own settings.
+
+### Greek mythological creatures
+
+The startup categories under `entities.mythology` are `minotaur`, `goldenram`, `cetus`, `charybdis`, and `chimera`. Each has `naturalSpawning`, `spawnWeight`, `health`, `attackDamage`, `specialAbilities`, and `specialCooldownTicks`. Each creature has a Creative spawn egg. A zero weight or disabled natural spawning leaves existing creatures and eggs available.
+
+| Creature | Habitat and spawn weight |
+| --- | --- |
+| Minotaur | New underground Overworld labyrinths. Weight is the chance out of 100 for a labyrinth to have a guardian. The separate `worldgen.dungeons.minotaurlabyrinth` settings control labyrinth generation and default to one candidate per 240 eligible chunks. |
+| Golden Ram | A rare surface encounter in the Overworld. Weight is the chance out of 240 for a spawn attempt every 600 ticks. The attempt requires clear grass in a loaded area near a player. |
+| Cetus | Oceans and sufficiently deep coastlines. Weight is relative to other water creatures. |
+| Charybdis | Deep ocean water. Weight is relative to other water creatures. |
+| Chimera | Exposed mountains, mesas and rocky shores, plus netherrack in the Nether. Weight is relative to other hostile mobs. |
+
+Shear a grounded Golden Ram for one Golden Fleece. Fleece regrows after 48,000 loaded grazing ticks by default. In a crafting grid, combine one fleece with an ordinary golden apple to make an enchanted golden apple. Minotaur charge damage to weak obstacles and Cetus damage to weak coastal blocks each have a separate toggle and require `mobGriefing`. Charybdis has configurable whirlpool range, strength, and duration. Chimera venom has a separate toggle and duration.
 
 ## Live server configuration reload
 

@@ -1,4 +1,3 @@
-
 2026-12-13 22:38 — Fix nuclear blast damage and incineration
 
 Nuclear weapons now resolve fireball, thermal, and blast hits once against loaded entities before terrain processing. Damage zones scale with the weapon, and cover shields direct heat separately from blast pressure. Fireball deaths bypass ordinary armor, suppress ordinary loot and experience, and send a capped effect to nearby clients.
@@ -7,3 +6,8 @@ Nuclear weapons now resolve fireball, thermal, and blast hits once against loade
 
 Weapon crates once again drop weapons, with matching ammunition and an ammo container. Supply crates now provide medicine, canned food, crafting materials, lighting, and stock rockets. Crowbar-opened crates now validate loot before removing the block and warn when a pool has no valid entries.
 
+2026-12-13 22:55 — Greek mythological creatures and labyrinths
+
+Added the Minotaur, Golden Ram, Cetus, Charybdis, and Chimera with original models, textures, animations, positional sounds, spawn eggs, and drops. The creatures have distinct habitat and combat behaviors, and server owners can tune their spawning, attributes, and special abilities.
+
+Minotaurs guard procedurally generated underground labyrinths in new Overworld terrain. Golden Rams regrow their fleece by grazing, and one fleece upgrades a golden apple. Cetus can attack swimmers and occupied boats. Charybdis pulls nearby swimmers and boats into a whirlpool without changing water blocks. The Chimera attacks with three independently animated heads.
