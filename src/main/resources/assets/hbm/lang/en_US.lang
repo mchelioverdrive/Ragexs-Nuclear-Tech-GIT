@@ -7896,3 +7896,14 @@ flashlight.uv=Ultraviolet
 flashlight.on=On
 flashlight.off=Off
 woodcrawler.capture.escape=The tendrils hold you fast. Repeatedly change movement direction to struggle free, or have someone attack the Woodcrawler.
+
+entity.hbm.minotaur.name=Minotaur
+entity.hbm.golden_ram.name=Golden Ram
+entity.hbm.cetus.name=Cetus, Monster of Troy
+entity.hbm.charybdis.name=Charybdis
+entity.hbm.chimera.name=Chimera
+item.minotaur_horn.name=Minotaur Horn
+item.golden_fleece.name=Golden Fleece
+item.cetus_tooth.name=Cetus Tooth
+item.charybdis_pearl.name=Charybdis Pearl
+item.chimera_fang.name=Chimera Fang
