@@ -5,7 +5,6 @@ import java.util.List;
 import java.util.Random;
 
 import com.hbm.items.ModItems;
-import com.hbm.items.food.ItemConserve.EnumFoodType;
 
 import cpw.mods.fml.client.registry.RenderingRegistry;
 import net.minecraft.block.Block;
@@ -38,55 +37,63 @@ public class BlockCanCrate extends Block {
 	}
 
 	@Override
-	public boolean onBlockActivated(World world, int x, int y, int z, EntityPlayer player, int p_149727_6_, float p_149727_7_, float p_149727_8_, float p_149727_9_) {
-		if(player.getHeldItem() != null && player.getHeldItem().getItem().equals(ModItems.crowbar)) {
-			if(!world.isRemote) {
-				dropContents(world, x, y, z);
-				world.setBlockToAir(x, y, z);
+	public boolean onBlockActivated(World world, int x, int y, int z, EntityPlayer player, int side, float hitX, float hitY, float hitZ) {
+		ItemStack held = player.getHeldItem();
+		if(held == null || held.getItem() != ModItems.crowbar) return false;
+
+		if(!world.isRemote && world.getBlock(x, y, z) == this) {
+			List<ItemStack> items = getContents(world, x, y, z);
+			if(!items.isEmpty() && world.setBlockToAir(x, y, z)) {
+				dropContents(world, x, y, z, items);
 				world.playSoundEffect(x, y, z, "hbm:block.crateBreak", 0.5F, 1.0F);
 			}
-			return true;
 		}
-		return false;
+		return true;
 	}
 
-	Random rand = new Random();
-
 	public void dropContents(World world, int x, int y, int z) {
-		ArrayList<ItemStack> items = getContents(world, x, y, z);
+		dropContents(world, x, y, z, getContents(world, x, y, z));
+	}
 
+	private void dropContents(World world, int x, int y, int z, List<ItemStack> items) {
 		for(ItemStack item : items) {
 			this.dropBlockAsItem(world, x, y, z, item);
 		}
 	}
 
 	public ArrayList<ItemStack> getContents(World world, int x, int y, int z) {
-		ArrayList<ItemStack> ret = new ArrayList<ItemStack>();
+		ArrayList<ItemStack> ret = new ArrayList<>();
+		if(world.isRemote) return ret;
+
+		List<ItemStack> pool = createLootPool();
+		if(pool.isEmpty()) return ret;
 
 		int count = getContentAmount(world.rand);
 		for(int i = 0; i < count; i++) {
-			ret.add(getRandomItem(world.rand));
+			ret.add(pool.get(world.rand.nextInt(pool.size())).copy());
 		}
-
 		return ret;
 	}
 
 	public ItemStack getRandomItem(Random rand) {
+		List<ItemStack> pool = createLootPool();
+		return pool.isEmpty() ? null : pool.get(rand.nextInt(pool.size())).copy();
+	}
 
-		List<ItemStack> items = new ArrayList();
-		for(int a = 0; a < EnumFoodType.values().length; a++)
-			//items.add(new ItemStack(ModItems.canned_conserve, 1, a));
-		items.add(new ItemStack(ModItems.can_smart));
-		items.add(new ItemStack(ModItems.can_creature));
-		items.add(new ItemStack(ModItems.can_redbomb));
-		items.add(new ItemStack(ModItems.can_mrsugar));
-		items.add(new ItemStack(ModItems.can_overcharge));
-		items.add(new ItemStack(ModItems.can_luna));
-		items.add(new ItemStack(ModItems.can_breen));
-		items.add(new ItemStack(ModItems.can_bepis));
-		items.add(new ItemStack(ModItems.pudding));
-
-		return items.get(rand.nextInt(items.size()));
+	private List<ItemStack> createLootPool() {
+		List<ItemStack> pool = new ArrayList<>();
+		// Preserve the current distribution of 13 Smart cans to one of each other item.
+		BlockCrate.addToListWithWeight(pool, ModItems.can_smart, 13);
+		BlockCrate.addToListWithWeight(pool, ModItems.can_creature, 1);
+		BlockCrate.addToListWithWeight(pool, ModItems.can_redbomb, 1);
+		BlockCrate.addToListWithWeight(pool, ModItems.can_mrsugar, 1);
+		BlockCrate.addToListWithWeight(pool, ModItems.can_overcharge, 1);
+		BlockCrate.addToListWithWeight(pool, ModItems.can_luna, 1);
+		BlockCrate.addToListWithWeight(pool, ModItems.can_breen, 1);
+		BlockCrate.addToListWithWeight(pool, ModItems.can_bepis, 1);
+		BlockCrate.addToListWithWeight(pool, ModItems.pudding, 1);
+		BlockCrate.validateLootPool(this, pool);
+		return pool;
 	}
 
 	public int getContentAmount(Random rand) {

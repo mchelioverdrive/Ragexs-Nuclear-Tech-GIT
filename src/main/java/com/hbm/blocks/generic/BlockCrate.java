@@ -5,219 +5,211 @@ import java.util.List;
 import java.util.Random;
 
 import com.hbm.blocks.ModBlocks;
-import com.hbm.items.ItemAmmoEnums.Ammo44Magnum;
+import com.hbm.items.ItemAmmoEnums.Ammo50BMG;
+import com.hbm.items.ItemAmmoEnums.AmmoRocket;
+import com.hbm.items.ItemAmmoEnums.AmmoStinger;
 import com.hbm.items.ModItems;
+import com.hbm.items.food.ItemConserve.EnumFoodType;
+import com.hbm.main.MainRegistry;
 
+import net.minecraft.block.Block;
 import net.minecraft.block.BlockFalling;
 import net.minecraft.block.material.Material;
 import net.minecraft.entity.item.EntityItem;
 import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.init.Blocks;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.world.World;
 
 public class BlockCrate extends BlockFalling {
 
-	List<ItemStack> crateList;
-	List<ItemStack> weaponList;
-	List<ItemStack> leadList;
-	List<ItemStack> metalList;
-	List<ItemStack> redList;
+	private volatile List<ItemStack> lootPool;
 
-	public BlockCrate(Material p_i45394_1_) {
-		super(p_i45394_1_);
+	public BlockCrate(Material material) {
+		super(material);
 	}
 
 	@Override
-	public boolean onBlockActivated(World world, int x, int y, int z, EntityPlayer player, int p_149727_6_, float p_149727_7_, float p_149727_8_, float p_149727_9_) {
-		if(player.getHeldItem() != null && player.getHeldItem().getItem().equals(ModItems.crowbar)) {
-			if(!world.isRemote) {
-				dropItems(world, x, y, z);
-				world.setBlockToAir(x, y, z);
+	public boolean onBlockActivated(World world, int x, int y, int z, EntityPlayer player, int side, float hitX, float hitY, float hitZ) {
+		ItemStack held = player.getHeldItem();
+		if(held == null || held.getItem() != ModItems.crowbar) return false;
+
+		if(!world.isRemote && world.getBlock(x, y, z) == this) {
+			List<ItemStack> pool = getLootPool();
+			if(!pool.isEmpty() && world.setBlockToAir(x, y, z)) {
+				spawnLoot(world, x, y, z, pool);
 				world.playSoundEffect(x, y, z, "hbm:block.crateBreak", 0.5F, 1.0F);
 			}
-			return true;
 		}
-		return false;
+		return true;
+	}
+
+	private List<ItemStack> getLootPool() {
+		if(lootPool == null) setDrops();
+		return lootPool;
 	}
 
 	public void setDrops() {
+		// Resolve items after the block and item registries have been populated.
+		List<ItemStack> pool = new ArrayList<>();
+		if(this == ModBlocks.crate) addSupplyLoot(pool);
+		if(this == ModBlocks.crate_weapon) addWeaponLoot(pool);
+		if(this == ModBlocks.crate_lead) addHazmatLoot(pool);
+		if(this == ModBlocks.crate_metal) addMachineLoot(pool);
+		if(this == ModBlocks.crate_red) addToListWithWeight(pool, ModItems.battery_spark, 1);
 
-		crateList = new ArrayList();
-		weaponList = new ArrayList();
-		leadList = new ArrayList();
-		metalList = new ArrayList();
-		redList = new ArrayList();
+		validateLootPool(this, pool);
+		lootPool = pool;
+	}
 
-		// Supply Crate
-		//BlockCrate.addToListWithWeight(crateList, ModItems.syringe_metal_stimpak, 10);
-		//BlockCrate.addToListWithWeight(crateList, ModItems.syringe_antidote, 5);
-		//BlockCrate.addToListWithWeight(crateList, ModItems.clip_revolver_iron, 9);
-		//BlockCrate.addToListWithWeight(crateList, ModItems.clip_revolver, 7);
-		//BlockCrate.addToListWithWeight(crateList, ModItems.clip_revolver_gold, 4);
-		//BlockCrate.addToListWithWeight(crateList, ModItems.clip_revolver_lead, 6);
-		//BlockCrate.addToListWithWeight(crateList, ModItems.clip_revolver_cursed, 5);
-		BlockCrate.addToListWithWeight(crateList, ModItems.clip_rpg, 5);
-		//BlockCrate.addToListWithWeight(crateList, ModItems.clip_fatman, 1);
-		//BlockCrate.addToListWithWeight(crateList, ModItems.clip_mp40, 7);
-		//BlockCrate.addToListWithWeight(crateList, ModItems.clip_uzi, 7);
-		//BlockCrate.addToListWithWeight(crateList, ModItems.clip_uboinik, 7);
-		//BlockCrate.addToListWithWeight(crateList, ModItems.clip_lever_action, 5);
-		//BlockCrate.addToListWithWeight(crateList, ModItems.clip_bolt_action, 5);
-		//BlockCrate.addToListWithWeight(crateList, ModItems.grenade_generic, 8);
-		//BlockCrate.addToListWithWeight(crateList, ModItems.grenade_strong, 6);
-		//BlockCrate.addToListWithWeight(crateList, ModItems.grenade_mk2, 4);
-		//BlockCrate.addToListWithWeight(crateList, ModItems.grenade_flare, 4);
-		//BlockCrate.addToListWithWeight(crateList, ModItems.ammo_container, 2);
+	private static void addSupplyLoot(List<ItemStack> pool) {
+		addToListWithWeight(pool, ModItems.syringe_metal_stimpak, 10);
+		addToListWithWeight(pool, ModItems.syringe_antidote, 5);
+		addToListWithWeight(pool, new ItemStack(ModItems.ammo_rocket, 4, AmmoRocket.STOCK.ordinal()), 5);
+		addToListWithWeight(pool, new ItemStack(ModItems.canned_conserve, 3, EnumFoodType.BEEF.ordinal()), 10);
+		addToListWithWeight(pool, ModItems.radaway, 5);
+		addToListWithWeight(pool, new ItemStack(ModItems.plate_steel, 4), 8);
+		addToListWithWeight(pool, new ItemStack(ModItems.plate_copper, 4), 8);
+		addToListWithWeight(pool, new ItemStack(Blocks.torch, 8), 6);
+	}
 
-		// Weapon Crate
-		//BlockCrate.addToListWithWeight(weaponList, ModItems.gun_revolver, 9);
-		//BlockCrate.addToListWithWeight(weaponList, ModItems.gun_revolver_gold, 7);
-		//BlockCrate.addToListWithWeight(weaponList, ModItems.gun_revolver_cursed, 7);
-		//BlockCrate.addToListWithWeight(weaponList, ModItems.gun_calamity, 3);
-		//BlockCrate.addToListWithWeight(weaponList, ModItems.gun_rpg, 7);
-		//BlockCrate.addToListWithWeight(weaponList, ModItems.gun_karl, 4);
-		//BlockCrate.addToListWithWeight(weaponList, ModItems.gun_panzerschreck, 6);
-		//BlockCrate.addToListWithWeight(weaponList, ModItems.gun_hk69, 8);
-		//BlockCrate.addToListWithWeight(weaponList, ModItems.gun_stinger, 7);
-		//BlockCrate.addToListWithWeight(weaponList, ModItems.gun_mp40, 9);
-		//BlockCrate.addToListWithWeight(weaponList, ModItems.gun_uzi, 6);
-		//BlockCrate.addToListWithWeight(weaponList, ModItems.gun_uzi_silencer, 5);
-		//BlockCrate.addToListWithWeight(weaponList, ModItems.gun_uboinik, 8);
-		//BlockCrate.addToListWithWeight(weaponList, ModItems.gun_lever_action, 7);
-		//BlockCrate.addToListWithWeight(weaponList, ModItems.gun_bolt_action, 7);
+	private static void addWeaponLoot(List<ItemStack> pool) {
+		addToListWithWeight(pool, ModItems.gun_rpg, 7);
+		addToListWithWeight(pool, ModItems.gun_karl, 4);
+		addToListWithWeight(pool, ModItems.gun_panzerschreck, 6);
+		addToListWithWeight(pool, ModItems.gun_stinger, 7);
+		addToListWithWeight(pool, ModItems.gun_ar15, 3);
+	}
 
-		// Lead Crate
-		BlockCrate.addToListWithWeight(leadList, ModItems.ingot_uranium, 10);
-		// BlockCrate.addToListWithWeight(leadList, ModItems.ingot_u235, 5);
-		BlockCrate.addToListWithWeight(leadList, ModItems.ingot_u238, 8);
-		BlockCrate.addToListWithWeight(leadList, ModItems.ingot_plutonium, 7);
-		// BlockCrate.addToListWithWeight(leadList, ModItems.ingot_pu238, 5);
-		// BlockCrate.addToListWithWeight(leadList, ModItems.ingot_pu239, 4);
-		BlockCrate.addToListWithWeight(leadList, ModItems.ingot_pu240, 6);
-		BlockCrate.addToListWithWeight(leadList, ModItems.ingot_neptunium, 7);
-		BlockCrate.addToListWithWeight(leadList, ModItems.ingot_uranium_fuel, 8);
-		BlockCrate.addToListWithWeight(leadList, ModItems.ingot_plutonium_fuel, 7);
-		BlockCrate.addToListWithWeight(leadList, ModItems.ingot_mox_fuel, 6);
-		BlockCrate.addToListWithWeight(leadList, ModItems.nugget_uranium, 10);
-		// BlockCrate.addToListWithWeight(leadList, ModItems.nugget_u235, 5);
-		BlockCrate.addToListWithWeight(leadList, ModItems.nugget_u238, 8);
-		BlockCrate.addToListWithWeight(leadList, ModItems.nugget_plutonium, 7);
-		// BlockCrate.addToListWithWeight(leadList, ModItems.nugget_pu238, 5);
-		// BlockCrate.addToListWithWeight(leadList, ModItems.nugget_pu239, 4);
-		BlockCrate.addToListWithWeight(leadList, ModItems.nugget_pu240, 6);
-		BlockCrate.addToListWithWeight(leadList, ModItems.nugget_neptunium, 7);
-		BlockCrate.addToListWithWeight(leadList, ModItems.nugget_uranium_fuel, 8);
-		BlockCrate.addToListWithWeight(leadList, ModItems.nugget_plutonium_fuel, 7);
-		BlockCrate.addToListWithWeight(leadList, ModItems.nugget_mox_fuel, 6);
-		BlockCrate.addToListWithWeight(leadList, ModItems.cell_deuterium, 8);
-		BlockCrate.addToListWithWeight(leadList, ModItems.cell_tritium, 8);
-		BlockCrate.addToListWithWeight(leadList, ModItems.cell_uf6, 8);
-		BlockCrate.addToListWithWeight(leadList, ModItems.cell_puf6, 8);
-		BlockCrate.addToListWithWeight(leadList, ModItems.pellet_rtg, 6);
-		BlockCrate.addToListWithWeight(leadList, ModItems.pellet_rtg_weak, 7);
-		BlockCrate.addToListWithWeight(leadList, ModItems.tritium_deuterium_cake, 5);
-		BlockCrate.addToListWithWeight(leadList, ModItems.powder_yellowcake, 10);
+	private static void addHazmatLoot(List<ItemStack> pool) {
+		addToListWithWeight(pool, ModItems.ingot_uranium, 10);
+		addToListWithWeight(pool, ModItems.ingot_u238, 8);
+		addToListWithWeight(pool, ModItems.ingot_plutonium, 7);
+		addToListWithWeight(pool, ModItems.ingot_pu240, 6);
+		addToListWithWeight(pool, ModItems.ingot_neptunium, 7);
+		addToListWithWeight(pool, ModItems.ingot_uranium_fuel, 8);
+		addToListWithWeight(pool, ModItems.ingot_plutonium_fuel, 7);
+		addToListWithWeight(pool, ModItems.ingot_mox_fuel, 6);
+		addToListWithWeight(pool, ModItems.nugget_uranium, 10);
+		addToListWithWeight(pool, ModItems.nugget_u238, 8);
+		addToListWithWeight(pool, ModItems.nugget_plutonium, 7);
+		addToListWithWeight(pool, ModItems.nugget_pu240, 6);
+		addToListWithWeight(pool, ModItems.nugget_neptunium, 7);
+		addToListWithWeight(pool, ModItems.nugget_uranium_fuel, 8);
+		addToListWithWeight(pool, ModItems.nugget_plutonium_fuel, 7);
+		addToListWithWeight(pool, ModItems.nugget_mox_fuel, 6);
+		addToListWithWeight(pool, ModItems.cell_deuterium, 8);
+		addToListWithWeight(pool, ModItems.cell_tritium, 8);
+		addToListWithWeight(pool, ModItems.cell_uf6, 8);
+		addToListWithWeight(pool, ModItems.cell_puf6, 8);
+		addToListWithWeight(pool, ModItems.pellet_rtg, 6);
+		addToListWithWeight(pool, ModItems.pellet_rtg_weak, 7);
+		addToListWithWeight(pool, ModItems.tritium_deuterium_cake, 5);
+		addToListWithWeight(pool, ModItems.powder_yellowcake, 10);
+	}
 
-		// Metal Crate
-		BlockCrate.addToListWithWeight(metalList, Item.getItemFromBlock(ModBlocks.machine_press), 10);
-		BlockCrate.addToListWithWeight(metalList, Item.getItemFromBlock(ModBlocks.machine_difurnace_off), 9);
-		BlockCrate.addToListWithWeight(metalList, Item.getItemFromBlock(ModBlocks.machine_reactor_breeding), 6);
-		BlockCrate.addToListWithWeight(metalList, Item.getItemFromBlock(ModBlocks.machine_nuke_furnace_off), 7);
-		BlockCrate.addToListWithWeight(metalList, Item.getItemFromBlock(ModBlocks.machine_wood_burner), 10);
-		BlockCrate.addToListWithWeight(metalList, Item.getItemFromBlock(ModBlocks.machine_diesel), 8);
-		BlockCrate.addToListWithWeight(metalList, Item.getItemFromBlock(ModBlocks.machine_rtg_grey), 4);
-		BlockCrate.addToListWithWeight(metalList, Item.getItemFromBlock(ModBlocks.red_pylon), 9);
-		BlockCrate.addToListWithWeight(metalList, Item.getItemFromBlock(ModBlocks.machine_battery), 8);
-		BlockCrate.addToListWithWeight(metalList, Item.getItemFromBlock(ModBlocks.machine_lithium_battery), 5);
-		BlockCrate.addToListWithWeight(metalList, Item.getItemFromBlock(ModBlocks.machine_electric_furnace_off), 8);
-		BlockCrate.addToListWithWeight(metalList, Item.getItemFromBlock(ModBlocks.machine_assembler), 10);
-		BlockCrate.addToListWithWeight(metalList, Item.getItemFromBlock(ModBlocks.machine_fluidtank), 7);
-		BlockCrate.addToListWithWeight(metalList, ModItems.centrifuge_element, 6);
-		BlockCrate.addToListWithWeight(metalList, ModItems.motor, 8);
-		BlockCrate.addToListWithWeight(metalList, ModItems.coil_tungsten, 7);
-		BlockCrate.addToListWithWeight(metalList, ModItems.photo_panel, 3);
-		BlockCrate.addToListWithWeight(metalList, ModItems.coil_copper, 10);
-		BlockCrate.addToListWithWeight(metalList, ModItems.tank_steel, 9);
-		BlockCrate.addToListWithWeight(metalList, ModItems.blade_titanium, 3);
-		BlockCrate.addToListWithWeight(metalList, ModItems.piston_selenium, 6);
-
-		// Red Crate
-		//BlockCrate.addToListWithWeight(redList, ModItems.mysteryshovel, 1);
-		//BlockCrate.addToListWithWeight(redList, ModItems.gun_revolver_pip, 1);
-		//BlockCrate.addToListWithWeight(redList, ModItems.gun_revolver_blackjack, 1);
-		//BlockCrate.addToListWithWeight(redList, ModItems.gun_revolver_silver, 1);
-		//BlockCrate.addToListWithWeight(redList, ModItems.ammo_44.stackFromEnum(Ammo44Magnum.PIP), 1);
-		//BlockCrate.addToListWithWeight(redList, ModItems.ammo_44.stackFromEnum(Ammo44Magnum.BJ), 1);
-		//BlockCrate.addToListWithWeight(redList, ModItems.ammo_44.stackFromEnum(Ammo44Magnum.SILVER), 1);
-		BlockCrate.addToListWithWeight(redList, ModItems.battery_spark, 1);
-		//BlockCrate.addToListWithWeight(redList, ModItems.bottle_sparkle, 1);
-		//BlockCrate.addToListWithWeight(redList, ModItems.bottle_rad, 1);
-		//BlockCrate.addToListWithWeight(redList, ModItems.ring_starmetal, 1);
-		//BlockCrate.addToListWithWeight(redList, ModItems.flame_pony, 1);
-		//BlockCrate.addToListWithWeight(redList, Item.getItemFromBlock(ModBlocks.ntm_dirt), 1);
-		//BlockCrate.addToListWithWeight(redList, Item.getItemFromBlock(ModBlocks.broadcaster_pc), 1);
+	private static void addMachineLoot(List<ItemStack> pool) {
+		addToListWithWeight(pool, Item.getItemFromBlock(ModBlocks.machine_press), 10);
+		addToListWithWeight(pool, Item.getItemFromBlock(ModBlocks.machine_difurnace_off), 9);
+		addToListWithWeight(pool, Item.getItemFromBlock(ModBlocks.machine_reactor_breeding), 6);
+		addToListWithWeight(pool, Item.getItemFromBlock(ModBlocks.machine_nuke_furnace_off), 7);
+		addToListWithWeight(pool, Item.getItemFromBlock(ModBlocks.machine_wood_burner), 10);
+		addToListWithWeight(pool, Item.getItemFromBlock(ModBlocks.machine_diesel), 8);
+		addToListWithWeight(pool, Item.getItemFromBlock(ModBlocks.machine_rtg_grey), 4);
+		addToListWithWeight(pool, Item.getItemFromBlock(ModBlocks.red_pylon), 9);
+		addToListWithWeight(pool, Item.getItemFromBlock(ModBlocks.machine_battery), 8);
+		addToListWithWeight(pool, Item.getItemFromBlock(ModBlocks.machine_lithium_battery), 5);
+		addToListWithWeight(pool, Item.getItemFromBlock(ModBlocks.machine_electric_furnace_off), 8);
+		addToListWithWeight(pool, Item.getItemFromBlock(ModBlocks.machine_assembler), 10);
+		addToListWithWeight(pool, Item.getItemFromBlock(ModBlocks.machine_fluidtank), 7);
+		addToListWithWeight(pool, ModItems.centrifuge_element, 6);
+		addToListWithWeight(pool, ModItems.motor, 8);
+		addToListWithWeight(pool, ModItems.coil_tungsten, 7);
+		addToListWithWeight(pool, ModItems.photo_panel, 3);
+		addToListWithWeight(pool, ModItems.coil_copper, 10);
+		addToListWithWeight(pool, ModItems.tank_steel, 9);
+		addToListWithWeight(pool, ModItems.blade_titanium, 3);
+		addToListWithWeight(pool, ModItems.piston_selenium, 6);
 	}
 
 	public void dropItems(World world, int x, int y, int z) {
-		Random rand = new Random();
+		if(world.isRemote) return;
 
-		setDrops();
+		List<ItemStack> pool = getLootPool();
+		if(!pool.isEmpty()) spawnLoot(world, x, y, z, pool);
+	}
 
-		List<ItemStack> list = new ArrayList();
-
-		int i = rand.nextInt(3) + 3;
-
-		if(this == ModBlocks.crate_weapon) {
-			i = 1 + rand.nextInt(2);
-
-			if(rand.nextInt(100) == 34)
-				i = 25;
-		}
-
-		for(int j = 0; j < i; j++) {
-
-			if(this == ModBlocks.crate)
-				list.add(crateList.get(rand.nextInt(crateList.size())));
-			if(this == ModBlocks.crate_weapon)
-				list.add(weaponList.get(rand.nextInt(weaponList.size())));
-			if(this == ModBlocks.crate_lead)
-				list.add(leadList.get(rand.nextInt(leadList.size())));
-			if(this == ModBlocks.crate_metal)
-				list.add(metalList.get(rand.nextInt(metalList.size())));
-			if(this == ModBlocks.crate_red)
-				list.add(redList.get(rand.nextInt(redList.size())));
-		}
-
+	private void spawnLoot(World world, int x, int y, int z, List<ItemStack> pool) {
+		Random rand = world.rand;
 		if(this == ModBlocks.crate_red) {
-			list.clear();
-
-			for(int k = 0; k < redList.size(); k++) {
-				list.add(redList.get(k));
-			}
+			for(ItemStack stack : pool) spawnStack(world, x, y, z, stack);
+			return;
 		}
 
-		for(ItemStack stack : list) {
-			float f = rand.nextFloat() * 0.8F + 0.1F;
-			float f1 = rand.nextFloat() * 0.8F + 0.1F;
-			float f2 = rand.nextFloat() * 0.8F + 0.1F;
+		boolean weaponCrate = this == ModBlocks.crate_weapon;
+		int rolls = weaponCrate ? 1 + rand.nextInt(2) : 3 + rand.nextInt(3);
+		if(weaponCrate && rand.nextInt(100) == 34) rolls = 25;
 
-			EntityItem entityitem = new EntityItem(world, x + f, y + f1, z + f2, stack.copy());
-
-			float f3 = 0.05F;
-			entityitem.motionX = (float) rand.nextGaussian() * f3;
-			entityitem.motionY = (float) rand.nextGaussian() * f3 + 0.2F;
-			entityitem.motionZ = (float) rand.nextGaussian() * f3;
-			if(!world.isRemote)
-				world.spawnEntityInWorld(entityitem);
+		for(int i = 0; i < rolls; i++) {
+			ItemStack stack = pool.get(rand.nextInt(pool.size()));
+			spawnStack(world, x, y, z, stack);
+			if(weaponCrate) spawnWeaponSupply(world, x, y, z, getWeaponAmmo(stack.getItem()));
 		}
+		if(weaponCrate) spawnWeaponSupply(world, x, y, z, new ItemStack(ModItems.ammo_container));
+	}
+
+	private static ItemStack getWeaponAmmo(Item weapon) {
+		if(weapon == ModItems.gun_stinger) return new ItemStack(ModItems.ammo_stinger_rocket, 2, AmmoStinger.STOCK.ordinal());
+		if(weapon == ModItems.gun_ar15) return new ItemStack(ModItems.ammo_50bmg, 16, Ammo50BMG.STOCK.ordinal());
+		return new ItemStack(ModItems.ammo_rocket, 4, AmmoRocket.STOCK.ordinal());
+	}
+
+	private void spawnWeaponSupply(World world, int x, int y, int z, ItemStack stack) {
+		if(isValidLoot(stack)) {
+			spawnStack(world, x, y, z, stack);
+		} else {
+			MainRegistry.logger.warn("Skipping missing or invalid ammunition or equipment for {} at {}, {}, {}",
+					getUnlocalizedName(), x, y, z);
+		}
+	}
+
+	private static void spawnStack(World world, int x, int y, int z, ItemStack stack) {
+		Random rand = world.rand;
+		float offsetX = rand.nextFloat() * 0.8F + 0.1F;
+		float offsetY = rand.nextFloat() * 0.8F + 0.1F;
+		float offsetZ = rand.nextFloat() * 0.8F + 0.1F;
+
+		EntityItem entity = new EntityItem(world, x + offsetX, y + offsetY, z + offsetZ, stack.copy());
+		entity.motionX = (float) rand.nextGaussian() * 0.05F;
+		entity.motionY = (float) rand.nextGaussian() * 0.05F + 0.2F;
+		entity.motionZ = (float) rand.nextGaussian() * 0.05F;
+		world.spawnEntityInWorld(entity);
+	}
+
+	static void validateLootPool(Block crate, List<ItemStack> pool) {
+		int size = pool.size();
+		pool.removeIf(stack -> !isValidLoot(stack));
+		if(pool.size() != size) {
+			MainRegistry.logger.warn("Removed {} loot entries with missing or unregistered items or invalid stack sizes from {}",
+					size - pool.size(), crate.getUnlocalizedName());
+		}
+		if(pool.isEmpty()) {
+			MainRegistry.logger.warn("Invalid loot pool for {}: no valid drops are registered. The crate cannot be opened.",
+					crate.getUnlocalizedName());
+		}
+	}
+
+	private static boolean isValidLoot(ItemStack stack) {
+		return stack != null && stack.stackSize > 0 && stack.getItem() != null
+				&& Item.itemRegistry.getNameForObject(stack.getItem()) != null;
 	}
 
 	public static void addToListWithWeight(List<ItemStack> list, Item item, int weight) {
-		for(int i = 0; i < weight; i++) list.add(new ItemStack(item));
+		addToListWithWeight(list, new ItemStack(item), weight);
 	}
 
-	public static void addToListWithWeight(List<ItemStack> list, ItemStack item, int weight) {
-		for(int i = 0; i < weight; i++) list.add(item);
+	public static void addToListWithWeight(List<ItemStack> list, ItemStack stack, int weight) {
+		for(int i = 0; i < weight; i++) list.add(stack);
 	}
 }
