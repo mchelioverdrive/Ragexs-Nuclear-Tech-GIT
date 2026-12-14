@@ -42,6 +42,8 @@ import net.minecraftforge.fluids.FluidRegistry;
 
 public class ModBlocks {
 	public static Block guillotine, brazen_bull, electric_chair, injection_table;
+	public static final java.util.Map<com.hbm.blocks.machine.BlockRestraintDevice.Kind, Block> executionDevices =
+			new java.util.EnumMap<>(com.hbm.blocks.machine.BlockRestraintDevice.Kind.class);
 	public static Block hanging_station;
 
 	public static void mainRegistry() {
@@ -1453,6 +1455,10 @@ public class ModBlocks {
 		electric_chair = new com.hbm.blocks.machine.BlockRestraintDevice(com.hbm.blocks.machine.BlockRestraintDevice.Kind.CHAIR).setBlockName("electric_chair").setCreativeTab(MainRegistry.machineTab).setBlockTextureName("hbm:restraint_chair");
 		injection_table = new com.hbm.blocks.machine.BlockRestraintDevice(com.hbm.blocks.machine.BlockRestraintDevice.Kind.TABLE).setBlockName("injection_table").setCreativeTab(MainRegistry.machineTab).setBlockTextureName("hbm:restraint_table");
 		hanging_station = new com.hbm.blocks.machine.BlockRestraintDevice(com.hbm.blocks.machine.BlockRestraintDevice.Kind.HANGING).setBlockName("hanging_station").setCreativeTab(MainRegistry.machineTab).setBlockTextureName("hbm:restraint_guillotine");
+		for(com.hbm.blocks.machine.BlockRestraintDevice.Kind kind : com.hbm.blocks.machine.BlockRestraintDevice.Kind.values()) {
+			if(kind.isExpansion()) executionDevices.put(kind, new com.hbm.blocks.machine.BlockRestraintDevice(kind)
+					.setBlockName(kind.registryName).setCreativeTab(MainRegistry.machineTab).setBlockTextureName("hbm:" + kind.registryName));
+		}
 
 		event_tester = new TestEventTester(Material.iron).setBlockName("event_tester").setCreativeTab(MainRegistry.partsTab).setHardness(2.5F).setResistance(0.0F).setBlockTextureName(RefStrings.MODID + ":event_tester");
 		obj_tester = new TestObjTester(Material.iron).setBlockName("obj_tester").setCreativeTab(MainRegistry.partsTab).setHardness(2.5F).setResistance(10.0F);
@@ -2788,6 +2794,7 @@ public class ModBlocks {
 		GameRegistry.registerBlock(gardener_flesh, gardener_flesh.getUnlocalizedName());
 		GameRegistry.registerBlock(guillotine, ItemBlockBase.class, guillotine.getUnlocalizedName());
 		GameRegistry.registerBlock(brazen_bull, ItemBlockBase.class, brazen_bull.getUnlocalizedName());
+		for(Block device : executionDevices.values()) GameRegistry.registerBlock(device, ItemBlockBase.class, device.getUnlocalizedName());
 		GameRegistry.registerBlock(electric_chair, ItemBlockBase.class, electric_chair.getUnlocalizedName());
 		GameRegistry.registerBlock(injection_table, ItemBlockBase.class, injection_table.getUnlocalizedName());
 		//Test

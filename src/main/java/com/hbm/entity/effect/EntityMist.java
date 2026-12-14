@@ -1,5 +1,7 @@
 package com.hbm.entity.effect;
 
+import com.hbm.inventory.fluid.FluidContactHazards;
+
 import java.util.List;
 
 import com.hbm.extprop.HbmLivingProps;
@@ -130,9 +132,9 @@ public class EntityMist extends Entity {
 		EntityLivingBase living = e instanceof EntityLivingBase ? (EntityLivingBase) e : null;
 
 		if(type.temperature >= 100) {
-			EntityDamageUtil.attackEntityFromIgnoreIFrame(e, new DamageSource(ModDamageSource.s_boil), 0.2F + (type.temperature - 100) * 0.02F);
+            EntityDamageUtil.attackEntityFromIgnoreIFrame(e, FluidContactHazards.BOILING, FluidContactHazards.scalding(type.temperature));
 
-			if(type.temperature >= 500) {
+            if(FluidContactHazards.ignites(type.temperature)) {
 				e.setFire(10); //afterburn for 10 seconds
 			}
 		}
@@ -164,7 +166,7 @@ public class EntityMist extends Entity {
 			FT_Corrosive trait = type.getTrait(FT_Corrosive.class);
 
 			if(living != null) {
-				EntityDamageUtil.attackEntityFromIgnoreIFrame(living, ModDamageSource.acid, trait.getRating() / 60F);
+                EntityDamageUtil.attackEntityFromIgnoreIFrame(living, ModDamageSource.acid, FluidContactHazards.corrosion(trait));
 				for(int i = 0; i < 4; i++) {
 					ArmorUtil.damageSuit(living, i, trait.getRating() / 50);
 				}

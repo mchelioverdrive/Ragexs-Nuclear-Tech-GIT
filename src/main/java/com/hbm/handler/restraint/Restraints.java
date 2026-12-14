@@ -74,6 +74,7 @@ public final class Restraints {
     public static final DamageSource BLADE = new DamageSource("rntBlade").setDamageBypassesArmor();
     public static final DamageSource ELECTRIC = new DamageSource("rntElectric").setDamageBypassesArmor();
     public static final DamageSource HANGING = new DamageSource("rntHanging").setDamageBypassesArmor().setDamageIsAbsolute();
+    public static final DamageSource RIB_HANGING = new DamageSource("rntRibHanging").setDamageBypassesArmor();
 
     public static boolean compatible(EntityLivingBase e) {
         return compatible(e, false);
@@ -503,7 +504,7 @@ public final class Restraints {
             TileEntity tile = e.worldObj.getTileEntity(s.x, s.y, s.z);
             if(tile instanceof TileEntityRestraintDevice && ((TileEntityRestraintDevice) tile).owns(e)) {
                 TileEntityRestraintDevice device = (TileEntityRestraintDevice) tile;
-                if(event.source == BLADE) device.bladeDeathEffect(e);
+                if(device.isBladeDamage(event.source)) device.bladeDeathEffect(e);
                 device.forget();
             }
         }

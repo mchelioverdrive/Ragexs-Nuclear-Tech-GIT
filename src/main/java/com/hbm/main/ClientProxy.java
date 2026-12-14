@@ -202,6 +202,7 @@ public class ClientProxy extends ServerProxy {
 		ClientRegistry.bindTileEntitySpecialRenderer(com.hbm.entity.mob.colossus.BlockOceanTempleCore.Tile.class, new com.hbm.render.tileentity.RenderOceanTempleCore());
 		com.hbm.render.tileentity.RenderRestraintDevice restraintRenderer = new com.hbm.render.tileentity.RenderRestraintDevice();
 		ClientRegistry.bindTileEntitySpecialRenderer(com.hbm.tileentity.machine.TileEntityRestraintDevice.class, restraintRenderer);
+		ClientRegistry.bindTileEntitySpecialRenderer(com.hbm.tileentity.machine.TileEntityExecutionDevice.class, restraintRenderer);
 		RenderWoodchipper woodchipperRenderer = new RenderWoodchipper();
 		ClientRegistry.bindTileEntitySpecialRenderer(com.hbm.tileentity.machine.TileEntityWoodchipper.class, woodchipperRenderer);
 		net.minecraftforge.client.MinecraftForgeClient.registerItemRenderer(Item.getItemFromBlock(ModBlocks.machine_woodchipper), woodchipperRenderer);

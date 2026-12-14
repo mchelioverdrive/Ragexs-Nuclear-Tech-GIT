@@ -32,7 +32,7 @@ public final class ExecutionDeviceEffects {
     public enum Cue {
         BLADE_DEATH(BLOOD | DECALS), BULL_HEAT(ORDINARY), CHAIR_DISCHARGE(ORDINARY),
         INJECTION(ORDINARY), TRAPDOOR(ORDINARY), CHIPPER_HIT(ORDINARY | BLOOD),
-        CHIPPER_DEATH(ORDINARY | BLOOD | DEBRIS | DECALS);
+        CHIPPER_DEATH(ORDINARY | BLOOD | DEBRIS | DECALS), CAULDRON_STEAM(ORDINARY), STAKE_FIRE(ORDINARY);
 
         private static final Cue[] VALUES = values();
         private final int channels;

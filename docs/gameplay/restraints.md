@@ -65,6 +65,17 @@ Place devices on clear ground with room for their full structure. Each device re
 | Injection Table | Insert one Terminal Injection, load a captive and confirm. Confirmation consumes one item; the potassium chloride damage-over-time effect begins at the needle stroke, 15 ticks into the existing animation. After injection, unloading or releasing the captive does not cancel that effect. Release before confirmation avoids activation. |
 | Hanging Station | Insert a Noose before loading a captive. Then confirm using the normal two-step activation. |
 | Woodchipper | Use a lead on the machine while escorting a compatible captive. Confirm with the usual two empty-hand sneak uses. Sneak-use again to stop, then use a lead to release the captive. Ordinary use opens the machine inventory. |
+| Iron Maiden | Confirm to close the door and start periodic damage. Empty-hand use stops the device and opens the door. Use again to release the captive. |
+| Stone Press | Use cobblestone to add up to six weights. Use a pickaxe to recover one. Confirm to start periodic damage based on the number of weights. Sneak-use stops the press. |
+| Boiling Cauldron | Use a filled or empty container to transfer water, lava, balefire or sulfuric acid. Place a working process heater under the core to heat water. Confirm to start exposure and sneak-use to stop. Hot contents emit steam and a bubbling cue. |
+| Roman Candle | Use flint and steel or a fire charge on the occupied stake. The stake renews the captive's normal Minecraft fire effect until stopped by wet conditions or sneak-use. |
+| Crucifixion Cross and Impalement Stake | Confirm to start periodic damage. Sneak-use to stop. |
+| Immurement Anchor | Enclose the occupied anchor with solid walls at head level and a roof. Enclosed players accumulate vanilla exhaustion. Suffocation and other environmental effects follow normal Minecraft rules. Open a clear exit to release the captive. |
+| Head Crusher, Waist Chop and Sawing Frame | Confirm to run one mechanical stroke. The device applies one hit at the stroke's impact and then returns. Fatal blade and saw hits use the configured blood effects. |
+| Breaking Wheel | Sneak-use the empty wheel to switch it between horizontal and vertical. Confirm while occupied to turn the wheel once. |
+| Ishikozume | Place against the side of a two-block-deep opening. The captive is held low enough to expose their head. Projectiles and release use the existing Minecraft and restraint rules. |
+| Hanging by the Ribs | Fit a noose and use the hanging station controls. The binding is rendered at the torso and uses its own damage setting. |
+| Poena Cullei Sack | Load the sack and use ordinary water blocks above its platform to submerge the captive. Drowning uses native air and immunity rules. |
 
 Insert fuel or injections by using the held item on the device, or automate the core inventory with RNT inventory tools. Use an empty hand on an empty, inactive device to recover its stored items. Breaking a device clears captivity and drops its inventory; any still-loaded captive is moved to a clear exit when available. Captives whose device chunk is unloaded remain anchored without forcing the chunk to load, then validate their UUID and device token when it returns.
 
@@ -79,6 +90,8 @@ With `allowPlayerRestraint` enabled, eligible players can also use Terminal Inje
 ## Configuration and compatibility
 
 `equipment.restraints` controls the subsystem and devices, player support, sedation onset/duration/recovery, injection duration, damage amounts, chair energy use and bull temperature limits. Zero damage values disable that source of damage. Disabling restraints releases affected entities as they tick. Disabling devices releases their captives while leaving equipped restraints in place.
+
+The Brazen Bull and each expansion device have a restart-only `<device_id>Enabled` switch. Devices remain registered for existing worlds. Where present, `<device_id>Damage` controls one impact or one second of sustained damage. `boiling_cauldronDamage` multiplies direct fluid damage, and `roman_candleFireSeconds` controls the native ignition refresh. Player captives must be eligible for restraint, and the operator must have PvP permission to use device damage on them. These devices are fictional gameplay content.
 
 The generic compatibility check uses entity type and physical dimensions. `additionalHumanoidTypes` includes extra registry names; `excludedEntityTypes` excludes false positives. Neither overrides size limits or the boss exclusion. The bull additionally requires a captive no taller than 2.1 blocks.
 

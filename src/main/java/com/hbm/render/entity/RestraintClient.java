@@ -10,6 +10,7 @@ import com.hbm.blocks.machine.BlockRestraintDevice.Kind;
 import com.hbm.handler.restraint.RestraintState;
 import com.hbm.particle.ParticleSpark;
 import com.hbm.tileentity.machine.TileEntityRestraintDevice;
+import com.hbm.tileentity.machine.TileEntityExecutionDevice;
 import cpw.mods.fml.common.eventhandler.EventPriority;
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 import cpw.mods.fml.common.gameevent.TickEvent;
@@ -34,17 +35,27 @@ public final class RestraintClient {
     private static final ResourceLocation TEXTURE = new ResourceLocation("hbm:textures/models/restraint/garments.png");
     private final Deque<Frame> frames = new ArrayDeque<Frame>();
     private final Map<Integer, EntityLivingBase> anchored = new HashMap<Integer, EntityLivingBase>();
-    private final ModelRenderer cuffs, jacket, sleeves, seatedLegs;
+    private final ModelRenderer cuffs, jacket, sleeves, seatedLegs, outstretchedArms, spreadLegs;
     public RestraintClient() {
         ModelBase base = new ModelBase() { };
         base.textureWidth = base.textureHeight = 64;
         cuffs = new ModelRenderer(base); jacket = new ModelRenderer(base); sleeves = new ModelRenderer(base); seatedLegs = new ModelRenderer(base);
+        outstretchedArms = new ModelRenderer(base); spreadLegs = new ModelRenderer(base);
         // Two open steel loops joined by a short chain.
         for(int x : new int[] {-4, 1}) {
             add(base, cuffs, 0, 32, x, 13, 5, 3, 1, 3);
             add(base, cuffs, 0, 32, x, 16, 5, 3, 1, 3);
             add(base, cuffs, 0, 32, x, 14, 5, 1, 2, 3);
             add(base, cuffs, 0, 32, x + 2, 14, 5, 1, 2, 3);
+        }
+        add(base, outstretchedArms, 0, 0, -16, 20, -2, 12, 4, 4);
+        add(base, outstretchedArms, 0, 0, 4, 20, -2, 12, 4, 4);
+        for(int side : new int[] {-1, 1}) {
+            ModelRenderer leg = new ModelRenderer(base, 0, 0);
+            leg.setRotationPoint(side * 2, 12, 0);
+            leg.rotateAngleZ = side * 0.47F;
+            leg.addBox(-2, -12, -2, 4, 12, 4);
+            spreadLegs.addChild(leg);
         }
         add(base, cuffs, 0, 32, -1, 14, 6, 2, 1, 1);
         add(base, jacket, 0, 0, -4.5F, 12, -2.5F, 9, 12, 5);
@@ -64,7 +75,7 @@ public final class RestraintClient {
         EntityLivingBase entity;
         ModelBiped model;
         ModelVillager villager;
-        boolean leftArm, rightArm, leftLeg, rightLeg, chair;
+        boolean leftArm, rightArm, leftLeg, rightLeg, chair, cross, wheel;
         float limb;
         ItemStack held;
     }
@@ -99,7 +110,7 @@ public final class RestraintClient {
             if(entity.worldObj != Minecraft.getMinecraft().theWorld || entity.isDead || !rigid(state)) { it.remove(); continue; }
             if(state.dimension == entity.worldObj.provider.dimensionId && entity.worldObj.blockExists(state.x, state.y, state.z)) {
                 TileEntity tile = entity.worldObj.getTileEntity(state.x, state.y, state.z);
-                if(tile instanceof TileEntityRestraintDevice && ((TileEntityRestraintDevice) tile).kind() == Kind.HANGING) {
+                if(tile instanceof TileEntityRestraintDevice && ((TileEntityRestraintDevice) tile).kind().isHanging()) {
                     TileEntityRestraintDevice device = (TileEntityRestraintDevice) tile;
                     net.minecraft.util.Vec3 p = device.hangingPosition(device.animationCycle(0));
                     state.anchorX = p.xCoord; state.anchorY = p.yCoord; state.anchorZ = p.zCoord;
@@ -117,21 +128,32 @@ public final class RestraintClient {
     public void before(RenderLivingEvent.Pre event) throws IllegalAccessException {
         RestraintState state = RestraintState.get(event.entity);
         if(!state.bound()) return;
+        TileEntityRestraintDevice device = null;
+        if(state.occupied() && state.dimension == event.entity.worldObj.provider.dimensionId
+                && event.entity.worldObj.blockExists(state.x, state.y, state.z)) {
+            TileEntity tile = event.entity.worldObj.getTileEntity(state.x, state.y, state.z);
+            if(tile instanceof TileEntityRestraintDevice) device = (TileEntityRestraintDevice) tile;
+            if(device instanceof TileEntityExecutionDevice && event.entity.getUniqueID().equals(device.captive)
+                    && ((TileEntityExecutionDevice) device).hidesOccupant()) {
+                event.setCanceled(true);
+                return;
+            }
+        }
         ModelBase model = (ModelBase) MAIN_MODEL.get(event.renderer);
         // Arbitrary non-biped renderers retain their native model; no unsafe limb assumptions.
         if(!(model instanceof ModelBiped) && !(model instanceof ModelVillager)) return;
         Frame frame = new Frame(); frame.entity = event.entity; frame.limb = event.entity.limbSwingAmount;
         frame.held = event.entity.getHeldItem();
         if(frame.held != null) event.entity.setCurrentItemOrArmor(0, null);
-        TileEntityRestraintDevice device = null;
-        if(state.occupied()) {
-            TileEntity tile = event.entity.worldObj.getTileEntity(state.x, state.y, state.z);
-            if(tile instanceof TileEntityRestraintDevice) device = (TileEntityRestraintDevice) tile;
-        }
-        frame.chair = device != null && device.kind() == Kind.CHAIR;
+        Kind kind = device == null ? null : device.kind();
+        frame.chair = kind == Kind.CHAIR || kind == Kind.HEAD_CRUSHER;
+        frame.wheel = kind == Kind.BREAKING_WHEEL;
+        frame.cross = kind == Kind.CRUCIFIXION || frame.wheel;
+        boolean flatWheel = frame.wheel && ((TileEntityExecutionDevice) device).isWheelHorizontal();
         GL11.glPushMatrix();
-        if(device != null && device.kind() == Kind.TABLE || state.asleep > 0 && device == null || state.stunned() && !state.device) {
-            GL11.glTranslated(event.x, event.y + (device == null ? 0.3 : 0.38), event.z);
+        if((kind != null && kind.liesFlat()) || flatWheel || state.asleep > 0 && device == null || state.stunned() && !state.device) {
+            double height = kind == null ? 0.3 : kind == Kind.TABLE ? 0.38 : 0.27;
+            GL11.glTranslated(event.x, event.y + height, event.z);
             GL11.glRotatef(device == null ? -event.entity.renderYawOffset : device.yaw(), 0, 1, 0);
             GL11.glRotatef(-90, 1, 0, 0);
             GL11.glTranslated(0, -event.entity.height / 2, 0);
@@ -143,13 +165,13 @@ public final class RestraintClient {
             frame.leftArm = frame.model.bipedLeftArm.showModel; frame.rightArm = frame.model.bipedRightArm.showModel;
             frame.leftLeg = frame.model.bipedLeftLeg.showModel; frame.rightLeg = frame.model.bipedRightLeg.showModel;
             if(state.jacket || state.cuffs || state.device) frame.model.bipedLeftArm.showModel = frame.model.bipedRightArm.showModel = false;
-            if(frame.chair) frame.model.bipedLeftLeg.showModel = frame.model.bipedRightLeg.showModel = false;
+            if(frame.chair || frame.wheel) frame.model.bipedLeftLeg.showModel = frame.model.bipedRightLeg.showModel = false;
         } else if(model instanceof ModelVillager) {
             frame.villager = (ModelVillager) model;
             frame.leftArm = frame.villager.villagerArms.showModel;
             frame.leftLeg = frame.villager.leftVillagerLeg.showModel; frame.rightLeg = frame.villager.rightVillagerLeg.showModel;
-            if(state.jacket) frame.villager.villagerArms.showModel = false;
-            if(frame.chair) frame.villager.leftVillagerLeg.showModel = frame.villager.rightVillagerLeg.showModel = false;
+            if(state.jacket || frame.cross) frame.villager.villagerArms.showModel = false;
+            if(frame.chair || frame.wheel) frame.villager.leftVillagerLeg.showModel = frame.villager.rightVillagerLeg.showModel = false;
         }
         if(state.device || state.incapacitated()) event.entity.limbSwingAmount = 0;
         frames.push(frame);
@@ -166,9 +188,13 @@ public final class RestraintClient {
         Minecraft.getMinecraft().getTextureManager().bindTexture(TEXTURE);
         GL11.glColor4f(1, 1, 1, 1);
         if(s.jacket) jacket.render(0.0625F);
-        if(frame.model != null && (s.cuffs || s.jacket || s.device) || frame.villager != null && s.jacket) sleeves.render(0.0625F);
-        if(s.cuffs) cuffs.render(0.0625F);
+        if(frame.cross) outstretchedArms.render(0.0625F);
+        else {
+            if(frame.model != null && (s.cuffs || s.jacket || s.device) || frame.villager != null && s.jacket) sleeves.render(0.0625F);
+            if(s.cuffs) cuffs.render(0.0625F);
+        }
         if(frame.chair) seatedLegs.render(0.0625F);
+        if(frame.wheel) spreadLegs.render(0.0625F);
         GL11.glPopMatrix(); GL11.glPopAttrib();
         if(frame.model != null) {
             frame.model.bipedLeftArm.showModel = frame.leftArm; frame.model.bipedRightArm.showModel = frame.rightArm;

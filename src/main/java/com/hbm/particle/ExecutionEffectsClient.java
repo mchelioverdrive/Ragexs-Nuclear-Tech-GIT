@@ -34,7 +34,7 @@ public final class ExecutionEffectsClient {
 
     private enum Style {
         BLOOD_SPRAY(BLOOD), FRAGMENT(DEBRIS), WOOD_DUST(ORDINARY),
-        SMOKE(ORDINARY), HEAT(ORDINARY), FIRE(ORDINARY), SPARK(ORDINARY), PINPRICK(ORDINARY), CRIT(ORDINARY);
+        SMOKE(ORDINARY), STEAM(ORDINARY), HEAT(ORDINARY), FIRE(ORDINARY), SPARK(ORDINARY), PINPRICK(ORDINARY), CRIT(ORDINARY);
 
         private final int channel;
         Style(int channel) { this.channel = channel; }
@@ -64,6 +64,9 @@ public final class ExecutionEffectsClient {
         add(Cue.BULL_HEAT, new Emitter(Style.SMOKE, 2, 0.875, 3.46, -0.375, 0, 0.07, 0.06),
             new Emitter(Style.HEAT, 2, 0, 0.37, 0.25, 0.02, 0.06, 0.12),
             new Emitter(Style.FIRE, 2, 0, 0.17, 0.25, 0, 0.02, 0.15));
+        add(Cue.CAULDRON_STEAM, new Emitter(Style.STEAM, 8, 0, 0.08, 0, 0.02, 0.075, 0.95));
+        add(Cue.STAKE_FIRE, new Emitter(Style.FIRE, 4, 0, 0.08, 0.1, 0, 0.05, 0.65),
+            new Emitter(Style.SMOKE, 2, 0, 0.43, 0.1, 0, 0.07, 0.24));
         add(Cue.CHAIR_DISCHARGE, new Emitter(Style.SPARK, 5, 0, 0.34, 0, 0.04, 0.12, 0.26),
             new Emitter(Style.SMOKE, 1, 0.36, -0.44, -0.45, 0, 0.05, 0.06));
         add(Cue.INJECTION, new Emitter(Style.PINPRICK, 3, 0, 0, 0, -0.02, 0.035, 0.055));
@@ -206,7 +209,7 @@ public final class ExecutionEffectsClient {
 
         AtlasParticle(World world, Style style, double x, double y, double z, double vx, double vy, double vz) {
             super(world, x, y, z);
-            smoke = style == Style.SMOKE || style == Style.HEAT;
+            smoke = style == Style.SMOKE || style == Style.STEAM || style == Style.HEAT;
             bright = style == Style.SPARK || style == Style.HEAT;
             motionX = vx;
             motionY = vy;
@@ -218,6 +221,10 @@ public final class ExecutionEffectsClient {
             setParticleTextureIndex(smoke ? 7 : 0);
             switch(style) {
                 case SMOKE: setRBGColorF(0.31F, 0.29F, 0.28F); break;
+                case STEAM:
+                    motionX *= 0.12; motionZ *= 0.12; motionY = 0.075;
+                    setRBGColorF(0.86F, 0.89F, 0.9F);
+                    break;
                 case HEAT: setRBGColorF(1F, 0.49F, 0.17F); break;
                 case SPARK: setRBGColorF(0.45F, 0.77F, 1F); break;
                 default: setRBGColorF(0.76F, 0.86F, 0.81F);

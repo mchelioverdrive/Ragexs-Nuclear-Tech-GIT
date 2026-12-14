@@ -1,16 +1,20 @@
 package com.hbm.render.model;
 
 import com.hbm.blocks.machine.BlockRestraintDevice.Kind;
+import com.hbm.blocks.machine.ExecutionDeviceGeometry;
+import com.hbm.blocks.machine.ExecutionDeviceGeometry.Part;
+import com.hbm.blocks.machine.ExecutionDeviceGeometry.Surface;
 import net.minecraft.client.model.ModelBase;
 import net.minecraft.client.model.ModelRenderer;
 
 /** Native 1.7.10 textured geometry. Moving components have independent pivots. */
 public final class ModelRestraintDevice extends ModelBase {
     private final ModelRenderer frame, blade, hatch, straps, injector;
+    private final ModelRenderer[] weightLayers = new ModelRenderer[6];
     private final Kind kind;
 
     public ModelRestraintDevice(Kind kind) {
-        this.kind = kind; textureWidth = textureHeight = 64;
+        this.kind = kind; textureWidth = textureHeight = kind.isExpansion() && !kind.isHanging() ? 256 : 64;
         frame = new ModelRenderer(this); blade = new ModelRenderer(this);
         hatch = new ModelRenderer(this); straps = new ModelRenderer(this); injector = new ModelRenderer(this);
         switch(kind) {
@@ -18,7 +22,8 @@ public final class ModelRestraintDevice extends ModelBase {
             case BULL: bull(); break;
             case CHAIR: chair(); break;
             case TABLE: table(); break;
-            case HANGING: hanging(); break;
+            case HANGING: case RIB_HANGING: hanging(); break;
+            default: if(kind.isExpansion()) expansion(); break;
         }
     }
 
@@ -29,6 +34,66 @@ public final class ModelRestraintDevice extends ModelBase {
     }
     private void timber(float x, float y, float z, int w, int h, int d) { box(frame, 0, 0, x, y, z, w, h, d); }
     private void metal(float x, float y, float z, int w, int h, int d) { box(frame, 0, 32, x, y, z, w, h, d); }
+
+    private void part(ModelRenderer parent, Surface surface, float x, float y, float z, int w, int h, int d) {
+        box(parent, surface.u, surface.v, x, y, z, w, h, d);
+    }
+
+    private void expansion() {
+        for(Part p : ExecutionDeviceGeometry.frame(kind))
+            part(frame, p.surface, p.x, p.y, p.z, p.width, p.height, p.depth);
+        switch(kind) {
+            case IRON_MAIDEN:
+                hatch.setRotationPoint(-10, 3, 9);
+                part(hatch, Surface.IRON, 0, 0, -1, 20, 39, 2);
+                part(hatch, Surface.STRAP, 15, 16, 1, 3, 5, 2);
+                for(int y = 5; y < 36; y += 7) {
+                    part(hatch, Surface.STRAP, 0, y, 0, 20, 2, 2);
+                    for(int x = 3; x <= 17; x += 7) part(hatch, Surface.IRON, x, y, -3, 1, 1, 2);
+                }
+                break;
+            case STONE_PRESS:
+                for(int i = 0; i < weightLayers.length; i++) {
+                    ModelRenderer weight = new ModelRenderer(this);
+                    part(weight, Surface.STONE, -7 + i % 2, 15 + 2 * i, -6 - i % 2, 14, 2, 12);
+                    weightLayers[i] = weight;
+                }
+                break;
+            case HEAD_CRUSHER:
+                part(blade, Surface.IRON, -8, 0, -3, 16, 3, 10);
+                part(blade, Surface.IRON, -2, 3, 0, 4, 12, 4);
+                part(frame, Surface.STRAP, -8, 40, 0, 16, 2, 4);
+                break;
+            case WAIST_CHOP:
+                part(blade, Surface.IRON, -9, 0, -1, 18, 8, 2);
+                for(int i = 0; i < 4; i++) part(blade, Surface.IRON, -9 + i * 4, -i, -1, 4, i + 1, 1);
+                break;
+            case SAWING:
+                part(blade, Surface.IRON, -11, 0, -1, 22, 4, 2);
+                part(blade, Surface.WOOD, -14, 1, -2, 3, 3, 4);
+                part(blade, Surface.WOOD, 11, 1, -2, 3, 3, 4);
+                for(int x = -10; x <= 10; x += 2) part(blade, Surface.IRON, x, -1, -1, 1, 1, 1);
+                break;
+            case BREAKING_WHEEL:
+                hatch.setRotationPoint(0, 20, -4);
+                for(int i = 0; i < 12; i++) {
+                    ModelRenderer spoke = new ModelRenderer(this);
+                    spoke.rotateAngleZ = (float) (Math.PI * i / 6);
+                    part(spoke, Surface.WOOD, -4, 13, -2, 8, 3, 4);
+                    if(i % 2 == 0) part(spoke, Surface.WOOD, -1, 0, -1, 2, 14, 2);
+                    hatch.addChild(spoke);
+                }
+                part(hatch, Surface.IRON, -3, -3, -3, 6, 6, 6);
+                break;
+            case POENA_CULLEI:
+                part(hatch, Surface.STRAP, -7, 2, -7, 14, 20, 14);
+                part(hatch, Surface.STRAP, -5, 22, -5, 10, 15, 10);
+                part(hatch, Surface.WOOD, -6, 34, -6, 12, 2, 12);
+                part(straps, Surface.STRAP, -6, 2, -6, 12, 2, 12);
+                break;
+            default: break;
+        }
+    }
 
     private void guillotine() {
         timber(-22, 0, -21, 44, 3, 42);
@@ -123,7 +188,16 @@ public final class ModelRestraintDevice extends ModelBase {
     }
 
     public void render(float cycle, float hatchAmount, float restraintAmount, boolean active) {
+        render(cycle, hatchAmount, restraintAmount, active, 0, false, false);
+    }
+
+    public void render(float cycle, float hatchAmount, float restraintAmount, boolean active, int weights,
+            boolean horizontalWheel, boolean occupied) {
         frame.render(0.0625F);
+        if(kind.isExpansion() && !kind.isHanging()) {
+            renderExpansion(cycle, hatchAmount, active, weights, horizontalWheel, occupied);
+            return;
+        }
         blade.rotationPointY = 47 - (active ? cycle < 5 ? cycle / 5F * 19 : cycle < 12 ? 19 : Math.max(0, (45 - cycle) / 33F * 19) : 0);
         hatch.rotateAngleY = hatchAmount * -1.65F;
         straps.rotationPointY = kind == Kind.TABLE ? 30 - restraintAmount * 6 : (1 - restraintAmount) * 4;
@@ -131,12 +205,46 @@ public final class ModelRestraintDevice extends ModelBase {
         injector.rotationPointX = active ? (float) -Math.sin(Math.min(1, cycle / 30F) * Math.PI) * 4 : 0;
         if(kind == Kind.GUILLOTINE) blade.render(0.0625F);
         if(kind == Kind.BULL) hatch.render(0.0625F);
-        if(kind == Kind.HANGING) {
+        if(kind.isHanging()) {
             hatch.rotateAngleY = 0;
             hatch.rotateAngleZ = active ? -Math.min(1F, cycle / 12F) * 1.4F : 0;
             hatch.render(0.0625F);
         }
         if(kind == Kind.TABLE) injector.render(0.0625F);
         straps.render(0.0625F);
+    }
+
+    private void renderExpansion(float cycle, float door, boolean active, int weights, boolean horizontal, boolean occupied) {
+        float stroke = active ? Math.min(1, Math.min(cycle / 12F, (36 - cycle) / 22F)) : 0;
+        switch(kind) {
+            case IRON_MAIDEN:
+                hatch.rotateAngleY = -1.68F * door;
+                hatch.render(0.0625F);
+                break;
+            case STONE_PRESS:
+                for(int i = 0; i < weights; i++) weightLayers[i].render(0.0625F);
+                break;
+            case HEAD_CRUSHER:
+                blade.rotationPointY = 33 - 4 * stroke;
+                blade.render(0.0625F);
+                break;
+            case WAIST_CHOP: case SAWING:
+                blade.rotationPointY = 29 - 11 * stroke;
+                blade.rotationPointX = kind == Kind.SAWING && active ? (float) Math.sin(cycle * 0.8) * 3 * stroke : 0;
+                blade.render(0.0625F);
+                break;
+            case BREAKING_WHEEL:
+                hatch.rotationPointY = horizontal ? 7 : 20;
+                hatch.rotationPointZ = horizontal ? 4 : -4;
+                hatch.rotateAngleX = horizontal ? (float) Math.PI / 2 : 0;
+                hatch.rotateAngleZ = 0.18F * stroke;
+                hatch.render(0.0625F);
+                break;
+            case POENA_CULLEI:
+                if(occupied) hatch.render(0.0625F);
+                else straps.render(0.0625F);
+                break;
+            default: break;
+        }
     }
 }

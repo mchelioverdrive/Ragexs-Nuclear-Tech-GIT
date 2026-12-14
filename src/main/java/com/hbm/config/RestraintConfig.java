@@ -1,8 +1,10 @@
 package com.hbm.config;
 
 import java.util.Arrays;
+import java.util.EnumMap;
 import java.util.HashSet;
 import java.util.Set;
+import com.hbm.blocks.machine.BlockRestraintDevice.Kind;
 import net.minecraftforge.common.config.Configuration;
 
 /** Gameplay values only; simplified ketamine sedation and potassium chloride damage over time. */
@@ -15,6 +17,16 @@ public final class RestraintConfig {
     public static long chairQuantaPerTick = 2000L;
     public static final Set<String> humanoids = new HashSet<String>(), excluded = new HashSet<String>();
     public static volatile TaserValues taser = new TaserValues(new Configuration());
+    private static final EnumMap<Kind, Boolean> deviceEnabled = new EnumMap<>(Kind.class);
+    private static final EnumMap<Kind, Float> deviceDamage = new EnumMap<>(Kind.class);
+
+    public static boolean deviceEnabled(Kind kind) {
+        return enabled && devices && deviceEnabled.getOrDefault(kind, true);
+    }
+
+    public static float deviceDamage(Kind kind) {
+        return deviceDamage.getOrDefault(kind, kind.defaultDamage);
+    }
 
     private RestraintConfig() { }
 
@@ -25,6 +37,20 @@ public final class RestraintConfig {
         enabled = c.get(category, "enabled", true).getBoolean(true);
         players = c.get(category, "allowPlayerRestraint", false, "Explicitly opt in to player restraint, sedation and device captivity.").getBoolean(false);
         devices = c.get(category, "enableDevices", true).getBoolean(true);
+        for(Kind kind : Kind.values()) {
+            if(!kind.isExpansion() && kind != Kind.BULL) continue;
+            String id = kind == Kind.BULL ? "brazen_bull" : kind.registryName;
+            deviceEnabled.put(kind, c.get(category, id + "Enabled", true,
+                    "Allow this execution device to capture or activate.").getBoolean(true));
+            if(kind.defaultDamage > 0) {
+                String description = kind == Kind.BOILING_CAULDRON ? "Multiplier for direct fluid-contact damage."
+                        : kind == Kind.ROMAN_CANDLE ? "Duration of each vanilla ignition refresh, in seconds."
+                        : "Damage per hit or per second for sustained devices.";
+                int maximum = kind == Kind.ROMAN_CANDLE ? 10 : 1000000;
+                deviceDamage.put(kind, c.getFloat(id + (kind == Kind.ROMAN_CANDLE ? "FireSeconds" : "Damage"),
+                        category, kind.defaultDamage, 0, maximum, description + " Zero disables this effect."));
+            }
+        }
         sedationTicks = c.getInt("sedationTicks", category, 1200, 20, 72000, "Unconscious duration after onset.");
         onsetTicks = c.getInt("sedationOnsetTicks", category, 60, 1, 1200, "Slowing before unconsciousness.");
         recoveryTicks = c.getInt("sedationRecoveryTicks", category, 200, 20, 72000, "Slowing, weakness and immunity to further ketamine during recovery.");
