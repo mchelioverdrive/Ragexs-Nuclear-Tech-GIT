@@ -9,6 +9,8 @@ import net.minecraft.util.EntityDamageSourceIndirect;
 public class ModDamageSource extends DamageSource {
 	
 	public static DamageSource nuclearBlast = (new DamageSource("nuclearBlast")).setExplosion();
+	public static final DamageSource nuclearThermal = new DamageSource("nuclearThermal").setFireDamage();
+	public static final DamageSource nuclearIncineration = new DamageSource("nuclearIncineration").setDamageIsAbsolute().setDamageBypassesArmor();
 	public static DamageSource mudPoisoning = (new DamageSource("mudPoisoning")).setDamageBypassesArmor();
 	public static DamageSource acid = (new DamageSource("acid")).setDamageBypassesArmor();
 	public static DamageSource euthanizedSelf = (new DamageSource("euthanizedSelf")).setDamageBypassesArmor();

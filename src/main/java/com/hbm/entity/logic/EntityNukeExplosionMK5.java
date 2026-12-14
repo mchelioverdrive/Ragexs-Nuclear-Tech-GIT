@@ -17,6 +17,7 @@ import com.hbm.explosion.nuclear.NuclearBurstResolver;
 import com.hbm.explosion.nuclear.NuclearDetonationSpec;
 import com.hbm.explosion.nuclear.NuclearEffectsProfile;
 import com.hbm.explosion.nuclear.NuclearEffectsSolver;
+import com.hbm.explosion.nuclear.NuclearEntityDamage;
 import com.hbm.main.MainRegistry;
 import com.hbm.world.progression.UAPEncounters;
 import com.hbm.packet.PacketDispatcher;
@@ -40,9 +41,8 @@ import net.minecraft.world.World;
 import net.minecraftforge.common.util.ForgeDirection;
 
 /**
- * Incremental terrain processor and pressure-front controller for ordinary nukes.
- * Terrain work is deliberately independent from the shock front so server lag cannot
- * repeatedly damage entities or alter the apparent speed of the blast.
+ * Incremental terrain processor and terrain pressure-front controller for ordinary nukes.
+ * Immediate entity damage runs on the first server tick, before queued terrain work.
  */
 public class EntityNukeExplosionMK5 extends EntityExplosionChunkloading {
 	private static final int MAX_IGNITION_CANDIDATES_PER_TICK = 256;
@@ -59,6 +59,9 @@ public class EntityNukeExplosionMK5 extends EntityExplosionChunkloading {
 	private double currentShockRadius;
 	private boolean promptApplied;
 	private boolean thermalApplied;
+	private boolean nuclearEntityDamage;
+	private boolean immediateDamageApplied;
+	private double minimumEntityBlastRadius;
 	private boolean groundIgnitionComplete;
 	private ThermalIgnitionJob ignitionJob;
 	private long lastIgnitionTick = Long.MIN_VALUE;
@@ -150,7 +153,7 @@ public class EntityNukeExplosionMK5 extends EntityExplosionChunkloading {
 
 	public EntityNukeExplosionMK5(World world) { super(world); }
 	public EntityNukeExplosionMK5(World world, int strength, int speed, int length) {
-		super(world); this.strength = strength; this.speed = speed; this.length = length;
+		super(world); this.strength = strength; this.speed = speed; this.length = length; this.nuclearEntityDamage = true;
 	}
 
 	@Override public void onUpdate() {
@@ -159,6 +162,10 @@ public class EntityNukeExplosionMK5 extends EntityExplosionChunkloading {
 			clearChunkLoader(); setDead(); return;
 		}
 		if(worldObj.isRemote) return;
+		if(nuclearEntityDamage && !immediateDamageApplied) {
+			immediateDamageApplied = true;
+			NuclearEntityDamage.detonate(worldObj, posX, posY, posZ, Math.max(1, length), minimumEntityBlastRadius);
+		}
 		if(!worldObj.isRemote) loadChunk((int)Math.floor(posX / 16D), (int)Math.floor(posZ / 16D));
 		activeWorkTick = ExplosionWorkScheduler.currentTick();
 		if(!ensureEffects()) return;
@@ -170,7 +177,7 @@ public class EntityNukeExplosionMK5 extends EntityExplosionChunkloading {
 		if(!worldObj.isRemote) {
 			activeWorkTick = ExplosionWorkScheduler.currentTick();
 			if(!seismicSent) { sendSeismicShake(); seismicSent = true; }
-			if(!thermalApplied && (spec.burstType != BurstType.SUBSURFACE || spec.actualSurfaceBreach)) { applyThermalFlash(); thermalApplied = true; }
+			if(!nuclearEntityDamage && !thermalApplied && (spec.burstType != BurstType.SUBSURFACE || spec.actualSurfaceBreach)) { applyLegacyThermalFlash(); thermalApplied = true; }
 			applyThermalGroundIgnition();
 			if(!promptApplied && (spec.burstType != BurstType.SUBSURFACE || spec.actualSurfaceBreach)) { applyPromptRadiation(); promptApplied = true; }
 			advanceShockFront();
@@ -234,15 +241,16 @@ public class EntityNukeExplosionMK5 extends EntityExplosionChunkloading {
 
 	private void advanceShockFront() {
 		if(smallCraterRadius > 0D) return;
-		if(spec.contained) { if(currentShockRadius == 0D) ExplosionNukeGeneric.dealGroundShock(worldObj, posX, posY, posZ, effects.groundShockRadius, spec.burialDepth); currentShockRadius = effects.lightBlastRadius; return; }
+		if(spec.contained) { if(!nuclearEntityDamage && currentShockRadius == 0D) ExplosionNukeGeneric.dealGroundShock(worldObj, posX, posY, posZ, effects.groundShockRadius, spec.burialDepth); currentShockRadius = effects.lightBlastRadius; return; }
 		if(effects.lightBlastRadius <= 0D) return;
 		previousShockRadius = currentShockRadius;
 		currentShockRadius = Math.min(effects.lightBlastRadius, currentShockRadius + Math.max(4D, effects.lightBlastRadius / 20D));
+		if(nuclearEntityDamage) return;
 		double sourceX = spec.vented ? spec.breachX + 0.5D : posX, sourceY = spec.vented ? spec.breachY + 0.5D : (spec.burstType == BurstType.SURFACE && burstContext != null ? burstContext.surfaceY + 0.5D : posY), sourceZ = spec.vented ? spec.breachZ + 0.5D : posZ;
 		ExplosionNukeGeneric.dealDamageFront(worldObj, sourceX, sourceY, sourceZ, previousShockRadius, currentShockRadius, effects.moderateBlastRadius, (float)(125F * (spec.vented ? spec.surfaceBreakthroughFactor : 1D)));
 	}
 
-	private void applyThermalFlash() {
+	private void applyLegacyThermalFlash() {
 		if(effects.thermalRadius <= 0D || spec.contained || spec.burstType == BurstType.UNDERWATER || spec.burstType == BurstType.VACUUM) return;
 		double ignitionRadius = spec.burstType == BurstType.AIR && smallCraterRadius == 0D ? effects.lightBlastRadius : effects.thermalRadius;
 		double ignitionBelow = spec.burstType == BurstType.AIR ? ExplosionNukeGeneric.getBlastHeightBelow(ignitionRadius) : ignitionRadius;
@@ -493,8 +501,7 @@ public class EntityNukeExplosionMK5 extends EntityExplosionChunkloading {
 		if(breach != null) { spec.breachX=breach[0]; spec.breachY=breach[1]; spec.breachZ=breach[2]; }
 		effects = NuclearEffectsSolver.solve(spec);
 		applySmallProfile();
-		// Immediate entity effects run once from onUpdate after confirmation, outside
-		// the governed terrain slice. Their normal flags survive save/reload.
+		// onUpdate can now release prompt radiation and enroll the terrain pressure front.
 		breachSearch = null;
 		return true;
 	}
@@ -548,6 +555,11 @@ public class EntityNukeExplosionMK5 extends EntityExplosionChunkloading {
 
 	@Override protected void readEntityFromNBT(NBTTagCompound nbt) {
 		pendingNuclearMilestone = nbt.getBoolean("pendingNuclearMilestone");
+		// Older active jobs keep their saved front. A pending nuclear milestone means
+		// an older job has not passed classification or applied its first entity effects.
+		nuclearEntityDamage = nbt.hasKey("nuclearEntityDamage") ? nbt.getBoolean("nuclearEntityDamage") : pendingNuclearMilestone;
+		immediateDamageApplied = nbt.getBoolean("immediateDamageApplied");
+		minimumEntityBlastRadius = nbt.getDouble("minimumEntityBlastRadius");
 		detonationStartedAt = System.nanoTime() - nbt.getLong("detonationElapsedNanos");
 		ignitionTerrain().read(nbt.getCompoundTag("ignitionTerrainRequest"));
 		breachTerrain().read(nbt.getCompoundTag("breachTerrainRequest")); breachSearch = null;
@@ -575,6 +587,9 @@ public class EntityNukeExplosionMK5 extends EntityExplosionChunkloading {
 	}
 	@Override protected void writeEntityToNBT(NBTTagCompound nbt) {
 		nbt.setBoolean("pendingNuclearMilestone", pendingNuclearMilestone);
+		nbt.setBoolean("nuclearEntityDamage", nuclearEntityDamage);
+		nbt.setBoolean("immediateDamageApplied", immediateDamageApplied);
+		nbt.setDouble("minimumEntityBlastRadius", minimumEntityBlastRadius);
 		nbt.setLong("detonationElapsedNanos", System.nanoTime() - detonationStartedAt);
 		NBTTagCompound request = new NBTTagCompound(); ignitionTerrain().write(request); nbt.setTag("ignitionTerrainRequest", request);
 		NBTTagCompound breachRequest = new NBTTagCompound(); breachTerrain().write(breachRequest); nbt.setTag("breachTerrainRequest", breachRequest);
@@ -599,6 +614,7 @@ public class EntityNukeExplosionMK5 extends EntityExplosionChunkloading {
 		if(r == 0) r = 25;
 		EntityNukeExplosionMK5 mk5 = new EntityNukeExplosionMK5(world);
 		mk5.pendingNuclearMilestone = nuclearWeapon;
+		mk5.nuclearEntityDamage = nuclearWeapon;
 		mk5.length = Math.max(1, r); mk5.strength = 1; mk5.speed = 1; mk5.setPosition(x, y, z);
 		return mk5;
 	}
@@ -615,4 +631,5 @@ public class EntityNukeExplosionMK5 extends EntityExplosionChunkloading {
 	}
 	public static EntityNukeExplosionMK5 statFacSalted(World world, int r, double x, double y, double z) { EntityNukeExplosionMK5 mk5 = statFac(world, r, x, y, z); mk5.salted = true; return mk5; }
 	public EntityNukeExplosionMK5 moreFallout(int fallout) { falloutAdd = fallout; return this; }
+	public EntityNukeExplosionMK5 withMinimumEntityBlastRadius(double radius) { minimumEntityBlastRadius = radius; return this; }
 }

@@ -428,6 +428,7 @@ public class ModEventHandler {
 
 	@SubscribeEvent(priority = EventPriority.HIGHEST)
 	public void onEntityDeathFirst(LivingDeathEvent event) {
+		if(event.source == ModDamageSource.nuclearIncineration) return;
 
 		for(int i = 1; i < 5; i++) {
 
@@ -694,6 +695,10 @@ public class ModEventHandler {
 
 	@SubscribeEvent
 	public void onLivingDrop(LivingDropsEvent event) {
+		if(event.source == ModDamageSource.nuclearIncineration) {
+			event.setCanceled(true);
+			return;
+		}
 
 		if(!event.entityLiving.worldObj.isRemote) {
 			if(event.entityLiving instanceof EntityChicken && event.entityLiving.isChild()
@@ -1302,6 +1307,7 @@ public class ModEventHandler {
 
 	@SubscribeEvent
 	public void onEntityDamaged(LivingHurtEvent event) {
+		if(event.source == ModDamageSource.nuclearIncineration) return;
 
 		EntityLivingBase e = event.entityLiving;
 

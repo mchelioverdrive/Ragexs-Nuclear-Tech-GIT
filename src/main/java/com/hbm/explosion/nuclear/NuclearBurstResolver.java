@@ -26,10 +26,7 @@ public final class NuclearBurstResolver {
   int radius=Math.max(1,legacyRadius), bx=MathHelper.floor_double(x), by=MathHelper.floor_double(y), bz=MathHelper.floor_double(z);
   double yield=BombConfig.ktFromRadius(radius), base=BombConfig.radiusFromKt((float)yield), height=y-surface, fireball=base*FIREBALL_RADIUS_FACTOR;
   double coupling=Double.isNaN(groundDistance)?clamp((fireball-height)/Math.max(1D,fireball)):groundDistance>fireball?0D:Math.max(Math.ulp(1D),clamp((fireball-groundDistance)/Math.max(1D,fireball)));
-  CBT_Atmosphere atmosphere=CelestialBody.getTrait(world,CBT_Atmosphere.class); BurstType type;
-  if(CelestialBody.inOrbit(world)||atmosphere==null||atmosphere.getPressure()<0.01D) type=BurstType.VACUUM;
-  else if(world.getBlock(bx,by,bz).getMaterial().isLiquid()) type=BurstType.UNDERWATER;
-  else if(y<surface && !world.canBlockSeeTheSky(bx,by+1,bz)) type=BurstType.SUBSURFACE; else if(coupling==0D) type=BurstType.AIR; else type=BurstType.SURFACE;
+  BurstType type=classifySource(world,bx,by,bz,y,surface,coupling==0D);
   double burial=type==BurstType.SUBSURFACE?Math.max(0D,surface-y):0D;
   double predicted=type==BurstType.SUBSURFACE?calculateBreakthrough(world,bx,by,bz,(int)surface,base):(type==BurstType.SURFACE?1D:0D);
   int[] breach=type==BurstType.SUBSURFACE?findOpenRelease(world,bx,by,bz,Math.min(64,Math.max(8,(int)Math.ceil(base*.60D)))):new int[]{bx,(int)surface,bz};
@@ -38,6 +35,54 @@ public final class NuclearBurstResolver {
   if(breach==null) breach=new int[]{bx,(int)surface,bz};
   NuclearDetonationSpec spec=NuclearDetonationSpec.fromLegacyRadius(radius); spec.burstType=type; spec.burstHeight=height; spec.groundCoupling=coupling; spec.burialDepth=burial; spec.predictedBreakthroughFactor=spec.surfaceBreakthroughFactor=predicted; spec.actualSurfaceBreach=actual; spec.atmosphericReleaseFactor=release; spec.surfaceDeformationFactor=deform; spec.breachConfirmationComplete=false; spec.contained=contained; spec.vented=vented; spec.breachX=breach[0]; spec.breachY=breach[1]; spec.breachZ=breach[2];
   return new NuclearBurstContext(radius,yield,type,surface,height,fireball,coupling,burial,predicted,actual,release,deform,contained,vented,breach[0],breach[1],breach[2],NuclearEffectsSolver.solve(spec));
+ }
+
+ /** Initial entity effects only need the loaded source column. Excavation may
+  * later establish different ground contact or confirm a subsurface release. */
+ static NuclearDetonationSpec entityDamageSpec(World world, double x, double y, double z, int radius) {
+  NuclearDetonationSpec spec=NuclearDetonationSpec.fromLegacyRadius(radius);
+  int bx=MathHelper.floor_double(x),by=MathHelper.floor_double(y),bz=MathHelper.floor_double(z);
+  double surface=sourceSurface(world,bx,by,bz);
+  double fireball=radius*FIREBALL_RADIUS_FACTOR;
+  spec.burstHeight=y-surface;
+  spec.burstType=classifySource(world,bx,by,bz,y,surface,spec.burstHeight>=fireball);
+  // A light roof shades the flash along individual rays without containing the burst.
+  if(spec.burstType==BurstType.SUBSURFACE && !hasSubstantialOverburden(world,bx,by,bz,surface,x,y,z)) spec.burstType=BurstType.SURFACE;
+  spec.contained=spec.burstType==BurstType.SUBSURFACE;
+  spec.burialDepth=spec.contained ? surface-y : 0D;
+  return spec;
+ }
+
+ private static boolean hasSubstantialOverburden(World world,int x,int y,int z,double surface,double sx,double sy,double sz) {
+  float cover=0F;
+  for(int yy=Math.max(0,y+1);yy<surface;yy++) {
+   Block block=world.getBlock(x,yy,z);
+   if(!isTerrain(block)) continue;
+   cover+=ExplosionTerrainAccess.groundShieldingCost(world,block,x,yy,z,sx,sy,sz);
+   if(cover>=8F) return true;
+  }
+  return false;
+ }
+
+ private static BurstType classifySource(World world,int x,int y,int z,double sourceY,double surface,boolean uncoupled) {
+  CBT_Atmosphere atmosphere=CelestialBody.getTrait(world,CBT_Atmosphere.class);
+  if(CelestialBody.inOrbit(world)||atmosphere==null||atmosphere.getPressure()<.01D) return BurstType.VACUUM;
+  if(world.getBlock(x,y,z).getMaterial().isLiquid()) return BurstType.UNDERWATER;
+  if(sourceY<surface&&!world.canBlockSeeTheSky(x,y+1,z)) return BurstType.SUBSURFACE;
+  return uncoupled ? BurstType.AIR : BurstType.SURFACE;
+ }
+
+ private static int sourceSurface(World world,int x,int y,int z) {
+  int surface=world.getHeightValue(x,z);
+  if(surface!=y+1) return surface;
+  // A bomb/impact block in the source voxel is not an overhead burial layer.
+  int below=y-1;
+  while(below>=0&&!isTerrain(world.getBlock(x,below,z))) below--;
+  return below+1;
+ }
+
+ private static boolean isTerrain(Block block) {
+  return block.getMaterial().blocksMovement()||block.getMaterial().isLiquid();
  }
 
  /** Exact voxel contact search, pruned by the nearest contact found so far.
@@ -62,13 +107,7 @@ public final class NuclearBurstResolver {
    World world=access.world;
    if(!initialized) {
     if(ExplosionTerrainAccess.chunk(access,bx>>4,bz>>4,deadline)==null||!ExplosionWorkScheduler.before(deadline))return;
-    surface=world.getHeightValue(bx,bz);
-    // A bomb/impact block in the source voxel is not an overhead burial layer.
-    if(surface==by+1) {
-     int yy=by-1;
-     while(yy>=0 && !terrain(world.getBlock(bx,yy,bz)))yy--;
-     surface=yy+1;
-    }
+    surface=sourceSurface(world,bx,by,bz);
     initialized=true;
     CBT_Atmosphere atmosphere=CelestialBody.getTrait(world,CBT_Atmosphere.class);
     if(CelestialBody.inOrbit(world)||atmosphere==null||atmosphere.getPressure()<.01D||world.getBlock(bx,by,bz).getMaterial().isLiquid()||y<surface&&!world.canBlockSeeTheSky(bx,by+1,bz)) {
@@ -95,7 +134,7 @@ public final class NuclearBurstResolver {
      while(scanY>=minY && ExplosionWorkScheduler.before(deadline)) {
       int yy=scanY--;
       if(xx==bx && yy==by && zz==bz)continue;
-      if(!terrain(chunk.getBlock(xx&15,yy,zz&15)))continue;
+      if(!isTerrain(chunk.getBlock(xx&15,yy,zz&15)))continue;
       double vertical=Math.max(0D,Math.max(yy-y,y-(yy+1D)));
       nearest=Math.min(nearest,Math.sqrt(horizontal+vertical*vertical));
      }
@@ -106,7 +145,6 @@ public final class NuclearBurstResolver {
    }
    if(dx>extent && ExplosionWorkScheduler.before(deadline))context=resolve(world,x,y,z,radius,surface,nearest);
   }
-  private static boolean terrain(Block block){return block.getMaterial().blocksMovement()||block.getMaterial().isLiquid();}
  }
  /** Bounded air/replaceable-space search. Solids, including a one-block roof, terminate a route. */
  public static int[] findOpenRelease(World world,int x,int y,int z,int radius) {

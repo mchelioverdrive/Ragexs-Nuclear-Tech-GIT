@@ -3,6 +3,7 @@ package com.hbm.explosion;
 import com.hbm.config.BombConfig;
 import com.hbm.entity.logic.EntityNukeExplosionMK5;
 import com.hbm.explosion.ExplosionNT.ExAttrib;
+import com.hbm.explosion.nuclear.NuclearEntityDamage;
 import com.hbm.handler.radiation.ChunkRadiationManager;
 import com.hbm.main.MainRegistry;
 import com.hbm.packet.PacketDispatcher;
@@ -21,6 +22,10 @@ public class ExplosionNukeSmall {
 	}
 
 	public static void explode(World world, double posX, double posY, double posZ, MukeParams params, boolean nuclearWeapon) {
+		if(world.isRemote) return;
+		if(nuclearWeapon && params.miniNuke && !params.visual && params.killRadius > 0F) {
+			NuclearEntityDamage.detonateSmall(world, posX, posY, posZ, params.blastRadius, params.killRadius);
+		}
 
 		// spawn particles, if present
 		if(params.particle != null) {
@@ -40,12 +45,13 @@ public class ExplosionNukeSmall {
 
 		if(params.shrapnelCount > 0) ExplosionLarge.spawnShrapnels(world, posX, posY, posZ, params.shrapnelCount);
 		boolean craterStarted = false;
-		if(params.miniNuke && !params.safe && params.blastRadius > 0F && !world.isRemote) {
+		if(params.miniNuke && !params.safe && params.blastRadius > 0F) {
 			boolean ignite = java.util.Arrays.asList(params.explosionAttribs).contains(ExAttrib.FIRE);
 			craterStarted = world.spawnEntityInWorld(EntityNukeExplosionMK5.smallCrater(world, params.blastRadius, posX, posY, posZ, ignite));
 		}
-		if(params.killRadius > 0) ExplosionNukeGeneric.dealDamage(world, posX, posY, posZ, params.killRadius);
-		if(!params.miniNuke) world.spawnEntityInWorld(EntityNukeExplosionMK5.statFac(world, (int) params.blastRadius, posX, posY, posZ, nuclearWeapon));
+		if(!nuclearWeapon && params.killRadius > 0F) ExplosionNukeGeneric.dealDamage(world, posX, posY, posZ, params.killRadius);
+		if(!params.miniNuke) world.spawnEntityInWorld(EntityNukeExplosionMK5.statFac(world, (int) params.blastRadius, posX, posY, posZ, nuclearWeapon)
+				.withMinimumEntityBlastRadius(nuclearWeapon ? params.killRadius : 0F));
 
 		if(params.miniNuke) {
 			float radMod = params.radiationLevel / 3F;
