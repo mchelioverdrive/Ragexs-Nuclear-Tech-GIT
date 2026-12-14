@@ -6,6 +6,7 @@ import com.hbm.blocks.BlockDummyable;
 import com.hbm.blocks.ICustomBlockHighlight;
 import com.hbm.blocks.ITooltipProvider;
 import com.hbm.tileentity.machine.TileEntityRestraintDevice;
+import com.hbm.tileentity.machine.TileEntityExecutionDevice;
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
 import net.minecraft.block.Block;
@@ -24,14 +25,40 @@ import net.minecraftforge.common.util.ForgeDirection;
 import net.minecraftforge.client.event.DrawBlockHighlightEvent;
 
 public class BlockRestraintDevice extends BlockDummyable implements ITooltipProvider {
-    public enum Kind { GUILLOTINE, BULL, CHAIR, TABLE, HANGING, WOODCHIPPER }
+    public enum Kind {
+        GUILLOTINE, BULL, CHAIR, TABLE, HANGING, WOODCHIPPER,
+        IRON_MAIDEN("iron_maiden", false, 4), STONE_PRESS("stone_press", true, 2),
+        BOILING_CAULDRON("boiling_cauldron", false, 1), ROMAN_CANDLE("roman_candle", true, 1),
+        CRUCIFIXION("crucifixion", true, 2), IMMUREMENT("immurement", true, 0),
+        HEAD_CRUSHER("head_crusher", false, 12), WAIST_CHOP("waist_chop", true, 20),
+        IMPALEMENT("impalement", true, 8), BREAKING_WHEEL("breaking_wheel", true, 6),
+        ISHIKOZUME("ishikozume", false, 0), RIB_HANGING("rib_hanging", true, 20),
+        SAWING("sawing", true, 12), POENA_CULLEI("poena_cullei", true, 0);
+
+        public final String registryName;
+        public final boolean wooden;
+        public final float defaultDamage;
+
+        Kind() { this(null, false, 0); }
+        Kind(String name, boolean wooden, float damage) {
+            this.registryName = name;
+            this.wooden = wooden;
+            this.defaultDamage = damage;
+        }
+
+        public boolean isExpansion() { return registryName != null; }
+        public boolean isHanging() { return this == HANGING || this == RIB_HANGING; }
+        public boolean isMechanical() { return this == HEAD_CRUSHER || this == WAIST_CHOP || this == SAWING || this == BREAKING_WHEEL; }
+        public boolean isBlade() { return this == GUILLOTINE || this == WAIST_CHOP || this == SAWING; }
+        public boolean liesFlat() { return this == TABLE || this == STONE_PRESS || this == WAIST_CHOP || this == SAWING; }
+    }
     public final Kind kind;
     private final List<List<AxisAlignedBB>> rotatedBounds = new ArrayList<List<AxisAlignedBB>>(4);
     public BlockRestraintDevice(Kind kind) {
-        super(kind == Kind.GUILLOTINE || kind == Kind.HANGING ? Material.wood : Material.iron);
+        super(kind == Kind.GUILLOTINE || kind.isHanging() || kind.wooden ? Material.wood : Material.iron);
         this.kind = kind;
         setHardness(4F); setResistance(15F);
-        if(kind == Kind.HANGING) {
+        if(kind.isHanging()) {
             setStepSound(soundTypeWood);
             box(-22, 13, -22, 13, 3, 44); box(9, 13, -22, 13, 3, 44);
             box(-9, 13, -22, 18, 3, 13); box(-9, 13, 9, 18, 3, 13);
@@ -92,6 +119,11 @@ public class BlockRestraintDevice extends BlockDummyable implements ITooltipProv
             box(12, 0, -17, 2, 34, 2); box(3, 33, -17, 11, 2, 2);
             box(4, 27, -17, 4, 6, 3);
             box(-14, 12, -8, 3, 2, 16); box(11, 12, -8, 3, 2, 16);
+        } else if(kind.isExpansion()) {
+            if(kind.wooden) setStepSound(soundTypeWood);
+            for(ExecutionDeviceGeometry.Part part : ExecutionDeviceGeometry.frame(kind)) {
+                if(part.solid) box(part.x, part.y, part.z, part.width, part.height, part.depth);
+            }
         } else {
             box(-7, 8, -7, 14, 3, 14); box(-7, 10, -7, 14, 23, 3);
             for(int x : new int[] {-7, 4}) for(int z : new int[] {-6, 4}) box(x, 0, z, 3, 9, 3);
@@ -134,15 +166,19 @@ public class BlockRestraintDevice extends BlockDummyable implements ITooltipProv
         return getAABBRotationOffset(box, 0.5, 0, 0.5, rotation);
     }
     @Override public int[] getDimensions() {
-        if(kind == Kind.HANGING) return new int[] {4, 0, 1, 1, 1, 1};
+        if(kind.isHanging()) return new int[] {4, 0, 1, 1, 1, 1};
+        if(kind.isExpansion()) return ExecutionDeviceGeometry.dimensions(kind);
         if(kind == Kind.GUILLOTINE) return new int[] {3, 0, 1, 1, 1, 1};
         if(kind == Kind.BULL) return new int[] {3, 0, 2, 2, 1, 1};
         if(kind == Kind.TABLE) return new int[] {2, 0, 1, 1, 1, 1};
         return new int[] {2, 0, 1, 1, 1, 1};
     }
-    @Override public int getOffset() { return kind == Kind.CHAIR ? 0 : kind == Kind.BULL ? 2 : 1; }
+    @Override public int getOffset() {
+        if(kind.isExpansion() && !kind.isHanging()) return getDimensions()[3];
+        return kind == Kind.CHAIR ? 0 : kind == Kind.BULL ? 2 : 1;
+    }
     @Override public TileEntity createNewTileEntity(World world, int meta) {
-        if(meta >= 12) return new TileEntityRestraintDevice();
+        if(meta >= 12) return kind.isExpansion() ? new TileEntityExecutionDevice() : new TileEntityRestraintDevice();
         return null;
     }
     private int[] findDeviceCore(IBlockAccess world, int x, int y, int z) {
@@ -163,8 +199,13 @@ public class BlockRestraintDevice extends BlockDummyable implements ITooltipProv
         int[] core = findDeviceCore(world, x, y, z);
         if(core == null) return boxes;
         int meta = world.getBlockMetadata(core[0], core[1], core[2]);
-        for(AxisAlignedBB box : rotatedBounds.get(meta - 12)) addCellBox(boxes, box, core, x, y, z);
         TileEntity tile = world.getTileEntity(core[0], core[1], core[2]);
+        boolean flatWheel = tile instanceof TileEntityExecutionDevice && ((TileEntityExecutionDevice) tile).isWheelHorizontal();
+        for(AxisAlignedBB box : rotatedBounds.get(meta - 12)) addCellBox(boxes, box, core, x, y, z);
+        if(kind == Kind.BREAKING_WHEEL) {
+            AxisAlignedBB wheel = flatWheel ? modelBox(-16, 5, -12, 32, 4, 32) : modelBox(-16, 4, -6, 32, 32, 4);
+            addCellBox(boxes, rotate(wheel, meta), core, x, y, z);
+        }
         if(!(tile instanceof TileEntityRestraintDevice)) return boxes;
         TileEntityRestraintDevice device = (TileEntityRestraintDevice) tile;
         // Retain the existing open-hatch passability. An unlocked bull door swings outside
@@ -172,7 +213,9 @@ public class BlockRestraintDevice extends BlockDummyable implements ITooltipProv
         if(kind == Kind.BULL && device.locked) {
             addCellBox(boxes, rotate(modelBox(-13, 10, 22, 26, 31, 2), meta), core, x, y, z);
             addCellBox(boxes, rotate(modelBox(6, 19, 24, 4, 3, 2), meta), core, x, y, z);
-        } else if(kind == Kind.HANGING && !device.active) {
+        } else if(kind == Kind.IRON_MAIDEN && device.locked) {
+            addCellBox(boxes, rotate(modelBox(-10, 3, 8, 20, 39, 2), meta), core, x, y, z);
+        } else if(kind.isHanging() && !device.active) {
             addCellBox(boxes, rotate(modelBox(-9, 13, -9, 18, 3, 18), meta), core, x, y, z);
         } else if(kind == Kind.GUILLOTINE) {
             float cycle = world instanceof World && ((World) world).isRemote ? device.animationCycle(0) : device.cycle;
@@ -267,6 +310,7 @@ public class BlockRestraintDevice extends BlockDummyable implements ITooltipProv
     }
     @Override public boolean onBlockActivated(World world, int x, int y, int z, EntityPlayer player, int side, float hx, float hy, float hz) {
         if(world.isRemote) return true;
+        if(kind.isExpansion() && (!world.canMineBlock(player, x, y, z) || !player.canPlayerEdit(x, y, z, side, player.getHeldItem()))) return false;
         int[] core = findCore(world, x, y, z);
         if(core == null) return false;
         TileEntity tile = world.getTileEntity(core[0], core[1], core[2]);

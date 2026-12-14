@@ -6,6 +6,10 @@ Nuclear weapons now resolve fireball, thermal, and blast hits once against loade
 
 Weapon crates once again drop weapons, with matching ammunition and an ammo container. Supply crates now provide medicine, canned food, crafting materials, lighting, and stock rockets. Crowbar-opened crates now validate loot before removing the block and warn when a pool has no valid entries.
 
+2026-12-13 22:39 — Expand restraint and execution devices
+
+Added new manual restraint devices, mechanical variants and a fluid cauldron using RTM process heat. The new devices share captive ownership, persistence and release with the existing execution devices. Added machine-tab icons, crafting recipes, device controls and individual configuration switches while preserving the original Brazen Bull registration.
+
 2026-12-13 22:55 — Greek mythological creatures and labyrinths
 
 Added the Minotaur, Golden Ram, Cetus, Charybdis, and Chimera with original models, textures, animations, positional sounds, spawn eggs, and drops. The creatures have distinct habitat and combat behaviors, and server owners can tune their spawning, attributes, and special abilities.

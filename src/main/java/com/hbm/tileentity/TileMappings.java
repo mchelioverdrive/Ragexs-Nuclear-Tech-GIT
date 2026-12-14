@@ -52,6 +52,7 @@ public class TileMappings {
 
 	public static void writeMappings() {
 		put(TileEntityRestraintDevice.class, "tileentity_restraint_device");
+		put(TileEntityExecutionDevice.class, "tileentity_execution_device");
 		put(TileEntityDiFurnace.class, "tilentity_diFurnace");
 		put(TileEntityMachineBlastFurnace.class, "tileentity_machine_blast_furnace");
 		put(TileEntityObjTester.class, "tilentity_objtester");

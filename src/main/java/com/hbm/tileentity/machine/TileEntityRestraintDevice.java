@@ -83,15 +83,15 @@ public class TileEntityRestraintDevice extends TileEntityMachineBase implements 
         return getBlockType() instanceof BlockRestraintDevice ? ((BlockRestraintDevice) getBlockType()).kind : Kind.GUILLOTINE;
     }
     @Override public String getName() { return "container.restraint_device"; }
-    @Override public int getInventoryStackLimit() { return kind() == Kind.HANGING ? 1 : 16; }
+    @Override public int getInventoryStackLimit() { return kind().isHanging() ? 1 : 16; }
     @Override public boolean isItemValidForSlot(int slot, ItemStack stack) {
-        return slot == 0 && stack != null && (kind() == Kind.HANGING ? stack.getItem() == ModItems.noose : kind() == Kind.TABLE ? stack.getItem() == ModItems.injection_terminal
+        return slot == 0 && stack != null && (kind().isHanging() ? stack.getItem() == ModItems.noose : kind() == Kind.TABLE ? stack.getItem() == ModItems.injection_terminal
                 : kind() == Kind.BULL && TileEntityFurnace.getItemBurnTime(stack) > 0 && !stack.getItem().hasContainerItem(stack));
     }
     @Override public int[] getAccessibleSlotsFromSide(int side) { return kind() == Kind.BULL || kind() == Kind.TABLE ? new int[] {0} : new int[0]; }
-    @Override public boolean canExtractItem(int slot, ItemStack stack, int side) { return !active && (kind() != Kind.HANGING || captive == null); }
+    @Override public boolean canExtractItem(int slot, ItemStack stack, int side) { return !active && (!kind().isHanging() || captive == null); }
 
-    public boolean hasNoose() { return kind() == Kind.HANGING && isItemValidForSlot(0, slots[0]); }
+    public boolean hasNoose() { return kind().isHanging() && isItemValidForSlot(0, slots[0]); }
 
     public boolean owns(EntityLivingBase e) {
         RestraintState s = RestraintState.get(e);
@@ -102,7 +102,7 @@ public class TileEntityRestraintDevice extends TileEntityMachineBase implements 
         return occupant(false);
     }
 
-    private EntityLivingBase occupant(boolean searchNow) {
+    protected EntityLivingBase occupant(boolean searchNow) {
         if(captive == null) return null;
         if(cachedEntity >= 0 && worldObj.getEntityByID(cachedEntity) instanceof EntityLivingBase) {
             EntityLivingBase e = (EntityLivingBase) worldObj.getEntityByID(cachedEntity);
@@ -116,11 +116,11 @@ public class TileEntityRestraintDevice extends TileEntityMachineBase implements 
     }
 
     public boolean capture(EntityLivingBase e) {
-        if(worldObj.isRemote || !RestraintConfig.enabled || !RestraintConfig.devices || captive != null || active || locked
+        if(worldObj.isRemote || !RestraintConfig.deviceEnabled(kind()) || captive != null || active || locked
                 || !isOccupantCompatible(e) || e.worldObj != worldObj || e.ridingEntity != null || e.riddenByEntity != null
                 || e.getDistanceSq(xCoord + 0.5, yCoord + 0.5, zCoord + 0.5) > 36) return false;
         RestraintState s = RestraintState.get(e);
-        if(s.occupied() || !(s.cuffs || s.jacket || s.incapacitated()) || kind() == Kind.HANGING && !hasNoose()
+        if(s.occupied() || !(s.cuffs || s.jacket || s.incapacitated()) || kind().isHanging() && !hasNoose()
                 || kind() == Kind.BULL && (temperature > RestraintConfig.bullSafeTemperature || e.height > 2.1F)) return false;
         captive = e.getUniqueID(); cachedEntity = e.getEntityId(); missingTicks = 0;
         captiveHeight = e.height;
@@ -128,7 +128,7 @@ public class TileEntityRestraintDevice extends TileEntityMachineBase implements 
         s.x = xCoord; s.y = yCoord; s.z = zCoord; s.escort = null;
         armedBy = null;
         position(e); Restraints.changed(e); sync();
-        sound(kind() == Kind.HANGING ? "step.cloth" : "hbm:door.lever", 0.7F);
+        sound(kind().isHanging() ? "step.cloth" : "hbm:door.lever", 0.7F);
         return true;
     }
 
@@ -156,7 +156,7 @@ public class TileEntityRestraintDevice extends TileEntityMachineBase implements 
     }
 
     protected Vec3 occupantAnchor() {
-        if(kind() == Kind.HANGING) return hangingPosition(active ? cycle : 0);
+        if(kind().isHanging()) return hangingPosition(active ? cycle : 0);
         return local(0, kind() == Kind.TABLE ? 0.92 : kind() == Kind.BULL ? 0.65 : kind() == Kind.CHAIR ? 0.02 : 0.25, 0);
     }
 
@@ -165,8 +165,10 @@ public class TileEntityRestraintDevice extends TileEntityMachineBase implements 
     }
 
     public void bladeDeathEffect(EntityLivingBase occupant) {
-        if(active && kind() == Kind.GUILLOTINE) emitExecutionEffect(Cue.BLADE_DEATH, occupant, local(0, 1.72, 0.2));
+        if(active && kind().isBlade()) emitExecutionEffect(Cue.BLADE_DEATH, occupant, local(0, kind().isExpansion() ? 0.95 : 1.72, 0.2));
     }
+
+    public boolean isBladeDamage(DamageSource source) { return source == Restraints.BLADE; }
 
     private boolean effectPulse() { return (worldObj.getTotalWorldTime() + xCoord + zCoord) % 6L == 0; }
 
@@ -176,11 +178,12 @@ public class TileEntityRestraintDevice extends TileEntityMachineBase implements 
 
     public boolean release(boolean forced) {
         if(worldObj.isRemote || !forced && (active || locked || temperature > RestraintConfig.bullSafeTemperature)) return false;
-        EntityLivingBase e = occupant(forced && kind() == Kind.WOODCHIPPER);
+        EntityLivingBase e = occupant(true);
         if(e == null && cachedEntity >= 0 && worldObj.getEntityByID(cachedEntity) instanceof EntityLivingBase) {
             EntityLivingBase candidate = (EntityLivingBase) worldObj.getEntityByID(cachedEntity);
             if(owns(candidate)) e = candidate;
         }
+        if(e == null && captive != null && !forced) return false;
         if(e != null) {
             Vec3 exit = exit(e);
             if(exit == null && !forced) return false;
@@ -203,20 +206,20 @@ public class TileEntityRestraintDevice extends TileEntityMachineBase implements 
     public void forget() {
         captive = null; cachedEntity = -1; missingTicks = 0; armedBy = null;
         if(kind() == Kind.BULL) setBullSoundState(false, false);
-        if(kind() != Kind.GUILLOTINE) setActive(false);
+        if(kind() != Kind.GUILLOTINE && !kind().isMechanical()) setActive(false);
         sync();
     }
     public void destroy() { release(true); setActive(false); }
 
     public boolean interact(EntityPlayer player) {
         if(worldObj.isRemote || !isUseableByPlayer(player) || Restraints.blocked(player)) return false;
-        if(!RestraintConfig.enabled || !RestraintConfig.devices) { Restraints.message(player, "restraint.disabled"); return true; }
+        if(!RestraintConfig.deviceEnabled(kind())) { Restraints.message(player, "restraint.disabled"); return true; }
         ItemStack held = player.getHeldItem();
         if(held != null && isItemValidForSlot(0, held) && !active) {
             if(slots[0] == null || slots[0].isItemEqual(held) && ItemStack.areItemStackTagsEqual(slots[0], held) && slots[0].stackSize < getInventoryStackLimit()) {
                 if(slots[0] == null) { slots[0] = held.copy(); slots[0].stackSize = 1; } else ++slots[0].stackSize;
                 Restraints.consume(player, held); sync();
-                if(kind() == Kind.HANGING) sound("step.cloth", 0.6F);
+                if(kind().isHanging()) sound("step.cloth", 0.6F);
                 return true;
             }
         }
@@ -236,7 +239,7 @@ public class TileEntityRestraintDevice extends TileEntityMachineBase implements 
             else activate(player);
             return true;
         }
-        armedBy = null;
+        cancelConfirmation();
         if(kind() == Kind.BULL && locked && !active && temperature <= RestraintConfig.bullSafeTemperature) {
             locked = false; sound("hbm:block.openDoor", 0.7F); sync();
         } else if(captive != null && !active && !locked) {
@@ -258,14 +261,15 @@ public class TileEntityRestraintDevice extends TileEntityMachineBase implements 
             }
         }
         if(selected == null) return false;
-        if(!capture(selected)) Restraints.message(player, "restraint.no_captive");
+        if(kind().isExpansion() && selected instanceof EntityPlayer && !((EntityPlayer) selected).canAttackPlayer(player)
+                || !capture(selected)) Restraints.message(player, "restraint.no_captive");
         return true;
     }
 
     private void activate(EntityPlayer player) {
-        EntityLivingBase e = occupant();
-        if(active || e == null || kind() == Kind.BULL && !locked || kind() == Kind.CHAIR && energyQuanta < RestraintConfig.chairQuantaPerTick * 20L
-                || kind() == Kind.HANGING && !hasNoose()
+        EntityLivingBase e = occupant(true);
+        if(active || e == null || !mayActivateOn(e, player) || kind() == Kind.BULL && !locked || kind() == Kind.CHAIR && energyQuanta < RestraintConfig.chairQuantaPerTick * 20L
+                || kind().isHanging() && !hasNoose()
                 || kind() == Kind.TABLE && !isItemValidForSlot(0, slots[0]) || kind() == Kind.TABLE && RestraintState.get(e).terminal > 0
                 || kind() == Kind.BULL && burnTicks <= 0 && !isItemValidForSlot(0, slots[0])) {
             Restraints.message(player, "restraint.not_ready"); return;
@@ -277,9 +281,12 @@ public class TileEntityRestraintDevice extends TileEntityMachineBase implements 
             // Reserve exactly one dose on confirmation; apply it at the existing needle stroke.
             decrStackSize(0, 1);
         }
-        setActive(true); sync();
-        sound(kind() == Kind.HANGING ? "random.door_open" : kind() == Kind.GUILLOTINE ? "hbm:block.pressOperate" : kind() == Kind.TABLE ? "random.fizz" : "hbm:door.lever", 0.8F);
+        rememberOperator(player); setActive(true); sync();
+        sound(kind().isHanging() ? "random.door_open" : kind() == Kind.GUILLOTINE ? "hbm:block.pressOperate" : kind() == Kind.TABLE ? "random.fizz" : "hbm:door.lever", 0.8F);
     }
+
+    protected boolean mayActivateOn(EntityLivingBase entity, EntityPlayer player) { return true; }
+    protected void rememberOperator(EntityPlayer player) { }
 
     protected boolean confirmActivation(EntityPlayer player) {
         long now = worldObj.getTotalWorldTime();
@@ -293,12 +300,14 @@ public class TileEntityRestraintDevice extends TileEntityMachineBase implements 
         return false;
     }
 
+    protected void cancelConfirmation() { armedBy = null; }
+
     private void status(EntityPlayer player) {
         Restraints.message(player, "restraint.status", captive == null ? "-" : captive.toString().substring(0, 8), temperature, energyQuanta / 2L);
         Restraints.message(player, "restraint.controls");
     }
-    private void sound(String name, float volume) { worldObj.playSoundEffect(xCoord + 0.5, yCoord + 1, zCoord + 0.5, name, volume, 1F); }
-    private void sync() { markDirty(); markNetworkDirty(); if(worldObj != null && !worldObj.isRemote) networkPackNT(64); }
+    protected void sound(String name, float volume) { worldObj.playSoundEffect(xCoord + 0.5, yCoord + 1, zCoord + 0.5, name, volume, 1F); }
+    protected void sync() { markDirty(); markNetworkDirty(); if(worldObj != null && !worldObj.isRemote) networkPackNT(64); }
     protected void setActive(boolean value) {
         if(active == value) return;
         active = value; markDirty(); markNetworkDirty();
@@ -320,6 +329,8 @@ public class TileEntityRestraintDevice extends TileEntityMachineBase implements 
         return e;
     }
 
+    protected EntityLivingBase updateOccupant() { return trackOccupant(); }
+
     @Override public void updateEntity() {
         if(worldObj.isRemote) {
             if(kind() == Kind.CHAIR && active) {
@@ -338,8 +349,11 @@ public class TileEntityRestraintDevice extends TileEntityMachineBase implements 
             collisionCellsChecked = ((BlockRestraintDevice) getBlockType()).ensureCollisionCells(worldObj, xCoord, yCoord, zCoord);
         if(kind() == Kind.CHAIR && worldObj.getTotalWorldTime() % 20 == 0)
             for(ForgeDirection dir : ForgeDirection.VALID_DIRECTIONS) trySubscribe(worldObj, xCoord + dir.offsetX, yCoord + dir.offsetY, zCoord + dir.offsetZ, dir);
-        EntityLivingBase e = trackOccupant();
-        if(!RestraintConfig.enabled || !RestraintConfig.devices) { release(true); locked = false; setActive(false); return; }
+        EntityLivingBase e = updateOccupant();
+        if(!RestraintConfig.deviceEnabled(kind())) {
+            if(captive != null || locked || active) { locked = false; setActive(false); release(true); }
+            return;
+        }
         if(active && (captive == null || e != null)) {
             ++cycle;
             if(kind() == Kind.GUILLOTINE) {
@@ -357,13 +371,14 @@ public class TileEntityRestraintDevice extends TileEntityMachineBase implements 
                 if(cycle == 15 && e != null && Restraints.inject(e)) emitExecutionEffect(Cue.INJECTION, e, local(0.25, 1.22, -0.15));
                 if(cycle >= 40 || e == null) setActive(false);
             }
-            else if(kind() == Kind.HANGING) {
+            else if(kind().isHanging()) {
                 if(cycle == 12) {
                     sound("step.cloth", 0.8F);
                     if(e != null) emitExecutionEffect(Cue.TRAPDOOR, e, local(0.48, 0.87, 0));
                 }
                 if(cycle >= 80 && e != null) {
-                    e.attackEntityFrom(Restraints.HANGING, Math.max(10000F, e.getMaxHealth() * 2F));
+                    if(kind() == Kind.HANGING) e.attackEntityFrom(Restraints.HANGING, Math.max(10000F, e.getMaxHealth() * 2F));
+                    else if(RestraintConfig.deviceDamage(kind()) > 0) e.attackEntityFrom(Restraints.RIB_HANGING, RestraintConfig.deviceDamage(kind()));
                     // Respect damage cancellation/immunity, returning a surviving captive to the idle platform.
                     setActive(false); sync();
                 }
@@ -392,7 +407,7 @@ public class TileEntityRestraintDevice extends TileEntityMachineBase implements 
             // Damage can release the occupant synchronously through the restraint death handler.
             updateBullSounds(e != null && e.isEntityAlive() && owns(e) ? e : null, heating && active, hurt);
         }
-        if(kind() == Kind.HANGING && e != null && e.isEntityAlive() && owns(e)) position(e);
+        if(kind().isHanging() && e != null && e.isEntityAlive() && owns(e)) position(e);
         if(active || temperature > 20 || burnTicks > 0) markDirty();
         networkPackNTIfDirty(64);
     }
@@ -452,7 +467,7 @@ public class TileEntityRestraintDevice extends TileEntityMachineBase implements 
 
     public float animationCycle(float partial) {
         if(!active) return 0;
-        return Math.min(kind() == Kind.HANGING ? 80 : kind() == Kind.GUILLOTINE ? 45 : 100000,
+        return Math.min(kind().isHanging() ? 80 : kind() == Kind.GUILLOTINE ? 45 : kind().isMechanical() ? 36 : 100000,
                 clientCycle + Math.max(0L, worldObj.getTotalWorldTime() - clientCycleAt) + partial);
     }
     private static AudioWrapper stopSound(AudioWrapper audio) {
@@ -472,7 +487,7 @@ public class TileEntityRestraintDevice extends TileEntityMachineBase implements 
         super.serialize(b); b.writeBoolean(active); b.writeBoolean(locked); b.writeInt(temperature); b.writeInt(cycle); b.writeLong(energyQuanta);
         b.writeBoolean(captive != null);
         if(captive != null) { b.writeLong(captive.getMostSignificantBits()); b.writeLong(captive.getLeastSignificantBits()); }
-        if(kind() == Kind.HANGING) { b.writeBoolean(hasNoose()); b.writeFloat(captiveHeight); }
+        if(kind().isHanging()) { b.writeBoolean(hasNoose()); b.writeFloat(captiveHeight); }
         if(kind() == Kind.BULL) {
             b.writeBoolean(bullHeating); b.writeBoolean(bullStruggling);
             b.writeInt(bullScreamSequence); b.writeByte(bullVoice.ordinal()); b.writeFloat(bullScreamPitch);
@@ -484,7 +499,7 @@ public class TileEntityRestraintDevice extends TileEntityMachineBase implements 
         active = b.readBoolean(); locked = b.readBoolean(); temperature = b.readInt(); cycle = b.readInt(); energyQuanta = b.readLong();
         UUID previousCaptive = captive;
         captive = b.readBoolean() ? new UUID(b.readLong(), b.readLong()) : null;
-        if(kind() == Kind.HANGING) {
+        if(kind().isHanging()) {
             boolean noose = b.readBoolean(); captiveHeight = b.readFloat();
             slots[0] = noose ? new ItemStack(ModItems.noose) : null;
         }
