@@ -221,11 +221,16 @@ public final class Restraints {
 
     /** One saved, server-owned timer for both table and confirmed self-use. */
     public static boolean inject(EntityLivingBase e) {
+        return inject(e, null);
+    }
+
+    public static boolean inject(EntityLivingBase e, UUID operator) {
         if(e.worldObj.isRemote || !compatible(e)) return false;
         RestraintState s = RestraintState.get(e);
         if(s.terminal > 0) return false;
         s.terminal = RestraintConfig.injectionTicks;
         s.terminalElapsed = 0;
+        s.injectionOperator = operator;
         changed(e);
         return true;
     }
@@ -282,8 +287,8 @@ public final class Restraints {
         if(s.terminal > 0) {
             --s.terminal; ++s.terminalElapsed;
             if(s.terminalElapsed % 20 == 0 && RestraintConfig.injectionDamage > 0)
-                e.attackEntityFrom(INJECTION, RestraintConfig.injectionDamage);
-            if(s.terminal == 0) sync = true;
+                ExecutionCredit.hit(e, INJECTION, RestraintConfig.injectionDamage, s.injectionOperator);
+            if(s.terminal == 0) { s.injectionOperator = null; sync = true; }
         }
         if(!e.isEntityAlive()) return;
         if(s.occupied()) {
@@ -493,6 +498,7 @@ public final class Restraints {
         s.device = false; s.deviceToken = null; s.escort = null;
         s.cuffs = s.jacket = s.anchored = false;
         s.onset = s.asleep = s.recovery = s.terminal = s.terminalElapsed = 0;
+        s.injectionOperator = null;
         s.injectionConfirmStack = null;
     }
     @SubscribeEvent(priority = EventPriority.LOWEST) public void death(LivingDeathEvent event) {

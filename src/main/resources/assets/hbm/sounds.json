@@ -1,4 +1,5 @@
 {
+	"underworld.whispers": {"category": "ambient", "sounds": ["dimension/underworld/whispers"]},
 	"mythology.minotaur.idle": {"category": "hostile", "sounds": ["entity/mythology/minotaur/idle1", "entity/mythology/minotaur/idle2"]},
 	"mythology.minotaur.hurt": {"category": "hostile", "sounds": ["entity/mythology/minotaur/hurt1"]},
 	"mythology.minotaur.death": {"category": "hostile", "sounds": ["entity/mythology/minotaur/death1"]},

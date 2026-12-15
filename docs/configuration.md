@@ -66,6 +66,23 @@ The startup categories under `entities.mythology` are `minotaur`, `goldenram`, `
 
 Shear a grounded Golden Ram for one Golden Fleece. Fleece regrows after 48,000 loaded grazing ticks by default. In a crafting grid, combine one fleece with an ordinary golden apple to make an enchanted golden apple. Minotaur charge damage to weak obstacles and Cetus damage to weak coastal blocks each have a separate toggle and require `mobGriefing`. Charybdis has configurable whirlpool range, strength, and duration. Chimera venom has a separate toggle and duration.
 
+### Greek Underworld
+
+The `underworld` category in `config/hbm.cfg` takes effect after a restart.
+
+| Key | Default | Effect |
+| --- | --- | --- |
+| `dimensionID` | `-39` | Forge dimension ID. Use an unused ID and keep it identical on the server and clients. Keep the same ID for existing saves. |
+| `executionThreshold` | `100` | Cumulative villager executions required for transport on respawn. A delayed execution goes to the player who started it, even if that player disconnects. |
+| `transportOnDeath` | `true` | Enables transport for eligible deaths outside the Underworld. Turning it off leaves the execution counter and existing escape routes available. |
+| `atmosphere` | `true` | Enables regional fog, ambient sounds and the ferryman's approach message. Match the server setting on clients for consistent fog. |
+
+Charon takes one passenger at a time from the west dock. The lit road east of the landing leads across the Styx to the altar in Tartarus. Right-click the altar to return to the Overworld without paying or carrying any items. For administrative recovery, see [Commands](commands.md#underworld-release-player).
+
+Immurement, Ishikozume and Poena Cullei leave environmental exposure to Minecraft. Deaths from enclosing blocks or surrounding water have no recorded execution operator. Ordinary combat kills and natural deaths give no execution credit.
+
+Transport requires a normal respawn. Vanilla Hardcore retains its usual death handling.
+
 ## Live server configuration reload
 
 `/rntconfig reload` (operator level 2, including the server console and integrated server) rereads `config/hbm.cfg` with the existing Forge configuration parser. It validates the file and supported values before applying anything. Invalid types, numbers, booleans or activation modes, unfinished categories/lists, and read failures retain the previous runtime configuration and report an error. Invalid numeric values outside their supported ranges reject a live reload. The command does not rewrite the file.

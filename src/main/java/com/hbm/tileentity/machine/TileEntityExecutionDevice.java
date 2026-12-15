@@ -5,6 +5,7 @@ import api.hbm.tile.IProcessHeatSource;
 import com.hbm.blocks.machine.BlockRestraintDevice.Kind;
 import com.hbm.config.RestraintConfig;
 import com.hbm.handler.GeminiCaptures;
+import com.hbm.handler.restraint.ExecutionCredit;
 import com.hbm.handler.restraint.ExecutionDeviceEffects.Cue;
 import com.hbm.handler.restraint.Restraints;
 import com.hbm.inventory.FluidContainer;
@@ -31,7 +32,6 @@ import net.minecraft.util.Vec3;
 
 import java.util.EnumMap;
 import java.util.Map;
-import java.util.UUID;
 
 /** Additional devices using the original restraint owner and activation protocol. */
 public final class TileEntityExecutionDevice extends TileEntityRestraintDevice implements IProcessHeatReceiver {
@@ -56,7 +56,6 @@ public final class TileEntityExecutionDevice extends TileEntityRestraintDevice i
     private FluidTank bath;
     private int clientWeights;
     private boolean horizontalWheel;
-    private UUID operator;
 
     public FluidTank bath() {
         if(bath == null) bath = new FluidTank(Fluids.NONE, 1000).withDefaultCapacity();
@@ -84,13 +83,6 @@ public final class TileEntityExecutionDevice extends TileEntityRestraintDevice i
 
     @Override protected boolean mayActivateOn(EntityLivingBase entity, EntityPlayer player) {
         return !(entity instanceof EntityPlayer) || player != null && ((EntityPlayer) entity).canAttackPlayer(player);
-    }
-
-    @Override protected void rememberOperator(EntityPlayer player) { operator = player.getUniqueID(); }
-
-    @Override protected void setActive(boolean value) {
-        super.setActive(value);
-        if(!value) operator = null;
     }
 
     @Override protected Vec3 occupantAnchor() {
@@ -261,8 +253,8 @@ public final class TileEntityExecutionDevice extends TileEntityRestraintDevice i
         float corrosion = FluidContactHazards.corrosion(fluid.getTrait(FT_Corrosive.class));
         // A single hit per exposure keeps vanilla hurt resistance and event cancellation in charge.
         float damage = Math.max(FluidContactHazards.scalding(heat), corrosion) * multiplier;
-        if(damage > 0 && entity.attackEntityFrom(CAULDRON, damage) && entity.isEntityAlive()
-                && FluidContactHazards.ignites(heat)) entity.setFire(2);
+        if(damage > 0 && executionHit(entity, CAULDRON, damage) && entity.isEntityAlive()
+                && FluidContactHazards.ignites(heat)) ExecutionCredit.ignite(entity, 2, operator);
     }
 
     private void showControls(EntityPlayer player) { Restraints.message(player, "tile." + kind().registryName + ".desc"); }
@@ -309,7 +301,7 @@ public final class TileEntityExecutionDevice extends TileEntityRestraintDevice i
             } else if(entity != null && kind() == Kind.ROMAN_CANDLE) {
                 if(entity.isWet()) { setActive(false); sound("random.fizz", 0.6F); }
                 else {
-                    if((cycle - 1) % 20 == 0) entity.setFire(Math.round(RestraintConfig.deviceDamage(kind())));
+                    if((cycle - 1) % 20 == 0) ExecutionCredit.ignite(entity, Math.round(RestraintConfig.deviceDamage(kind())), operator);
                     if(cycle % 8 == 1) emitExecutionEffect(Cue.STAKE_FIRE, entity, local(0, 0.33, 0));
                     if(cycle % 40 == 1) sound("fire.fire", 0.45F);
                 }
@@ -326,7 +318,7 @@ public final class TileEntityExecutionDevice extends TileEntityRestraintDevice i
     private void damage(EntityLivingBase entity, int scale) {
         DamageSource source = DAMAGE.get(kind());
         float amount = RestraintConfig.deviceDamage(kind()) * scale;
-        if(source != null && amount > 0) entity.attackEntityFrom(source, amount);
+        if(source != null && amount > 0) executionHit(entity, source, amount);
     }
 
     @Override public void serialize(ByteBuf buffer) {
@@ -353,7 +345,6 @@ public final class TileEntityExecutionDevice extends TileEntityRestraintDevice i
         super.writeToNBT(data);
         if(bath != null) bath.writeToNBT(data, "executionBath");
         if(horizontalWheel) data.setBoolean("executionWheelHorizontal", true);
-        if(operator != null) data.setString("executionOperator", operator.toString());
     }
 
     @Override public void readFromNBT(NBTTagCompound data) {
@@ -363,6 +354,5 @@ public final class TileEntityExecutionDevice extends TileEntityRestraintDevice i
             bath().setFill(supported(bath().getTankType()) ? MathHelper.clamp_int(bath().getFill(), 0, bath().getMaxFill()) : 0);
         }
         horizontalWheel = data.getBoolean("executionWheelHorizontal");
-        operator = com.hbm.handler.restraint.RestraintState.uuid(data.getString("executionOperator"));
     }
 }

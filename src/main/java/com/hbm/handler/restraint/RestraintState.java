@@ -17,6 +17,9 @@ public final class RestraintState implements IExtendedEntityProperties {
     public boolean cuffs, jacket, device;
     public UUID escort, deviceToken;
     public int dimension, x, y, z, onset, asleep, recovery, terminal, terminalElapsed;
+    UUID injectionOperator, fireOperator;
+    int executionFireTicks;
+    public transient boolean executionCounted;
     public int stunTicks;
     long nextTaserUse;
     boolean correctStunPosition;
@@ -113,9 +116,27 @@ public final class RestraintState implements IExtendedEntityProperties {
         try { return UUID.fromString(value); } catch(IllegalArgumentException ex) { return null; }
     }
 
-    @Override public void saveNBTData(NBTTagCompound n) { if(legacyActive()) n.setTag(KEY, write()); else n.removeTag(KEY); }
+    @Override
+    public void saveNBTData(NBTTagCompound n) {
+        if(!legacyActive() && fireOperator == null) {
+            n.removeTag(KEY);
+            return;
+        }
+        NBTTagCompound saved = write();
+        if(injectionOperator != null && terminal > 0) saved.setString("injectionOperator", injectionOperator.toString());
+        if(fireOperator != null && executionFireTicks > 0) {
+            saved.setString("executionFireOperator", fireOperator.toString());
+            saved.setInteger("executionFireTicks", executionFireTicks);
+        }
+        n.setTag(KEY, saved);
+    }
+
     @Override public void loadNBTData(NBTTagCompound n) {
-        read(n.getCompoundTag(KEY));
+        NBTTagCompound saved = n.getCompoundTag(KEY);
+        read(saved);
+        injectionOperator = uuid(saved.getString("injectionOperator"));
+        fireOperator = uuid(saved.getString("executionFireOperator"));
+        executionFireTicks = saved.getInteger("executionFireTicks");
         stunTicks = 0;
         correctStunPosition = false;
         // Grabs belong to a live session; retain escort in network snapshots, never across entity reloads.

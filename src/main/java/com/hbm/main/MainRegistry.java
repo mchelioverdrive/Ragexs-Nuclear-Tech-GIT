@@ -939,6 +939,7 @@ public class MainRegistry {
 
 		PlanetGen.init();
 		com.hbm.world.sandworm.WormWorldProvider.register();
+		com.hbm.world.underworld.WorldProviderUnderworld.register();
 
 		if (Loader.isModLoaded("NotEnoughItems")){
 			if (Loader.instance().getIndexedModList().get("NotEnoughItems").getVersion().contains("GTNH")) {
@@ -1114,6 +1115,10 @@ public class MainRegistry {
 		FMLCommonHandler.instance().bus().register(geminiCaptures);
 		MinecraftForge.EVENT_BUS.register(restraintEvents);
 		FMLCommonHandler.instance().bus().register(restraintEvents);
+		MinecraftForge.EVENT_BUS.register(new com.hbm.handler.restraint.ExecutionCredit());
+		com.hbm.world.underworld.UnderworldEvents underworldEvents = new com.hbm.world.underworld.UnderworldEvents();
+		MinecraftForge.EVENT_BUS.register(underworldEvents);
+		FMLCommonHandler.instance().bus().register(underworldEvents);
 		MinecraftForge.EVENT_BUS.register(new com.hbm.handler.MaceSpray());
 		MinecraftForge.EVENT_BUS.register(new com.hbm.entity.mob.squirrel.SquirrelInteractions());
 		com.hbm.handler.disease.DiseaseEvents diseaseEvents = new com.hbm.handler.disease.DiseaseEvents();
@@ -1223,6 +1228,7 @@ public class MainRegistry {
 		event.registerServerCommand(new com.hbm.commands.CommandMagmaGolem());
 
 		event.registerServerCommand(new com.hbm.commands.CommandSandworm());
+		event.registerServerCommand(new com.hbm.world.underworld.CommandUnderworld());
 		MinecraftForge.EVENT_BUS.register(new NukeScheduler());
 		FMLCommonHandler.instance().bus().register(new NukeScheduler());
 	}
@@ -1287,6 +1293,7 @@ public class MainRegistry {
 		GeneralConfig.loadFromConfig(config);
 		com.hbm.config.GeminiConfig.loadFromConfig(config);
 		com.hbm.config.MythologyConfig.loadFromConfig(config);
+		com.hbm.config.UnderworldConfig.loadFromConfig(config);
 		com.hbm.config.RestraintConfig.loadFromConfig(config);
 		MaceConfig.settings = new MaceConfig.Values(config);
 		WoodchipperConfig.settings = new WoodchipperConfig.Values(config);

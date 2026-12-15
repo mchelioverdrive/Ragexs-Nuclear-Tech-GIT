@@ -292,6 +292,10 @@ Edits the in-memory excavator bedrock drop list. Requires permission level 4.
 
 The entry format is `modid:item_or_block meta min max`.
 
+### `/underworld release <player>`
+
+Returns an online, living player from the Greek Underworld to their usable Overworld bed or to the Overworld spawn area. Requires operator permission level 2. The player's cumulative execution count is retained.
+
 ## Client commands
 
 These commands are registered only on clients.

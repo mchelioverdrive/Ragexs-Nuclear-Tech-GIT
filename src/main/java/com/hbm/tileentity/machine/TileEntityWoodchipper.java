@@ -1,6 +1,5 @@
 package com.hbm.tileentity.machine;
 
-import java.util.UUID;
 
 import api.hbm.energymk2.EnergyUnits;
 import com.hbm.blocks.machine.MachineWoodchipper;
@@ -42,7 +41,6 @@ public final class TileEntityWoodchipper extends TileEntityRestraintDevice imple
     private static final String WOOD_CHIPS = "blockcrack_" + Block.getIdFromBlock(Blocks.planks) + "_0";
     private int progress;
     private ItemStack progressInput;
-    private UUID operator;
     private boolean attachedPower;
     private Values appliedSettings;
 
@@ -97,7 +95,7 @@ public final class TileEntityWoodchipper extends TileEntityRestraintDevice imple
                     || energyQuanta < WoodchipperConfig.settings.energyPerTick || hasStopSignal())
                 Restraints.message(player, "woodchipper.not_ready");
             else if(confirmActivation(player)) {
-                operator = player.getUniqueID();
+                rememberOperator(player);
                 cycle = 0;
                 setActive(true);
             }
@@ -109,11 +107,6 @@ public final class TileEntityWoodchipper extends TileEntityRestraintDevice imple
         if(!(occupant instanceof EntityPlayer)) return true;
         EntityPlayer target = (EntityPlayer) occupant;
         return player != null && !target.capabilities.disableDamage && target.canAttackPlayer(player);
-    }
-
-    @Override protected void setActive(boolean value) {
-        super.setActive(value);
-        if(!value) operator = null;
     }
 
     @Override public void updateEntity() {
@@ -159,7 +152,7 @@ public final class TileEntityWoodchipper extends TileEntityRestraintDevice imple
         if(++cycle == HIT_PERIOD) {
             cycle = 0;
             // An accepted death emits its own cue and releases the captive synchronously.
-            if(settings.damage > 0F && occupant.attackEntityFrom(Restraints.BLADE, settings.damage) && settings.particles && owns(occupant))
+            if(settings.damage > 0F && executionHit(occupant, Restraints.BLADE, settings.damage) && settings.particles && owns(occupant))
                 emitExecutionEffect(Cue.CHIPPER_HIT, occupant, outlet(0));
         }
         return active;

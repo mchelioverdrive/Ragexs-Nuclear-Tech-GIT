@@ -15,3 +15,7 @@ Added new manual restraint devices, mechanical variants and a fluid cauldron usi
 Added the Minotaur, Golden Ram, Cetus, Charybdis, and Chimera with original models, textures, animations, positional sounds, spawn eggs, and drops. The creatures have distinct habitat and combat behaviors, and server owners can tune their spawning, attributes, and special abilities.
 
 Minotaurs guard procedurally generated underground labyrinths in new Overworld terrain. Golden Rams regrow their fleece by grazing, and one fleece upgrades a golden apple. Cetus can attack swimmers and occupied boats. Charybdis pulls nearby swimmers and boats into a whirlpool without changing water blocks. The Chimera attacks with three independently animated heads.
+
+2026-12-14 01:03 — Add Charon and the Greek Underworld
+
+Villager executions with a recorded operator now count toward a cumulative sentence. Eligible players wake on the shore of Acheron after normal death and respawn. Charon ferries passengers to the Gates, where the road passes through Asphodel, a dead forest, the Styx and the Fields of Punishment to the escape altar in Tartarus. The threshold, dimension ID, atmospheric effects and death transport are configurable. Server operators can release trapped players with `/underworld release <player>`.

@@ -53,6 +53,10 @@ public class HbmPlayerProps implements IExtendedEntityProperties {
 	public boolean hasWarped = false;
 
 	public int lastDimension = 0;
+
+	public int villagerExecutions;
+	public boolean underworldSentence, underworldFerryPassage, underworldFerrymanSeen;
+	public int underworldLanding;
 	
 	public HbmPlayerProps(EntityPlayer player) {
 		this.player = player;
@@ -186,6 +190,11 @@ public class HbmPlayerProps implements IExtendedEntityProperties {
 		props.setBoolean("isOnLadder", isOnLadder);
 		props.setBoolean("hasWarped", hasWarped);
 		props.setInteger("lastDimension", lastDimension);
+		props.setInteger("villagerExecutions", villagerExecutions);
+		props.setBoolean("underworldSentence", underworldSentence);
+		props.setInteger("underworldLanding", underworldLanding);
+		props.setBoolean("underworldFerryPassage", underworldFerryPassage);
+		props.setBoolean("underworldFerrymanSeen", underworldFerrymanSeen);
 		
 		nbt.setTag("HbmPlayerProps", props);
 	}
@@ -206,6 +215,11 @@ public class HbmPlayerProps implements IExtendedEntityProperties {
 			this.isOnLadder = props.getBoolean("isOnLadder");
 			this.hasWarped = props.getBoolean("hasWarped");
 			this.lastDimension = props.getInteger("lastDimension");
+			this.villagerExecutions = Math.max(0, props.getInteger("villagerExecutions"));
+			this.underworldSentence = props.getBoolean("underworldSentence");
+			this.underworldLanding = props.getInteger("underworldLanding");
+			this.underworldFerryPassage = props.getBoolean("underworldFerryPassage");
+			this.underworldFerrymanSeen = props.getBoolean("underworldFerrymanSeen");
 		}
 	}
 }

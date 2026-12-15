@@ -8,6 +8,7 @@ import api.hbm.energymk2.IEnergyReceiverMK2;
 import com.hbm.blocks.machine.BlockRestraintDevice;
 import com.hbm.blocks.machine.BlockRestraintDevice.Kind;
 import com.hbm.config.RestraintConfig;
+import com.hbm.handler.restraint.ExecutionCredit;
 import com.hbm.handler.restraint.ExecutionDeviceEffects;
 import com.hbm.handler.restraint.ExecutionDeviceEffects.Cue;
 import com.hbm.handler.restraint.RestraintState;
@@ -42,6 +43,7 @@ public class TileEntityRestraintDevice extends TileEntityMachineBase implements 
     public float captiveHeight = 1.8F;
     private int missingTicks, cachedEntity = -1;
     private UUID armedBy;
+    protected UUID operator;
     private long armedUntil;
     private boolean armedSneakReleased;
     public float hatch, previousHatch, straps, previousStraps;
@@ -204,7 +206,7 @@ public class TileEntityRestraintDevice extends TileEntityMachineBase implements 
         return null;
     }
     public void forget() {
-        captive = null; cachedEntity = -1; missingTicks = 0; armedBy = null;
+        captive = null; cachedEntity = -1; missingTicks = 0; armedBy = null; operator = null;
         if(kind() == Kind.BULL) setBullSoundState(false, false);
         if(kind() != Kind.GUILLOTINE && !kind().isMechanical()) setActive(false);
         sync();
@@ -286,7 +288,11 @@ public class TileEntityRestraintDevice extends TileEntityMachineBase implements 
     }
 
     protected boolean mayActivateOn(EntityLivingBase entity, EntityPlayer player) { return true; }
-    protected void rememberOperator(EntityPlayer player) { }
+    protected void rememberOperator(EntityPlayer player) { operator = ExecutionCredit.playerId(player); }
+
+    protected final boolean executionHit(EntityLivingBase victim, DamageSource source, float damage) {
+        return ExecutionCredit.hit(victim, source, damage, operator);
+    }
 
     protected boolean confirmActivation(EntityPlayer player) {
         long now = worldObj.getTotalWorldTime();
@@ -311,6 +317,7 @@ public class TileEntityRestraintDevice extends TileEntityMachineBase implements 
     protected void setActive(boolean value) {
         if(active == value) return;
         active = value; markDirty(); markNetworkDirty();
+        if(!active && kind() != Kind.BULL) operator = null;
         if(!active && bullHeating) setBullSoundState(false, bullStruggling);
         if(kind() != Kind.WOODCHIPPER) worldObj.func_147451_t(xCoord, yCoord, zCoord);
     }
@@ -357,18 +364,18 @@ public class TileEntityRestraintDevice extends TileEntityMachineBase implements 
         if(active && (captive == null || e != null)) {
             ++cycle;
             if(kind() == Kind.GUILLOTINE) {
-                if(cycle == 5 && e != null) { e.attackEntityFrom(Restraints.BLADE, RestraintConfig.bladeDamage); sound("random.anvil_land", 0.8F); }
+                if(cycle == 5 && e != null) { executionHit(e, Restraints.BLADE, RestraintConfig.bladeDamage); sound("random.anvil_land", 0.8F); }
                 if(cycle >= 45) setActive(false);
             } else if(kind() == Kind.CHAIR) {
                 if(e == null || energyQuanta < RestraintConfig.chairQuantaPerTick) setActive(false);
                 else {
                     setStoredEnergyQuanta(energyQuanta - RestraintConfig.chairQuantaPerTick);
                     if(cycle == 1 || effectPulse()) emitExecutionEffect(Cue.CHAIR_DISCHARGE, e, local(0, 1.92, 0.05));
-                    if(cycle % 20 == 0) { e.attackEntityFrom(Restraints.ELECTRIC, RestraintConfig.electricDamage); sound("hbm:weapon.sparkShoot", 0.35F); }
+                    if(cycle % 20 == 0) { executionHit(e, Restraints.ELECTRIC, RestraintConfig.electricDamage); sound("hbm:weapon.sparkShoot", 0.35F); }
                 }
             } else if(kind() == Kind.TABLE) {
                 // cycle is saved with the device, so reloads cannot repeat an already passed stroke.
-                if(cycle == 15 && e != null && Restraints.inject(e)) emitExecutionEffect(Cue.INJECTION, e, local(0.25, 1.22, -0.15));
+                if(cycle == 15 && e != null && Restraints.inject(e, operator)) emitExecutionEffect(Cue.INJECTION, e, local(0.25, 1.22, -0.15));
                 if(cycle >= 40 || e == null) setActive(false);
             }
             else if(kind().isHanging()) {
@@ -377,8 +384,8 @@ public class TileEntityRestraintDevice extends TileEntityMachineBase implements 
                     if(e != null) emitExecutionEffect(Cue.TRAPDOOR, e, local(0.48, 0.87, 0));
                 }
                 if(cycle >= 80 && e != null) {
-                    if(kind() == Kind.HANGING) e.attackEntityFrom(Restraints.HANGING, Math.max(10000F, e.getMaxHealth() * 2F));
-                    else if(RestraintConfig.deviceDamage(kind()) > 0) e.attackEntityFrom(Restraints.RIB_HANGING, RestraintConfig.deviceDamage(kind()));
+                    if(kind() == Kind.HANGING) executionHit(e, Restraints.HANGING, Math.max(10000F, e.getMaxHealth() * 2F));
+                    else if(RestraintConfig.deviceDamage(kind()) > 0) executionHit(e, Restraints.RIB_HANGING, RestraintConfig.deviceDamage(kind()));
                     // Respect damage cancellation/immunity, returning a surviving captive to the idle platform.
                     setActive(false); sync();
                 }
@@ -401,7 +408,7 @@ public class TileEntityRestraintDevice extends TileEntityMachineBase implements 
             boolean hurt = false;
             if(e != null && temperature > 80 && worldObj.getTotalWorldTime() % 20 == 0) {
                 float health = e.getHealth(), absorption = e.getAbsorptionAmount();
-                e.attackEntityFrom(DamageSource.inFire, RestraintConfig.bullDamage * (temperature - 20) / 100F);
+                executionHit(e, DamageSource.inFire, RestraintConfig.bullDamage * (temperature - 20) / 100F);
                 hurt = e.getHealth() < health || e.getAbsorptionAmount() < absorption;
             }
             // Damage can release the occupant synchronously through the restraint death handler.
@@ -535,6 +542,7 @@ public class TileEntityRestraintDevice extends TileEntityMachineBase implements 
     @Override public void writeToNBT(NBTTagCompound n) {
         super.writeToNBT(n);
         n.setString("restraintToken", token.toString()); if(captive != null) n.setString("captive", captive.toString());
+        if(operator != null) n.setString("executionOperator", operator.toString());
         n.setBoolean("active", active); n.setBoolean("locked", locked);
         n.setInteger("temperature", temperature); n.setInteger("burnTicks", burnTicks); n.setInteger("cycle", cycle);
         n.setFloat("captiveHeight", captiveHeight);
@@ -544,6 +552,7 @@ public class TileEntityRestraintDevice extends TileEntityMachineBase implements 
         super.readFromNBT(n);
         UUID saved = RestraintState.uuid(n.getString("restraintToken")); if(saved != null) token = saved;
         captive = RestraintState.uuid(n.getString("captive"));
+        operator = captive == null ? null : RestraintState.uuid(n.getString("executionOperator"));
         active = n.getBoolean("active"); locked = n.getBoolean("locked");
         temperature = Math.max(20, Math.min(RestraintConfig.bullMaxTemperature, n.getInteger("temperature")));
         burnTicks = Math.max(0, n.getInteger("burnTicks")); cycle = Math.max(0, n.getInteger("cycle"));
