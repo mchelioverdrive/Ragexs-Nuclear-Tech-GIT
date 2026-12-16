@@ -55,7 +55,7 @@ public class HbmPlayerProps implements IExtendedEntityProperties {
 	public int lastDimension = 0;
 
 	public int villagerExecutions;
-	public boolean underworldSentence, underworldFerryPassage, underworldFerrymanSeen;
+	public boolean underworldSentence, underworldSpecialSentence, underworldFerryPassage, underworldFerrymanSeen;
 	public int underworldLanding;
 	public final com.hbm.world.underworld.UnderworldProgress.State underworldProgress =
 			new com.hbm.world.underworld.UnderworldProgress.State();
@@ -194,6 +194,7 @@ public class HbmPlayerProps implements IExtendedEntityProperties {
 		props.setInteger("lastDimension", lastDimension);
 		props.setInteger("villagerExecutions", villagerExecutions);
 		props.setBoolean("underworldSentence", underworldSentence);
+		props.setBoolean("underworldSpecialSentence", underworldSpecialSentence);
 		props.setInteger("underworldLanding", underworldLanding);
 		props.setBoolean("underworldFerryPassage", underworldFerryPassage);
 		props.setBoolean("underworldFerrymanSeen", underworldFerrymanSeen);
@@ -220,6 +221,7 @@ public class HbmPlayerProps implements IExtendedEntityProperties {
 			this.lastDimension = props.getInteger("lastDimension");
 			this.villagerExecutions = Math.max(0, props.getInteger("villagerExecutions"));
 			this.underworldSentence = props.getBoolean("underworldSentence");
+			this.underworldSpecialSentence = props.getBoolean("underworldSpecialSentence");
 			this.underworldLanding = props.getInteger("underworldLanding");
 			this.underworldFerryPassage = props.getBoolean("underworldFerryPassage");
 			this.underworldFerrymanSeen = props.getBoolean("underworldFerrymanSeen");

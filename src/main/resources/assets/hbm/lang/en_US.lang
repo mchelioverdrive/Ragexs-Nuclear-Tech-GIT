@@ -7952,6 +7952,7 @@ entity.hbm.acheron_ferry.name=Ferry of Acheron
 entity.hbm.wandering_soul.name=Wandering Soul
 tile.underworld_water.name=Underworld River Water
 underworld.arrival=Your deeds have not gone unnoticed.
+underworld.special_judgment=Even Minos could not find a punishment worthy of your sins.
 underworld.route=Speak to Charon at the western dock. The quartz arch on the far shore leads to Limbo.
 underworld.ferryman=The ferryman awaits.
 underworld.ferry.busy=Wait for the carrier to return, then speak to them again.
