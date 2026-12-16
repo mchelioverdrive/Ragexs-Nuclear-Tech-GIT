@@ -23,7 +23,3 @@ Villager executions with a recorded operator now count toward a cumulative sente
 2026-12-15 00:41 — Expand the Underworld into Dante's nine circles
 
 Charon now leads to Limbo and judgment by Minos. Added the descent through the City of Dis, the three rings of Violence, the ten trenches of Malebolge, and the frozen regions of Cocytus. Regional creatures, hazards, and transport encounters lead to a passage beneath Lucifer. Player checkpoints and passage permissions persist after death or disconnection, and escape preserves the execution ledger. The original Underworld dimension ID and Acheron remain in use.
-
-2026-12-15 20:08 — Add special judgment for HBM cape accounts
-
-HbMinecraft and the archived HBM cape recipients respawn beside Lucifer after deaths outside the Underworld. This sentence has a dedicated arrival cue and configurable UUID and username lists. The execution ledger, normal death drops, and Lucifer's escape passage still apply.

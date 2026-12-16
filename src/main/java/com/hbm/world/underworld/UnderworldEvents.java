@@ -49,7 +49,7 @@ import java.util.List;
 import static com.hbm.world.underworld.UnderworldTerrain.*;
 
 public final class UnderworldEvents {
-    private static final int SENTENCE_LANDING = 1, LOCAL_RESPAWN = 2, PORTAL_RECOVERY = 3, SPECIAL_LANDING = 4;
+    private static final int SENTENCE_LANDING = 1, LOCAL_RESPAWN = 2, PORTAL_RECOVERY = 3;
     private static final Field IN_PORTAL = ReflectionHelper.findField(Entity.class, "inPortal", "field_71087_bX");
 
     public static void registerEntities(int id) {
@@ -69,14 +69,8 @@ public final class UnderworldEvents {
             UnderworldProgress.minotaurDefeated((EntityPlayerMP) event.source.getEntity());
         if(!(event.entityLiving instanceof EntityPlayerMP) || event.entityLiving instanceof FakePlayer) return;
         EntityPlayerMP player = (EntityPlayerMP) event.entityLiving;
-        HbmPlayerProps props = HbmPlayerProps.getData(player);
-        boolean judge = UnderworldConfig.enabled && !inside(player.worldObj);
-        props.underworldSpecialSentence = judge && UnderworldConfig.receivesSpecialJudgment(player.getUniqueID(), player.getGameProfile().getName());
-        props.underworldSentence = judge && !props.underworldSpecialSentence && ordinarySentence(player);
-    }
-
-    private static boolean ordinarySentence(EntityPlayerMP player) {
-        return UnderworldConfig.transport && ExecutionLedger.count(player) >= UnderworldConfig.executions;
+        HbmPlayerProps.getData(player).underworldSentence = !inside(player.worldObj)
+                && UnderworldConfig.enabled && UnderworldConfig.transport && ExecutionLedger.count(player) >= UnderworldConfig.executions;
     }
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
@@ -84,10 +78,8 @@ public final class UnderworldEvents {
         if(!event.wasDeath || !(event.entityPlayer instanceof EntityPlayerMP)) return;
         HbmPlayerProps props = HbmPlayerProps.getData(event.entityPlayer);
         HbmPlayerProps previous = HbmPlayerProps.getData(event.original);
-        if(inside(event.original.worldObj)) props.underworldLanding = LOCAL_RESPAWN;
-        else if(previous.underworldSpecialSentence) props.underworldLanding = SPECIAL_LANDING;
-        else props.underworldLanding = previous.underworldSentence ? SENTENCE_LANDING : 0;
-        props.underworldSpecialSentence = props.underworldSentence = false;
+        props.underworldLanding = inside(event.original.worldObj) ? LOCAL_RESPAWN : previous.underworldSentence ? SENTENCE_LANDING : 0;
+        props.underworldSentence = false;
         props.underworldFerryPassage = false;
         props.underworldProgress.ferry = 0;
     }
@@ -145,11 +137,7 @@ public final class UnderworldEvents {
                     UnderworldProgress.respawn(player, destination);
                     player.addChatMessage(new ChatComponentTranslation("underworld.portal.barred"));
                 }
-            } else if(landing == SPECIAL_LANDING && UnderworldConfig.specialJudgment && !inside(player.worldObj)) {
-                WorldServer destination = world();
-                if(destination != null) UnderworldProgress.specialSentence(player, destination);
-            } else if(!inside(player.worldObj) && UnderworldConfig.transport
-                    && (landing == SENTENCE_LANDING || landing == SPECIAL_LANDING && ordinarySentence(player))) {
+            } else if(landing == SENTENCE_LANDING && UnderworldConfig.transport && !inside(player.worldObj)) {
                 WorldServer destination = world();
                 if(destination != null) {
                     props.underworldFerrymanSeen = false;
@@ -366,7 +354,7 @@ public final class UnderworldEvents {
             resolveSurface(overworld, target);
         }
         HbmPlayerProps props = HbmPlayerProps.getData(player);
-        props.underworldFerryPassage = props.underworldSpecialSentence = props.underworldSentence = false;
+        props.underworldFerryPassage = props.underworldSentence = false;
         props.underworldLanding = 0;
         UnderworldProgress.leave(player, completed);
         props.underworldProgress.exiting = true;
