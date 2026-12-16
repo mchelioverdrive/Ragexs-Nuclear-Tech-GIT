@@ -4,6 +4,7 @@ import com.hbm.config.UnderworldConfig;
 import com.hbm.extprop.HbmPlayerProps;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.network.play.server.S29PacketSoundEffect;
 import net.minecraft.util.ChatComponentTranslation;
 import net.minecraft.util.ChunkCoordinates;
 import net.minecraft.util.MathHelper;
@@ -45,7 +46,7 @@ public final class UnderworldProgress {
     public static final class State {
         private int opened, visited, trials, defeated;
         private int pendingTicks, trialTicks;
-        private boolean initialized, crossedAcheron, crossedStyx, judged, escaped;
+        private boolean initialized, crossedAcheron, crossedStyx, judged, escaped, specialJudgment;
         private UnderworldRegion checkpoint = UnderworldRegion.LEGACY;
         private UnderworldRegion pendingSentence, transit, transitOrigin;
         private UnderworldRegion trialRegion;
@@ -60,6 +61,7 @@ public final class UnderworldProgress {
             tag.setBoolean("styx", crossedStyx);
             tag.setBoolean("judged", judged);
             tag.setBoolean("escaped", escaped);
+            tag.setBoolean("specialJudgment", specialJudgment);
             tag.setBoolean("adminAccess", adminAccess);
             tag.setInteger("opened", opened);
             tag.setInteger("visited", visited);
@@ -80,6 +82,7 @@ public final class UnderworldProgress {
             crossedStyx = tag.getBoolean("styx");
             judged = tag.getBoolean("judged");
             escaped = tag.getBoolean("escaped");
+            specialJudgment = tag.getBoolean("specialJudgment");
             adminAccess = tag.getBoolean("adminAccess");
             opened = tag.getInteger("opened");
             visited = tag.getInteger("visited");
@@ -111,25 +114,49 @@ public final class UnderworldProgress {
     }
 
     static void sentence(EntityPlayerMP player) {
+        State state = beginSentence(player);
+        state.checkpoint = UnderworldRegion.LEGACY;
+        state.crossedAcheron = false;
+        state.specialJudgment = false;
+        message(player, "underworld.arrival");
+        message(player, "underworld.route");
+    }
+
+    static void specialSentence(EntityPlayerMP player, WorldServer world) {
+        State state = beginSentence(player);
+        state.specialJudgment = true;
+        state.checkpoint = UnderworldRegion.JUDECCA;
+        state.trials &= ~LUCIFER;
+        unlock(state, state.checkpoint);
+        state.visited |= 1 << (state.checkpoint.circle - 1);
+        UnderworldEvents.land(player, world, specialArrival());
+        player.playerNetServerHandler.sendPacket(new S29PacketSoundEffect("hbm:underworld.special_judgment",
+                player.posX, player.posY, player.posZ, 1F, 1F));
+        message(player, "underworld.special_judgment");
+    }
+
+    private static State beginSentence(EntityPlayerMP player) {
         State state = state(player);
         if(state.escaped) state.load(new NBTTagCompound());
         state.initialized = true;
         state.adminAccess = false;
-        state.checkpoint = UnderworldRegion.LEGACY;
-        state.crossedAcheron = false;
         state.ferry = 0;
         state.transit = state.transitOrigin = null;
         state.pendingSentence = null;
         state.pendingTicks = 0;
-        message(player, "underworld.arrival");
-        message(player, "underworld.route");
+        return state;
+    }
+
+    private static ChunkCoordinates specialArrival() {
+        int x = LUCIFER_CENTER.posX - 11;
+        return new ChunkCoordinates(x, UnderworldRegion.floorOfRoad(x) + 1, LUCIFER_CENTER.posZ);
     }
 
     static void reset(EntityPlayerMP player) {
         state(player).load(new NBTTagCompound());
         HbmPlayerProps props = HbmPlayerProps.getData(player);
         props.underworldFerryPassage = false;
-        props.underworldSentence = false;
+        props.underworldSpecialSentence = props.underworldSentence = false;
         props.underworldLanding = 0;
         if(UnderworldEvents.inside(player.worldObj)) {
             state(player).initialized = true;
@@ -162,6 +189,7 @@ public final class UnderworldProgress {
         state.trialTicks = 0;
         ChunkCoordinates arrival = state.checkpoint == UnderworldRegion.LEGACY
                 ? UnderworldRegion.locate(state.crossedAcheron ? "acheron_landing" : "acheron") : state.checkpoint.arrival();
+        if(state.specialJudgment && state.checkpoint == UnderworldRegion.JUDECCA) arrival = specialArrival();
         UnderworldEvents.land(player, world, arrival);
     }
 
@@ -326,7 +354,8 @@ public final class UnderworldProgress {
         }
         if(region == UnderworldRegion.JUDECCA && clicked(x, y, z, UnderworldRegion.locate("escape"))) {
             if((state.trials & LUCIFER) == 0) message(player, "underworld.need.lucifer");
-            else if(UnderworldConfig.progressionDifficulty == 2 && state.visited != ALL_CIRCLES) message(player, "underworld.need.circles");
+            else if(UnderworldConfig.progressionDifficulty == 2 && !state.specialJudgment && state.visited != ALL_CIRCLES)
+                message(player, "underworld.need.circles");
             else UnderworldEvents.release(player, true);
             return true;
         }

@@ -75,7 +75,9 @@ The `underworld` category in `config/hbm.cfg` takes effect after a restart.
 | `enabled` | `true` | Registers the Underworld dimension. Return players to the Overworld before disabling it. |
 | `dimensionID` | `-39` | Forge dimension ID. Use an unused ID and keep it identical on the server and clients. Keep the same ID for existing saves. |
 | `executionThreshold` | `100` | Cumulative villager executions required for transport on respawn. A delayed execution goes to the player who started it, even if that player disconnects. |
-| `transportOnDeath` | `true` | Enables transport for eligible deaths outside the Underworld. Turning it off leaves the execution counter and existing escape routes available. |
+| `transportOnDeath` | `true` | Enables the ordinary execution-threshold sentence after death outside the Underworld. |
+| `specialJudgment` | `true` | Sends HbMinecraft and accounts on the special judgment lists straight to Judecca after death outside the Underworld. This has priority over the execution threshold and has its own toggle. |
+| `specialJudgmentUsernames`, `specialJudgmentUUIDs` | Legacy HBM cape accounts | The server checks UUIDs first and uses case-insensitive usernames as a fallback. HbMinecraft also qualifies independently of both lists. |
 | `atmosphere` | `true` | Enables regional fog, ambient sounds and the ferryman's approach message. Match the server setting on clients for consistent fog. |
 | `biomeBaseID` | `96` | First of ten consecutive biome IDs. Reserve this range on the server and every client before generating the dimension. |
 | `circle1Width` through `circle9Width` | `384` | Width of newly generated terrain. Passage and checkpoint coordinates are fixed. |
@@ -90,6 +92,8 @@ The `underworld` category in `config/hbm.cfg` takes effect after a restart.
 | `requireLuciferEscape` | `true` | Escape through Cocytus. Disabling this setting also makes the original Tartarus altar usable. |
 
 Charon takes one passenger at a time from the west dock. Right-click the quartz column on the far shore to enter Limbo, then find Minos to receive a sentence. At the default threshold, Minos sends convicted players to Phlegethon in Circle 7. The lit route and its gate stones lead down through Violence, Malebolge, and Cocytus. Right-click a gate stone to open its passage after meeting that gate's requirement. Sneak and right-click an arrival stone to revisit Limbo and explore the earlier circles. The passage below Lucifer returns players to their Overworld bed or spawn. No items from the original life are needed.
+
+Special judgment uses explicit custom and contributor cape assignments recovered from HBM's archived `RenderAccessoryUtility.getCloakFromPlayer` and `ShadyUtil`. The defaults include the historical Barnaby99_x assignment and omit the developer test cape. Special arrivals start beside Lucifer and use his existing escape passage, including on the highest progression difficulty. Vanilla death drops and `keepInventory` still apply.
 
 Region access and checkpoints are saved for each player. The original Acheron and pre-expansion terrain remain in their existing chunks. The new caverns use horizontal distance as well as lower elevations to fit the nine circles into Forge 1.7.10's build height. Malebolge and Cocytus have concentric areas connected by their main route and the Giants' Well. Use the same dimension and biome IDs across upgrades. [Underworld commands](commands.md#underworld) · [Dante's Inferno](https://dante.princeton.edu/pdp/commedia.html)
 

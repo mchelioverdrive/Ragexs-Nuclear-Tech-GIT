@@ -2,17 +2,25 @@ package com.hbm.config;
 
 import net.minecraftforge.common.config.Configuration;
 
+import java.util.UUID;
+
 public final class UnderworldConfig {
     public static boolean enabled = true, transport = true, atmosphere = true, gore = true;
-    public static boolean disease = true, requireEscape = true;
+    public static boolean disease = true, requireEscape = true, specialJudgment = true;
     public static int dimension = -39, executions = 100;
     public static int biomeBaseID = 96, structureDensity = 60, spawnRate = 40, populationLimit = 14, simulationDistance = 48;
     public static int petrifyRange = 18, petrifyDuration = 100, hazardInterval = 10, particleDensity = 65, ambientInterval = 180;
     public static int progressionDifficulty = 1;
     public static float bossHealth = 1, bossDamage = 1, environmentalDamage = 1, windIntensity = 1, temperatureSeverity = 1;
     public static final int[] circleSizes = {384, 384, 384, 384, 384, 384, 384, 384, 384};
+    private static SpecialJudgmentAccounts specialAccounts =
+            new SpecialJudgmentAccounts(SpecialJudgmentAccounts.defaultNames(), SpecialJudgmentAccounts.defaultIds());
 
     private UnderworldConfig() { }
+
+    public static boolean receivesSpecialJudgment(UUID id, String username) {
+        return specialJudgment && specialAccounts.matches(id, username);
+    }
 
     public static void loadFromConfig(Configuration config) {
         String category = "underworld";
@@ -23,7 +31,14 @@ public final class UnderworldConfig {
         executions = config.getInt("executionThreshold", category, 100, 1, Integer.MAX_VALUE,
                 "Cumulative villager executions required for Underworld transport after death.");
         transport = config.getBoolean("transportOnDeath", category, true,
-                "Send eligible players to the Underworld when they respawn. Existing visitors can still escape when disabled.");
+                "Send players who meet the execution threshold to Acheron after normal respawn. Special judgment has its own toggle.");
+        specialJudgment = config.getBoolean("specialJudgment", category, true,
+                "Send HbMinecraft and listed accounts straight to Judecca upon respawn after a death outside the Underworld.");
+        specialAccounts = new SpecialJudgmentAccounts(
+                config.get(category, "specialJudgmentUsernames", SpecialJudgmentAccounts.defaultNames(),
+                        "Case-insensitive account names for special judgment. HbMinecraft also qualifies independently.").getStringList(),
+                config.get(category, "specialJudgmentUUIDs", SpecialJudgmentAccounts.defaultIds(),
+                        "Account UUIDs for special judgment, checked before username fallbacks. Use canonical dashed UUIDs.").getStringList());
         atmosphere = config.getBoolean("atmosphere", category, true,
                 "Enable local fog, ambient sounds and ferryman messages. Use the same setting on clients for fog.");
         biomeBaseID = config.getInt("biomeBaseID", category, 96, 40, 245,

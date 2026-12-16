@@ -1,4 +1,5 @@
 {
+	"underworld.special_judgment": {"category": "ambient","sounds": ["dimension/underworld/special_judgment"]},
 	"underworld.ambience.limbo": {"category": "ambient","sounds": ["dimension/underworld/limbo"]},
 	"underworld.ambience.lust": {"category": "ambient","sounds": ["dimension/underworld/lust"]},
 	"underworld.ambience.gluttony": {"category": "ambient","sounds": ["dimension/underworld/gluttony"]},
