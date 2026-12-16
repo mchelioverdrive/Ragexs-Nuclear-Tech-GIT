@@ -29,6 +29,7 @@ public class PotionConfig {
 	public static int fatalID = 78;
 	public static int rabiesID = 79;
 	public static int maceIrritationID = 80;
+	public static int underworldSerpentID = 81, underworldPetrificationID = 82;
 
 	public static void loadFromConfig(Configuration config) {
 
@@ -53,6 +54,10 @@ public class PotionConfig {
 		rabiesID = CommonConfig.createConfigInt(config, CATEGORY_POTION, "8.16_rabiesID", "What potion ID the RABIES infection indicator will have (saved infection owns progression)", 79);
 		maceIrritationID = config.getInt("8.17_maceIrritationID", CATEGORY_POTION, 80, 32, 127,
 				"Potion ID for spray irritation. Requires a restart and must match on clients and servers.");
+		underworldSerpentID = config.getInt("8.18_underworldSerpentID", CATEGORY_POTION, 81, 32, 127,
+				"Potion ID for the temporary serpent form. Requires a restart and must match on clients and servers.");
+		underworldPetrificationID = config.getInt("8.19_underworldPetrificationID", CATEGORY_POTION, 82, 32, 127,
+				"Potion ID for Medusa's temporary petrification. Requires a restart and must match on clients and servers.");
 
 
 

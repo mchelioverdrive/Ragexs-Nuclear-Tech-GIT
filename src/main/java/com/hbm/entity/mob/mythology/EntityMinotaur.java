@@ -3,6 +3,7 @@ package com.hbm.entity.mob.mythology;
 import java.util.HashSet;
 import java.util.Set;
 
+import com.hbm.config.UnderworldConfig;
 import com.hbm.config.MythologyConfig;
 import com.hbm.config.MythologyConfig.Creature;
 import com.hbm.items.MythologyItems;
@@ -12,7 +13,9 @@ import net.minecraft.entity.SharedMonsterAttributes;
 import net.minecraft.entity.passive.EntityVillager;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.Item;
+import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.AxisAlignedBB;
+import net.minecraft.util.ChunkCoordinates;
 import net.minecraft.util.MathHelper;
 import net.minecraft.world.World;
 
@@ -21,11 +24,38 @@ public final class EntityMinotaur extends EntityMythicHunter {
     private final Set<Integer> chargeVictims = new HashSet<>();
     private float chargeYaw;
     private int blocksBrokenTicks;
+    private ChunkCoordinates guardianHome;
 
     public EntityMinotaur(World world) {
         super(world);
         setSize(1.65F, 3.17F);
         experienceValue = 24;
+    }
+
+    public void guardUnderworld(ChunkCoordinates home) {
+        guardianHome = new ChunkCoordinates(home);
+        setHomeArea(home.posX, home.posY, home.posZ, 28);
+        getEntityAttribute(SharedMonsterAttributes.maxHealth).setBaseValue(Math.min(1024, settings().health * 2.5 * UnderworldConfig.bossHealth));
+        getEntityAttribute(SharedMonsterAttributes.attackDamage).setBaseValue(settings().damage * 1.2 * UnderworldConfig.bossDamage);
+        setHealth(getMaxHealth());
+        setCustomNameTag("Guardian of Phlegethon");
+        experienceValue = 0;
+    }
+
+    public boolean isUnderworldGuardian() { return guardianHome != null; }
+
+    @Override protected boolean canDespawn() { return !isUnderworldGuardian() && super.canDespawn(); }
+
+    @Override
+    protected void updateAITasks() {
+        if(guardianHome != null && getDistanceSq(guardianHome.posX, guardianHome.posY, guardianHome.posZ) > 34 * 34) {
+            getNavigator().clearPathEntity();
+            setAttackTarget(null);
+            if(worldObj.blockExists(guardianHome.posX, guardianHome.posY, guardianHome.posZ))
+                setPositionAndUpdate(guardianHome.posX + 0.5, guardianHome.posY, guardianHome.posZ + 0.5);
+            return;
+        }
+        super.updateAITasks();
     }
 
     @Override
@@ -47,6 +77,8 @@ public final class EntityMinotaur extends EntityMythicHunter {
 
     @Override
     protected boolean hunts(EntityLivingBase candidate) {
+        if(guardianHome != null)
+            return candidate instanceof EntityPlayer && candidate.getDistanceSq(guardianHome.posX, guardianHome.posY, guardianHome.posZ) < 28 * 28;
         return candidate instanceof EntityPlayer || candidate instanceof EntityVillager;
     }
 
@@ -100,7 +132,7 @@ public final class EntityMinotaur extends EntityMythicHunter {
             finishAttack(20);
             return;
         }
-        if (MythologyConfig.minotaurBreaksBlocks && age % 2 == 0 && blocksBrokenTicks < 8) {
+        if (!isUnderworldGuardian() && MythologyConfig.minotaurBreaksBlocks && age % 2 == 0 && blocksBrokenTicks < 8) {
             MythicCombat.breakWeakBlocks(this, sweep, 2, false);
             blocksBrokenTicks++;
         }
@@ -122,6 +154,23 @@ public final class EntityMinotaur extends EntityMythicHunter {
 
     @Override
     protected void dropFewItems(boolean playerKill, int looting) {
-        dropItem(MythologyItems.minotaurHorn, 1 + (rand.nextInt(5) < looting ? 1 : 0));
+        if(!isUnderworldGuardian()) dropItem(MythologyItems.minotaurHorn, 1 + (rand.nextInt(5) < looting ? 1 : 0));
+    }
+
+    @Override
+    public void writeEntityToNBT(NBTTagCompound tag) {
+        super.writeEntityToNBT(tag);
+        if(guardianHome != null) tag.setIntArray("UnderworldGuardian", new int[] {guardianHome.posX, guardianHome.posY, guardianHome.posZ});
+    }
+
+    @Override
+    public void readEntityFromNBT(NBTTagCompound tag) {
+        super.readEntityFromNBT(tag);
+        int[] home = tag.getIntArray("UnderworldGuardian");
+        if(home.length == 3) {
+            guardianHome = new ChunkCoordinates(home[0], home[1], home[2]);
+            setHomeArea(home[0], home[1], home[2], 28);
+            experienceValue = 0;
+        }
     }
 }

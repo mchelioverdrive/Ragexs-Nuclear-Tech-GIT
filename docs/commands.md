@@ -292,9 +292,23 @@ Edits the in-memory excavator bedrock drop list. Requires permission level 4.
 
 The entry format is `modid:item_or_block meta min max`.
 
-### `/underworld release <player>`
+### `/underworld`
 
-Returns an online, living player from the Greek Underworld to their usable Overworld bed or to the Overworld spawn area. Requires operator permission level 2. The player's cumulative execution count is retained.
+Requires operator permission level 2. Teleportation and entity spawning use the issuing player. The console can release players and inspect or edit records.
+
+| Command | Effect |
+| --- | --- |
+| `/underworld enter` | Arrive at the west bank of Acheron. |
+| `/underworld leave [player]` | Return a living player to their usable Overworld bed or spawn. `release <player>` is also supported. |
+| `/underworld circle <1-9>` | Travel to a safe arrival in the selected circle. |
+| `/underworld ring <1-3>`, `bolgia <1-10>`, `cocytus <1-4>` | Travel to a specific region within Violence, Fraud, or Treason. |
+| `/underworld locate <structure>` | Report a named landmark's coordinates and dimension. |
+| `/underworld spawn <entity>` | Summon an inhabitant in the Underworld. Charon and Phlegyas use their docks. Use tab completion for names. |
+| `/underworld spawn structure <structure>` | Generate the chunks of a fixed landmark regardless of optional structure density. Already generated chunks retain their terrain. |
+| `/underworld executions <player>` | Read a player's execution count. Also accepts an offline name known to the server or a UUID. |
+| `/underworld executions set <player> <amount>` | Replace the execution count. The new count applies on the next death or judgment. |
+| `/underworld progress <player>`, `progress reset <player>` | Inspect or reset an online player's journey. Reset moves Underworld visitors back to Acheron and leaves their execution count intact. |
+| `/underworld debug` | Report the current circle, region, biome, active regional hazards, and nearby guardians. |
 
 ## Client commands
 

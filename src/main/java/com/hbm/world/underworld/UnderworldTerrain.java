@@ -6,7 +6,7 @@ import net.minecraft.init.Blocks;
 import net.minecraft.util.IProgressUpdate;
 import net.minecraft.world.ChunkPosition;
 import net.minecraft.world.World;
-import net.minecraft.world.biome.BiomeGenBase;
+import net.minecraft.util.ChunkCoordinates;
 import net.minecraft.world.chunk.Chunk;
 import net.minecraft.world.chunk.IChunkProvider;
 
@@ -23,6 +23,7 @@ final class UnderworldTerrain implements IChunkProvider {
     private static final int WATER_LEVEL = 61;
     private final World world;
     private final long seed;
+    private final InfernoTerrain inferno;
 
     enum Region {
         SHORE, ACHERON, GATES, ASPHODEL, FOREST, STYX, PUNISHMENT, TARTARUS;
@@ -43,19 +44,25 @@ final class UnderworldTerrain implements IChunkProvider {
     UnderworldTerrain(World world) {
         this.world = world;
         seed = world.getSeed();
+        inferno = new InfernoTerrain(seed);
     }
 
     @Override
     public Chunk provideChunk(int chunkX, int chunkZ) {
         Block[] blocks = new Block[65536];
         byte[] metadata = new byte[65536];
+        byte[] biomes = new byte[256];
+        InfernoTerrain.Column cavern = new InfernoTerrain.Column(blocks, metadata);
         for(int localX = 0; localX < 16; ++localX) for(int localZ = 0; localZ < 16; ++localZ) {
             int x = chunkX * 16 + localX, z = chunkZ * 16 + localZ;
             int column = (localX * 16 + localZ) * 256;
-            buildColumn(blocks, metadata, column, x, z);
+            UnderworldRegion circle = UnderworldRegion.at(x, z);
+            if(x < UnderworldRegion.NEW_CAVERN) buildColumn(blocks, metadata, column, x, z);
+            else inferno.build(cavern, column, x, z, circle);
+            biomes[(localZ << 4) | localX] = (byte) UnderworldBiomes.forRegion(circle).biomeID;
         }
         Chunk chunk = new Chunk(world, blocks, metadata, chunkX, chunkZ);
-        Arrays.fill(chunk.getBiomeArray(), (byte) BiomeGenBase.hell.biomeID);
+        System.arraycopy(biomes, 0, chunk.getBiomeArray(), 0, biomes.length);
         chunk.generateSkylightMap();
         return chunk;
     }
@@ -200,7 +207,10 @@ final class UnderworldTerrain implements IChunkProvider {
     @Override public boolean canSave() { return true; }
     @Override public String makeString() { return "RNT Underworld"; }
     @Override public List getPossibleCreatures(EnumCreatureType type, int x, int y, int z) { return Collections.emptyList(); }
-    @Override public ChunkPosition func_147416_a(World world, String name, int x, int y, int z) { return null; }
+    @Override public ChunkPosition func_147416_a(World world, String name, int x, int y, int z) {
+        ChunkCoordinates landmark = UnderworldRegion.locate(name);
+        return landmark == null ? null : new ChunkPosition(landmark.posX, landmark.posY, landmark.posZ);
+    }
     @Override public int getLoadedChunkCount() { return 0; }
     @Override public void recreateStructures(int x, int z) { }
     @Override public void saveExtraData() { }

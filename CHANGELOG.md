@@ -19,3 +19,7 @@ Minotaurs guard procedurally generated underground labyrinths in new Overworld t
 2026-12-14 01:03 — Add Charon and the Greek Underworld
 
 Villager executions with a recorded operator now count toward a cumulative sentence. Eligible players wake on the shore of Acheron after normal death and respawn. Charon ferries passengers to the Gates, where the road passes through Asphodel, a dead forest, the Styx and the Fields of Punishment to the escape altar in Tartarus. The threshold, dimension ID, atmospheric effects and death transport are configurable. Server operators can release trapped players with `/underworld release <player>`.
+
+2026-12-15 00:41 — Expand the Underworld into Dante's nine circles
+
+Charon now leads to Limbo and judgment by Minos. Added the descent through the City of Dis, the three rings of Violence, the ten trenches of Malebolge, and the frozen regions of Cocytus. Regional creatures, hazards, and transport encounters lead to a passage beneath Lucifer. Player checkpoints and passage permissions persist after death or disconnection, and escape preserves the execution ledger. The original Underworld dimension ID and Acheron remain in use.

@@ -13,12 +13,14 @@ import com.hbm.lib.ModDamageSource;
 import com.hbm.util.ContaminationUtil;
 import com.hbm.util.ContaminationUtil.ContaminationType;
 import com.hbm.util.ContaminationUtil.HazardType;
+import com.hbm.world.underworld.UnderworldTransformation;
 
 import cpw.mods.fml.relauncher.ReflectionHelper;
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
 import net.minecraft.client.Minecraft;
 import net.minecraft.entity.EntityLivingBase;
+import net.minecraft.entity.SharedMonsterAttributes;
 import net.minecraft.entity.ai.attributes.BaseAttributeMap;
 import net.minecraft.entity.monster.EntitySkeleton;
 import net.minecraft.entity.monster.EntityZombie;
@@ -46,6 +48,7 @@ public class HbmPotion extends Potion {
 	public static HbmPotion fatal;
 	public static HbmPotion rabies;
 	public static HbmPotion maceIrritation;
+	public static HbmPotion underworldSerpent, underworldPetrification;
 
 	public static HbmPotion run;
 
@@ -80,6 +83,15 @@ public class HbmPotion extends Potion {
 		fatal = registerPotion(PotionConfig.fatalID, true, 0x6B1010, "potion.hbm_fatal", 4, 1);
 		rabies = registerPotion(PotionConfig.rabiesID, true, 0x9B3030, "potion.hbm_rabies", 2, 0);
 		maceIrritation = registerPotion(PotionConfig.maceIrritationID, true, 0xCB8146, "potion.hbm_mace_irritation", 15, 1);
+		underworldSerpent = registerPotion(PotionConfig.underworldSerpentID, true, 0x6C7443, "potion.hbm_underworld_serpent", 2, 0);
+		underworldSerpent.func_111184_a(SharedMonsterAttributes.movementSpeed,
+				"f8cbe8d3-5da0-481c-b051-e52ed65a6487", 0.16D, 2);
+		underworldSerpent.func_111184_a(SharedMonsterAttributes.attackDamage,
+				"c944e877-f8a4-4a17-a94d-04fb6845eea2", -0.45D, 2);
+		underworldPetrification = registerPotion(PotionConfig.underworldPetrificationID, true, 0x899198,
+				"potion.hbm_underworld_petrification", 2, 1);
+		underworldPetrification.func_111184_a(SharedMonsterAttributes.movementSpeed,
+				"b727caf9-3e1b-45df-afe5-3d0f4b9ea9d8", -1.0D, 2);
 
 	}
 
@@ -126,6 +138,7 @@ public class HbmPotion extends Potion {
 
 	public void performEffect(EntityLivingBase entity, int level) {
 		if(this == maceIrritation) MaceSpray.tickIrritation(entity);
+		if(this == underworldPetrification) UnderworldTransformation.holdStill(entity);
 
 		if(entity.worldObj.isRemote) return;
 
@@ -219,7 +232,7 @@ public class HbmPotion extends Potion {
 	}
 
 	public boolean isReady(int par1, int par2) {
-		if(this == maceIrritation) return true;
+		if(this == maceIrritation || this == underworldPetrification) return true;
 
 		//if(this == taint) {
 		//	return par1 % 2 == 0;

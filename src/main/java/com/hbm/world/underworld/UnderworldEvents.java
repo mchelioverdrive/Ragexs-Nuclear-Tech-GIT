@@ -1,6 +1,9 @@
 package com.hbm.world.underworld;
 
 import com.hbm.config.UnderworldConfig;
+import com.hbm.entity.mob.mythology.EntityMinotaur;
+import com.hbm.extprop.HbmLivingProps;
+import com.hbm.handler.disease.DiseaseManager;
 import com.hbm.extprop.HbmPlayerProps;
 import com.hbm.main.MainRegistry;
 import com.hbm.world.sandworm.WormTeleporter;
@@ -8,10 +11,12 @@ import cpw.mods.fml.common.eventhandler.EventPriority;
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 import cpw.mods.fml.common.gameevent.PlayerEvent.PlayerLoggedInEvent;
 import cpw.mods.fml.common.gameevent.PlayerEvent.PlayerLoggedOutEvent;
+import cpw.mods.fml.common.gameevent.PlayerEvent.PlayerChangedDimensionEvent;
 import cpw.mods.fml.common.gameevent.TickEvent;
 import cpw.mods.fml.common.registry.EntityRegistry;
 import cpw.mods.fml.relauncher.ReflectionHelper;
 import net.minecraft.entity.Entity;
+import net.minecraft.entity.monster.IMob;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.init.Blocks;
@@ -19,6 +24,7 @@ import net.minecraft.potion.Potion;
 import net.minecraft.potion.PotionEffect;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.util.ChatComponentTranslation;
+import net.minecraft.util.AxisAlignedBB;
 import net.minecraft.util.ChunkCoordinates;
 import net.minecraft.util.MathHelper;
 import net.minecraft.world.World;
@@ -28,11 +34,13 @@ import net.minecraftforge.common.util.FakePlayer;
 import net.minecraftforge.event.entity.EntityJoinWorldEvent;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.event.entity.living.LivingEvent.LivingUpdateEvent;
+import net.minecraftforge.event.entity.living.LivingSpawnEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 import net.minecraftforge.event.world.BlockEvent;
 import net.minecraftforge.event.world.ChunkEvent;
 import net.minecraftforge.event.world.ExplosionEvent;
+import cpw.mods.fml.common.eventhandler.Event;
 
 import java.lang.reflect.Field;
 import java.util.ArrayList;
@@ -41,23 +49,28 @@ import java.util.List;
 import static com.hbm.world.underworld.UnderworldTerrain.*;
 
 public final class UnderworldEvents {
-    private static final int SENTENCE_LANDING = 1, LOCAL_RESPAWN = 2;
+    private static final int SENTENCE_LANDING = 1, LOCAL_RESPAWN = 2, PORTAL_RECOVERY = 3;
     private static final Field IN_PORTAL = ReflectionHelper.findField(Entity.class, "inPortal", "field_71087_bX");
 
     public static void registerEntities(int id) {
         EntityRegistry.registerModEntity(UnderworldFerry.class, "acheron_ferry", id++, MainRegistry.instance, 80, 2, false);
         EntityRegistry.registerModEntity(EntityCharon.class, "charon", id++, MainRegistry.instance, 80, 2, true);
-        EntityRegistry.registerModEntity(EntityWanderingSoul.class, "wandering_soul", id, MainRegistry.instance, 64, 3, true);
+        EntityRegistry.registerModEntity(EntityWanderingSoul.class, "wandering_soul", id++, MainRegistry.instance, 64, 3, true);
+        EntityRegistry.registerModEntity(EntityPhlegyas.class, "phlegyas", id++, MainRegistry.instance, 80, 2, true);
+        UnderworldPopulation.registerEntities(id);
     }
 
     static boolean inside(World world) { return world.provider instanceof WorldProviderUnderworld; }
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public void death(LivingDeathEvent event) {
+        if(event.entityLiving instanceof EntityMinotaur && ((EntityMinotaur) event.entityLiving).isUnderworldGuardian()
+                && event.source.getEntity() instanceof EntityPlayerMP && inside(event.entityLiving.worldObj))
+            UnderworldProgress.minotaurDefeated((EntityPlayerMP) event.source.getEntity());
         if(!(event.entityLiving instanceof EntityPlayerMP) || event.entityLiving instanceof FakePlayer) return;
         EntityPlayerMP player = (EntityPlayerMP) event.entityLiving;
         HbmPlayerProps.getData(player).underworldSentence = !inside(player.worldObj)
-                && UnderworldConfig.transport && ExecutionLedger.count(player) >= UnderworldConfig.executions;
+                && UnderworldConfig.enabled && UnderworldConfig.transport && ExecutionLedger.count(player) >= UnderworldConfig.executions;
     }
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
@@ -68,6 +81,7 @@ public final class UnderworldEvents {
         props.underworldLanding = inside(event.original.worldObj) ? LOCAL_RESPAWN : previous.underworldSentence ? SENTENCE_LANDING : 0;
         props.underworldSentence = false;
         props.underworldFerryPassage = false;
+        props.underworldProgress.ferry = 0;
     }
 
     @SubscribeEvent
@@ -79,10 +93,20 @@ public final class UnderworldEvents {
 
     @SubscribeEvent
     public void logout(PlayerLoggedOutEvent event) {
-        if(event.player instanceof EntityPlayerMP && event.player.ridingEntity instanceof UnderworldFerry) {
-            // Vanilla removes a player's mount on logout. Save the passage marker and keep the ferry in service.
+        if(event.player instanceof EntityPlayerMP && (event.player.ridingEntity instanceof UnderworldFerry
+                || event.player.ridingEntity instanceof UnderworldCreature)) {
+            // Vanilla removes a player's mount on logout. Keep the journey marker and the carrier.
             event.player.mountEntity(null);
         }
+    }
+
+    @SubscribeEvent
+    public void changedDimension(PlayerChangedDimensionEvent event) {
+        if(!(event.player instanceof EntityPlayerMP) || event.fromDim != UnderworldConfig.dimension || !UnderworldConfig.enabled) return;
+        EntityPlayerMP player = (EntityPlayerMP) event.player;
+        DiseaseManager.remove(player, UnderworldAffliction.ID);
+        HbmLivingProps.setTemperature(player, 0);
+        if(!UnderworldProgress.state(player).exiting) HbmPlayerProps.getData(player).underworldLanding = PORTAL_RECOVERY;
     }
 
     @SubscribeEvent
@@ -106,21 +130,37 @@ public final class UnderworldEvents {
             int landing = props.underworldLanding;
             props.underworldLanding = 0;
             if(landing == LOCAL_RESPAWN && inside(player.worldObj)) {
-                landOnShore(player, false, false);
+                UnderworldProgress.respawn(player);
+            } else if(landing == PORTAL_RECOVERY) {
+                WorldServer destination = world();
+                if(destination != null) {
+                    UnderworldProgress.respawn(player, destination);
+                    player.addChatMessage(new ChatComponentTranslation("underworld.portal.barred"));
+                }
             } else if(landing == SENTENCE_LANDING && UnderworldConfig.transport && !inside(player.worldObj)) {
-                WorldServer destination = server.worldServerForDimension(UnderworldConfig.dimension);
-                if(destination == null || !inside(destination)) continue;
-                props.underworldFerrymanSeen = false;
-                land(player, destination, ARRIVAL_X, SHORE_Y, ROUTE_Z);
-                player.addChatMessage(new ChatComponentTranslation("underworld.arrival"));
-                player.addChatMessage(new ChatComponentTranslation("underworld.route"));
+                WorldServer destination = world();
+                if(destination != null) {
+                    props.underworldFerrymanSeen = false;
+                    UnderworldProgress.sentence(player);
+                    land(player, destination, UnderworldRegion.locate("acheron"));
+                }
             }
         }
     }
 
     @SubscribeEvent
     public void suppressNetherPortal(LivingUpdateEvent event) {
-        if(!(event.entityLiving instanceof EntityPlayer) || !inside(event.entityLiving.worldObj)) return;
+        if(!inside(event.entityLiving.worldObj)) return;
+        if(!(event.entityLiving instanceof EntityPlayer)) {
+            if(!event.entityLiving.worldObj.isRemote && event.entityLiving instanceof UnderworldCreature
+                    && (event.entityLiving.ticksExisted + event.entityLiving.getEntityId()) % UnderworldConfig.hazardInterval == 0) {
+                UnderworldCreature creature = (UnderworldCreature) event.entityLiving;
+                if(creature.kind() == UnderworldCreature.Kind.CONDEMNED_SOUL && creature.soulStyle() == UnderworldCreature.SoulStyle.HURRICANE
+                        && creature.worldObj.getClosestPlayerToEntity(creature, UnderworldConfig.simulationDistance) != null)
+                    UnderworldHazards.wind(creature, UnderworldRegion.LUST, UnderworldHazards.sheltered(creature));
+            }
+            return;
+        }
         // Forge 1.7.10 calls LivingUpdate before consuming the flag set by BlockPortal.
         try {
             IN_PORTAL.setBoolean(event.entityLiving, false);
@@ -139,27 +179,79 @@ public final class UnderworldEvents {
             props.underworldFerryPassage = false;
             return;
         }
-        if(props.underworldFerryPassage && !(player.ridingEntity instanceof UnderworldFerry))
-            recoverPassenger(player, player.posX >= ACHERON_EAST * 0.5);
+        if(props.underworldFerryPassage && !(player.ridingEntity instanceof UnderworldFerry)) {
+            UnderworldFerry.Route route = props.underworldProgress.ferry == 2 ? UnderworldFerry.Route.STYX : UnderworldFerry.Route.ACHERON;
+            recoverPassenger(player, route, route.far(player.posX));
+        }
+        UnderworldProgress.tick(player);
+        UnderworldHazards.playerTick(player);
         if(player.ticksExisted % 20 != 0) return;
         WorldServer world = player.getServerForPlayer();
-        WorldProviderUnderworld provider = (WorldProviderUnderworld) world.provider;
-        if(player.getDistanceSq(WEST_BERTH, SHORE_Y, ROUTE_Z + 0.5) < 24 * 24) {
-            if(provider.ferry != null && provider.ferry.needsDockReset()) provider.ferry.retire();
-            if(provider.ferry == null && world.blockExists(0, SHORE_Y, ROUTE_Z)) new UnderworldFerry(world).launch(provider);
-            if(UnderworldConfig.atmosphere && !props.underworldFerrymanSeen && provider.ferry != null
-                    && player.getDistanceSqToEntity(provider.ferry.charon) < 12 * 12) {
+        for(UnderworldFerry.Route route : UnderworldFerry.Route.values()) {
+            if(player.getDistanceSq(route.west, route.deck, ROUTE_Z + 0.5) >= 24 * 24) continue;
+            UnderworldFerry ferry = ensureFerry(world, route);
+            if(route == UnderworldFerry.Route.ACHERON && UnderworldConfig.atmosphere && !props.underworldFerrymanSeen
+                    && ferry != null && player.getDistanceSqToEntity(ferry.charon) < 12 * 12) {
                 props.underworldFerrymanSeen = true;
                 player.addChatMessage(new ChatComponentTranslation("underworld.ferryman"));
             }
+        }
+        if(UnderworldProgress.current(player) != UnderworldRegion.LEGACY) {
+            maintainMinotaur(player, world);
+            return;
         }
         int x = MathHelper.floor_double(player.posX), z = MathHelper.floor_double(player.posZ);
         Region region = Region.at(x, z);
         if(region == Region.STYX && player.isInWater() && !player.capabilities.disableDamage)
             player.addPotionEffect(new PotionEffect(Potion.moveSlowdown.id, 60, 0, true));
-        if(UnderworldConfig.atmosphere && world.rand.nextInt(12) == 0) ambient(world, player, region);
-        if(world.getGameRules().getGameRuleBooleanValue("doMobSpawning") && world.rand.nextInt(8) == 0)
+        if(UnderworldConfig.atmosphere && world.rand.nextInt(Math.max(1, UnderworldConfig.ambientInterval / 20)) == 0) ambient(world, player, region);
+        if(world.getGameRules().getGameRuleBooleanValue("doMobSpawning") && world.rand.nextInt(100) < UnderworldConfig.spawnRate / 3)
             spawnSoul(world, player, x, z);
+    }
+
+    static UnderworldFerry ensureFerry(WorldServer world, UnderworldFerry.Route route) {
+        WorldProviderUnderworld provider = (WorldProviderUnderworld) world.provider;
+        UnderworldFerry ferry = provider.ferries[route.ordinal()];
+        if(ferry != null && ferry.needsDockReset()) {
+            ferry.retire();
+            ferry = null;
+        }
+        if(ferry == null && world.blockExists(MathHelper.floor_double(route.west), MathHelper.floor_double(route.deck), ROUTE_Z))
+            new UnderworldFerry(world).launch(provider, route);
+        return provider.ferries[route.ordinal()];
+    }
+
+    @SubscribeEvent
+    public void worldTick(TickEvent.WorldTickEvent event) {
+        if(event.phase == TickEvent.Phase.END && !event.world.isRemote && inside(event.world))
+            UnderworldPopulation.tick((WorldServer) event.world);
+    }
+
+    @SubscribeEvent
+    public void forbidHostilesInLimbo(LivingSpawnEvent.CheckSpawn event) {
+        if(event.entityLiving instanceof IMob && inside(event.world)
+                && UnderworldRegion.at(MathHelper.floor_double(event.x), MathHelper.floor_double(event.z)) == UnderworldRegion.LIMBO)
+            event.setResult(Event.Result.DENY);
+    }
+
+    private static void maintainMinotaur(EntityPlayerMP player, WorldServer world) {
+        if(UnderworldProgress.current(player) != UnderworldRegion.VIOLENCE_OUTER) return;
+        ChunkCoordinates home = UnderworldRegion.locate("minotaur");
+        if(home == null || player.getDistanceSq(home.posX, home.posY, home.posZ) > 48 * 48
+                || !world.blockExists(home.posX, home.posY, home.posZ)) return;
+        for(Object entry : world.getEntitiesWithinAABB(EntityMinotaur.class,
+                AxisAlignedBB.getBoundingBox(home.posX - 40, home.posY - 20, home.posZ - 40,
+                        home.posX + 40, home.posY + 20, home.posZ + 40))) {
+            if(((EntityMinotaur) entry).isUnderworldGuardian()) return;
+        }
+        spawnMinotaur(world, home);
+    }
+
+    static EntityMinotaur spawnMinotaur(WorldServer world, ChunkCoordinates home) {
+        EntityMinotaur guardian = new EntityMinotaur(world);
+        guardian.guardUnderworld(home);
+        guardian.setLocationAndAngles(home.posX + 0.5, home.posY, home.posZ + 0.5, -90, 0);
+        return world.spawnEntityInWorld(guardian) ? guardian : null;
     }
 
     private static void ambient(WorldServer world, EntityPlayerMP player, Region region) {
@@ -177,7 +269,8 @@ public final class UnderworldEvents {
     }
 
     private static void spawnSoul(WorldServer world, EntityPlayerMP player, int x, int z) {
-        if(world.getEntitiesWithinAABB(EntityWanderingSoul.class, player.boundingBox.expand(32, 18, 32)).size() >= 5) return;
+        if(world.getEntitiesWithinAABB(EntityWanderingSoul.class, player.boundingBox.expand(32, 18, 32)).size()
+                >= Math.min(5, UnderworldConfig.populationLimit)) return;
         int sx = x + world.rand.nextInt(39) - 19, sz = z + world.rand.nextInt(39) - 19;
         if(Math.abs(sx - x) + Math.abs(sz - z) < 10 || !world.blockExists(sx, SHORE_Y, sz)) return;
         int py = MathHelper.floor_double(player.posY);
@@ -193,49 +286,67 @@ public final class UnderworldEvents {
     @SubscribeEvent
     public void uniqueFerry(EntityJoinWorldEvent event) {
         if(event.world.isRemote || !(event.entity instanceof UnderworldFerry || event.entity instanceof EntityCharon)) return;
-        UnderworldFerry ferry = inside(event.world) ? ((WorldProviderUnderworld) event.world.provider).ferry : null;
-        if(ferry == null || event.entity != ferry && event.entity != ferry.charon) event.setCanceled(true);
+        if(inside(event.world)) for(UnderworldFerry ferry : ((WorldProviderUnderworld) event.world.provider).ferries)
+            if(ferry != null && (event.entity == ferry || event.entity == ferry.charon)) return;
+        event.setCanceled(true);
     }
 
     @SubscribeEvent
     public void unloadDock(ChunkEvent.Unload event) {
         if(event.world.isRemote || !inside(event.world)) return;
-        UnderworldFerry ferry = ((WorldProviderUnderworld) event.world.provider).ferry;
-        if(ferry == null) return;
-        for(List entities : event.getChunk().entityLists)
-            if(entities.contains(ferry) || entities.contains(ferry.charon)) {
+        for(UnderworldFerry ferry : ((WorldProviderUnderworld) event.world.provider).ferries) {
+            if(ferry == null) continue;
+            for(List entities : event.getChunk().entityLists) {
+                if(!entities.contains(ferry) && !entities.contains(ferry.charon)) continue;
                 ferry.retire();
-                return;
+                break;
             }
+        }
     }
 
     @SubscribeEvent
     public void protectShore(BlockEvent.BreakEvent event) {
-        if(inside(event.world) && protectedShore(event.x, event.y, event.z)) event.setCanceled(true);
+        if(inside(event.world) && protectedAt(event.x, event.y, event.z)) event.setCanceled(true);
     }
 
     @SubscribeEvent
     public void protectShore(BlockEvent.PlaceEvent event) {
-        if(inside(event.world) && protectedShore(event.x, event.y, event.z)) event.setCanceled(true);
+        if(inside(event.world) && protectedAt(event.x, event.y, event.z)) event.setCanceled(true);
     }
 
     @SubscribeEvent
     public void protectShore(ExplosionEvent.Detonate event) {
-        if(inside(event.world)) event.getAffectedBlocks().removeIf(p -> protectedShore(p.chunkPosX, p.chunkPosY, p.chunkPosZ));
+        if(inside(event.world)) event.getAffectedBlocks().removeIf(p -> protectedAt(p.chunkPosX, p.chunkPosY, p.chunkPosZ));
+    }
+
+    private static boolean protectedAt(int x, int y, int z) {
+        return UnderworldRegion.isProtected(x, y, z);
     }
 
     @SubscribeEvent
     public void useExit(PlayerInteractEvent event) {
         if(event.action != PlayerInteractEvent.Action.RIGHT_CLICK_BLOCK || !(event.entityPlayer instanceof EntityPlayerMP)
-                || event.x != EXIT_X || event.y != EXIT_Y || event.z != EXIT_Z || !inside(event.world)) return;
+                || !inside(event.world)) return;
         EntityPlayerMP player = (EntityPlayerMP) event.entityPlayer;
-        if(player.getDistanceSq(EXIT_X + 0.5, EXIT_Y + 0.5, EXIT_Z + 0.5) > 36 || !player.isEntityAlive()) return;
-        event.setCanceled(true);
-        release(player);
+        if(player.getDistanceSq(event.x + 0.5, event.y + 0.5, event.z + 0.5) > 36 || !player.isEntityAlive()) return;
+        if(event.x == EXIT_X && event.y == EXIT_Y && event.z == EXIT_Z) {
+            event.setCanceled(true);
+            if(!UnderworldConfig.requireEscape) release(player, true);
+            else player.addChatMessage(new ChatComponentTranslation("underworld.legacy.altar"));
+        } else if(UnderworldProgress.useBlock(player, event.x, event.y, event.z)) {
+            event.setCanceled(true);
+        }
     }
 
-    static void release(EntityPlayerMP player) {
+    static WorldServer world() {
+        if(!UnderworldConfig.enabled || !DimensionManager.isDimensionRegistered(UnderworldConfig.dimension)) return null;
+        WorldServer world = MinecraftServer.getServer().worldServerForDimension(UnderworldConfig.dimension);
+        return world != null && inside(world) ? world : null;
+    }
+
+    static boolean release(EntityPlayerMP player, boolean completed) {
         WorldServer overworld = DimensionManager.getWorld(0);
+        if(overworld == null) return false;
         ChunkCoordinates bed = player.getBedLocation(0);
         ChunkCoordinates target = bed == null ? null : EntityPlayer.verifyRespawnCoordinates(overworld, bed, player.isSpawnForced(0));
         if(target == null || !safeFooting(overworld, target.posX, target.posY, target.posZ)) {
@@ -245,8 +356,15 @@ public final class UnderworldEvents {
         HbmPlayerProps props = HbmPlayerProps.getData(player);
         props.underworldFerryPassage = props.underworldSentence = false;
         props.underworldLanding = 0;
-        land(player, overworld, target.posX, target.posY, target.posZ);
+        UnderworldProgress.leave(player, completed);
+        props.underworldProgress.exiting = true;
+        try {
+            land(player, overworld, target);
+        } finally {
+            props.underworldProgress.exiting = false;
+        }
         player.addChatMessage(new ChatComponentTranslation("underworld.escaped"));
+        return true;
     }
 
     private static void resolveSurface(WorldServer world, ChunkCoordinates target) {
@@ -261,15 +379,15 @@ public final class UnderworldEvents {
         target.posY = Math.max(target.posY, world.getTopSolidOrLiquidBlock(target.posX, target.posZ));
     }
 
-    static void recoverPassenger(EntityPlayerMP player, boolean east) {
+    static void recoverPassenger(EntityPlayerMP player, UnderworldFerry.Route route, boolean east) {
         HbmPlayerProps.getData(player).underworldFerryPassage = false;
-        landOnShore(player, east, true);
+        UnderworldProgress.state(player).ferry = 0;
+        if(east) UnderworldProgress.arrivedByFerry(player, route);
+        land(player, player.getServerForPlayer(), route.shore(east));
     }
 
-    private static void landOnShore(EntityPlayerMP player, boolean east, boolean fromFerry) {
-        WorldServer world = player.getServerForPlayer();
-        int x = east ? LANDING_X : fromFerry ? -3 : ARRIVAL_X;
-        land(player, world, x, SHORE_Y, ROUTE_Z);
+    static void land(EntityPlayerMP player, WorldServer world, ChunkCoordinates target) {
+        land(player, world, target.posX, target.posY, target.posZ);
     }
 
     private static void land(EntityPlayerMP player, WorldServer world, int x, int y, int z) {

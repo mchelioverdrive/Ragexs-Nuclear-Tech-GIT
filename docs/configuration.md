@@ -66,18 +66,34 @@ The startup categories under `entities.mythology` are `minotaur`, `goldenram`, `
 
 Shear a grounded Golden Ram for one Golden Fleece. Fleece regrows after 48,000 loaded grazing ticks by default. In a crafting grid, combine one fleece with an ordinary golden apple to make an enchanted golden apple. Minotaur charge damage to weak obstacles and Cetus damage to weak coastal blocks each have a separate toggle and require `mobGriefing`. Charybdis has configurable whirlpool range, strength, and duration. Chimera venom has a separate toggle and duration.
 
-### Greek Underworld
+### Underworld
 
 The `underworld` category in `config/hbm.cfg` takes effect after a restart.
 
 | Key | Default | Effect |
 | --- | --- | --- |
+| `enabled` | `true` | Registers the Underworld dimension. Return players to the Overworld before disabling it. |
 | `dimensionID` | `-39` | Forge dimension ID. Use an unused ID and keep it identical on the server and clients. Keep the same ID for existing saves. |
 | `executionThreshold` | `100` | Cumulative villager executions required for transport on respawn. A delayed execution goes to the player who started it, even if that player disconnects. |
 | `transportOnDeath` | `true` | Enables transport for eligible deaths outside the Underworld. Turning it off leaves the execution counter and existing escape routes available. |
 | `atmosphere` | `true` | Enables regional fog, ambient sounds and the ferryman's approach message. Match the server setting on clients for consistent fog. |
+| `biomeBaseID` | `96` | First of ten consecutive biome IDs. Reserve this range on the server and every client before generating the dimension. |
+| `circle1Width` through `circle9Width` | `384` | Width of newly generated terrain. Passage and checkpoint coordinates are fixed. |
+| `structureDensity` | `60` | Optional landmark density. Main-route landmarks always generate. |
+| `spawnRate`, `populationLimit`, `simulationDistance` | `40`, `14`, `48` | Ambient spawn chance per active player-second, local cap, and AI range in blocks. |
+| `bossHealthMultiplier`, `bossDamageMultiplier` | `1`, `1` | Health and attack multipliers for Underworld guardians. |
+| `hazardInterval`, `environmentalDamageMultiplier`, `windIntensity`, `temperatureSeverity` | `10`, `1`, `1`, `1` | Server exposure sampling in ticks and hazard multipliers. |
+| `petrificationRange`, `petrificationDuration` | `18`, `100` | Medusa's gaze range in blocks and petrification duration in ticks. |
+| `environmentalDisease`, `gore` | `true`, `true` | Enables the Falsifiers' environmental affliction and visible injury effects. The affliction is limited to the Underworld. |
+| `particleDensity`, `ambientInterval` | `65`, `180` | Particle density percentage and nominal ambience interval in ticks. |
+| `progressionDifficulty` | `1` | At 0, guardians allow passage without a trial. At 1, endure or defeat them. At 2, defeat the required guardians and visit all nine circles. |
+| `requireLuciferEscape` | `true` | Escape through Cocytus. Disabling this setting also makes the original Tartarus altar usable. |
 
-Charon takes one passenger at a time from the west dock. The lit road east of the landing leads across the Styx to the altar in Tartarus. Right-click the altar to return to the Overworld without paying or carrying any items. For administrative recovery, see [Commands](commands.md#underworld-release-player).
+Charon takes one passenger at a time from the west dock. Right-click the quartz column on the far shore to enter Limbo, then find Minos to receive a sentence. At the default threshold, Minos sends convicted players to Phlegethon in Circle 7. The lit route and its gate stones lead down through Violence, Malebolge, and Cocytus. Right-click a gate stone to open its passage after meeting that gate's requirement. Sneak and right-click an arrival stone to revisit Limbo and explore the earlier circles. The passage below Lucifer returns players to their Overworld bed or spawn. No items from the original life are needed.
+
+Region access and checkpoints are saved for each player. The original Acheron and pre-expansion terrain remain in their existing chunks. The new caverns use horizontal distance as well as lower elevations to fit the nine circles into Forge 1.7.10's build height. Malebolge and Cocytus have concentric areas connected by their main route and the Giants' Well. Use the same dimension and biome IDs across upgrades. [Underworld commands](commands.md#underworld) · [Dante's Inferno](https://dante.princeton.edu/pdp/commedia.html)
+
+The temporary serpent and petrification effects use potion IDs 81 and 82 by default. If another mod reserves them, change `8.18_underworldSerpentID` and `8.19_underworldPetrificationID` in the potion category and match those IDs on the server and clients.
 
 Immurement, Ishikozume and Poena Cullei leave environmental exposure to Minecraft. Deaths from enclosing blocks or surrounding water have no recorded execution operator. Ordinary combat kills and natural deaths give no execution credit.
 

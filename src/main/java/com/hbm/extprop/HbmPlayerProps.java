@@ -57,6 +57,8 @@ public class HbmPlayerProps implements IExtendedEntityProperties {
 	public int villagerExecutions;
 	public boolean underworldSentence, underworldFerryPassage, underworldFerrymanSeen;
 	public int underworldLanding;
+	public final com.hbm.world.underworld.UnderworldProgress.State underworldProgress =
+			new com.hbm.world.underworld.UnderworldProgress.State();
 	
 	public HbmPlayerProps(EntityPlayer player) {
 		this.player = player;
@@ -195,6 +197,7 @@ public class HbmPlayerProps implements IExtendedEntityProperties {
 		props.setInteger("underworldLanding", underworldLanding);
 		props.setBoolean("underworldFerryPassage", underworldFerryPassage);
 		props.setBoolean("underworldFerrymanSeen", underworldFerrymanSeen);
+		props.setTag("underworldProgress", underworldProgress.save());
 		
 		nbt.setTag("HbmPlayerProps", props);
 	}
@@ -220,6 +223,7 @@ public class HbmPlayerProps implements IExtendedEntityProperties {
 			this.underworldLanding = props.getInteger("underworldLanding");
 			this.underworldFerryPassage = props.getBoolean("underworldFerryPassage");
 			this.underworldFerrymanSeen = props.getBoolean("underworldFerrymanSeen");
+			this.underworldProgress.load(props.getCompoundTag("underworldProgress"));
 		}
 	}
 }

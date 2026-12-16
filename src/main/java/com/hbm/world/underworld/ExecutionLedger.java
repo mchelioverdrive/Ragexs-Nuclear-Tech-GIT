@@ -10,13 +10,16 @@ import net.minecraft.world.WorldServer;
 import net.minecraftforge.common.DimensionManager;
 
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 /** World-scoped totals keep credit for operators who disconnect before a device finishes. */
 public final class ExecutionLedger extends WorldSavedData {
     private static final String KEY = "rnt_villager_executions";
     private final Map<UUID, Integer> totals = new HashMap<>();
+    private final Set<UUID> corrected = new HashSet<>();
 
     public ExecutionLedger(String name) { super(name); }
 
@@ -48,12 +51,21 @@ public final class ExecutionLedger extends WorldSavedData {
     }
 
     public static int count(EntityPlayerMP player) { return get().sync(player); }
+    public static int count(UUID player) { return get().totals.getOrDefault(player, 0); }
+
+    public static void set(UUID player, EntityPlayerMP online, int amount) {
+        ExecutionLedger ledger = get();
+        ledger.corrected.add(player);
+        ledger.totals.put(player, amount);
+        ledger.markDirty();
+        if(online != null) HbmPlayerProps.getData(online).villagerExecutions = amount;
+    }
 
     private int sync(EntityPlayerMP player) {
         HbmPlayerProps props = HbmPlayerProps.getData(player);
         UUID playerId = player.getUniqueID();
         int saved = totals.getOrDefault(playerId, 0);
-        int count = Math.max(saved, props.villagerExecutions);
+        int count = corrected.contains(playerId) ? saved : Math.max(saved, props.villagerExecutions);
         if(count != saved) {
             totals.put(playerId, count);
             markDirty();
@@ -65,12 +77,15 @@ public final class ExecutionLedger extends WorldSavedData {
     @Override
     public void readFromNBT(NBTTagCompound data) {
         totals.clear();
+        corrected.clear();
         NBTTagList players = data.getTagList("players", 10);
         for(int i = 0; i < players.tagCount(); ++i) {
             NBTTagCompound player = players.getCompoundTagAt(i);
             UUID id = RestraintState.uuid(player.getString("uuid"));
             int count = player.getInteger("count");
-            if(id != null && count > 0) totals.put(id, count);
+            if(id == null) continue;
+            if(player.getBoolean("corrected")) corrected.add(id);
+            if(count > 0 || corrected.contains(id)) totals.put(id, Math.max(0, count));
         }
     }
 
@@ -81,6 +96,7 @@ public final class ExecutionLedger extends WorldSavedData {
             NBTTagCompound player = new NBTTagCompound();
             player.setString("uuid", id.toString());
             player.setInteger("count", count);
+            if(corrected.contains(id)) player.setBoolean("corrected", true);
             players.appendTag(player);
         });
         data.setTag("players", players);

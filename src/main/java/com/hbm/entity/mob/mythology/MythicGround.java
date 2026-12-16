@@ -8,15 +8,15 @@ import net.minecraft.util.Vec3;
 import net.minecraft.world.ChunkCache;
 import net.minecraft.world.World;
 
-final class MythicGround {
+public final class MythicGround {
     private MythicGround() { }
 
-    static void wander(EntityCreature creature, double speed) {
+    public static void wander(EntityCreature creature, double speed) {
         Vec3 destination = RandomPositionGenerator.findRandomTarget(creature, 6, 3);
         if (destination != null) path(creature, destination.xCoord, destination.yCoord, destination.zCoord, speed);
     }
 
-    static void path(EntityCreature creature, double x, double y, double z, double speed) {
+    public static void path(EntityCreature creature, double x, double y, double z, double speed) {
         World world = creature.worldObj;
         int startX = MathHelper.floor_double(creature.posX);
         int startZ = MathHelper.floor_double(creature.posZ);

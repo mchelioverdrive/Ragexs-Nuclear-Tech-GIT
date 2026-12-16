@@ -25,14 +25,17 @@ import org.lwjgl.opengl.GL11;
 public final class UnderworldClient {
     private static final float PIXEL = 1F / 16F;
     private static final ResourceLocation CHARON = texture("charon");
+    private static final ResourceLocation PHLEGYAS = texture("phlegyas");
     private static final ResourceLocation SOUL = texture("wandering_soul");
     private static final ResourceLocation FERRY = texture("acheron_ferry");
 
     public static void register() {
         RenderingRegistry.registerEntityRenderingHandler(UnderworldFerry.class, new FerryRenderer());
-        RenderingRegistry.registerEntityRenderingHandler(EntityCharon.class, new CharonRenderer());
+        RenderingRegistry.registerEntityRenderingHandler(EntityCharon.class, new CharonRenderer(CHARON));
+        RenderingRegistry.registerEntityRenderingHandler(EntityPhlegyas.class, new CharonRenderer(PHLEGYAS));
         RenderingRegistry.registerEntityRenderingHandler(EntityWanderingSoul.class, new SoulRenderer());
         MinecraftForge.EVENT_BUS.register(new UnderworldClient());
+        UnderworldPresentation.register();
     }
 
     private static ResourceLocation texture(String name) {
@@ -41,6 +44,7 @@ public final class UnderworldClient {
 
     private static boolean showFog(EntityViewRenderEvent event) {
         return UnderworldConfig.atmosphere && UnderworldEvents.inside(event.entity.worldObj)
+                && UnderworldRegion.isLegacyTerritory(MathHelper.floor_double(event.entity.posX))
                 && event.block.getMaterial() == Material.air;
     }
 
@@ -76,13 +80,15 @@ public final class UnderworldClient {
 
     private static final class CharonRenderer extends RenderLiving {
         private final CharonModel model;
+        private final ResourceLocation skin;
 
-        CharonRenderer() {
+        CharonRenderer(ResourceLocation skin) {
             super(new CharonModel(), 0.25F);
             model = (CharonModel) mainModel;
+            this.skin = skin;
         }
 
-        @Override protected ResourceLocation getEntityTexture(Entity entity) { return CHARON; }
+        @Override protected ResourceLocation getEntityTexture(Entity entity) { return skin; }
 
         @Override
         protected void renderEquippedItems(EntityLivingBase entity, float partial) {

@@ -10,7 +10,7 @@ import net.minecraft.util.ChatComponentTranslation;
 import net.minecraft.util.DamageSource;
 import net.minecraft.world.World;
 
-public final class EntityCharon extends EntityLiving {
+public class EntityCharon extends EntityLiving {
     private static final int ROWING = 20;
     UnderworldFerry ferry;
 

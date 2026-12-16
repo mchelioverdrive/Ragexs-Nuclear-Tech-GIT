@@ -11,7 +11,11 @@ import net.minecraftforge.common.DimensionManager;
 
 public final class DiseaseManager {
 	private static final Map<String, Pathogen> PATHOGENS = new LinkedHashMap<String, Pathogen>();
-	static { register(new Rabies()); register(new DeepRootDisease()); }
+	static {
+		register(new Rabies());
+		register(new DeepRootDisease());
+		register(new com.hbm.world.underworld.UnderworldAffliction());
+	}
 
 	public static void register(Pathogen pathogen) {
 		if(PATHOGENS.containsKey(pathogen.id())) throw new IllegalArgumentException("Duplicate pathogen " + pathogen.id());

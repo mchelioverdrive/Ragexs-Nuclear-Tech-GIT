@@ -6,6 +6,7 @@ import cpw.mods.fml.relauncher.SideOnly;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.util.ChunkCoordinates;
 import net.minecraft.util.MathHelper;
 import net.minecraft.world.World;
 
@@ -14,9 +15,28 @@ import static com.hbm.world.underworld.UnderworldTerrain.*;
 /** One native passenger slot. The ferryman occupies the bow without using that slot. */
 public final class UnderworldFerry extends Entity {
     private enum Voyage { DOCKED, OUTBOUND, UNLOADING, RETURNING }
-    public static final double DECK_Y = 62.05;
-    private static final double SPEED = 0.18;
+    enum Route {
+        ACHERON(WEST_BERTH, EAST_BERTH, 62.05, 0.18),
+        STYX(2688.5, 2943.5, 47.05, 0.35);
+
+        final double west, east, deck, speed;
+        Route(double west, double east, double deck, double speed) {
+            this.west = west;
+            this.east = east;
+            this.deck = deck;
+            this.speed = speed;
+        }
+
+        ChunkCoordinates shore(boolean far) {
+            if(this == STYX) return UnderworldRegion.locate(far ? "styx_east" : "styx_west");
+            return new ChunkCoordinates(far ? LANDING_X : -3, SHORE_Y, ROUTE_Z);
+        }
+
+        boolean far(double x) { return x >= (west + east) / 2; }
+    }
+
     private Voyage voyage = Voyage.DOCKED;
+    Route route = Route.ACHERON;
     EntityCharon charon;
     private int stopTicks, interpolationTicks;
     private long lastRouteTick;
@@ -28,13 +48,14 @@ public final class UnderworldFerry extends Entity {
         setSize(1.9F, 0.55F);
     }
 
-    boolean launch(WorldProviderUnderworld provider) {
+    boolean launch(WorldProviderUnderworld provider, Route route) {
+        this.route = route;
         lastRouteTick = worldObj.getTotalWorldTime();
-        setPositionAndRotation(WEST_BERTH, DECK_Y, ROUTE_Z + 0.5, -90, 0);
-        charon = new EntityCharon(worldObj);
+        setPositionAndRotation(route.west, route.deck, ROUTE_Z + 0.5, -90, 0);
+        charon = route == Route.STYX ? new EntityPhlegyas(worldObj) : new EntityCharon(worldObj);
         charon.ferry = this;
         placeCharon(false);
-        provider.ferry = this;
+        provider.ferries[route.ordinal()] = this;
         if(worldObj.spawnEntityInWorld(this) && worldObj.spawnEntityInWorld(charon)) return true;
         retire();
         return false;
@@ -42,10 +63,11 @@ public final class UnderworldFerry extends Entity {
 
     boolean board(EntityPlayerMP player) {
         if(isDead || voyage != Voyage.DOCKED || riddenByEntity != null || player.ridingEntity != null
-                || !player.isEntityAlive() || player.posX >= WEST_BERTH || player.getDistanceSqToEntity(charon) > 25) return false;
+                || !player.isEntityAlive() || player.posX >= route.west || player.getDistanceSqToEntity(charon) > 25) return false;
         player.mountEntity(this);
         if(player.ridingEntity != this) return false;
         HbmPlayerProps.getData(player).underworldFerryPassage = true;
+        UnderworldProgress.state(player).ferry = route.ordinal() + 1;
         voyage = Voyage.OUTBOUND;
         return true;
     }
@@ -70,17 +92,17 @@ public final class UnderworldFerry extends Entity {
         if(voyage == Voyage.UNLOADING && --stopTicks == 0) voyage = Voyage.RETURNING;
         if(voyage == Voyage.OUTBOUND || voyage == Voyage.RETURNING) {
             boolean outbound = voyage == Voyage.OUTBOUND;
-            double next = outbound ? Math.min(EAST_BERTH, posX + SPEED) : Math.max(WEST_BERTH, posX - SPEED);
-            if(!worldObj.blockExists(MathHelper.floor_double(next), SHORE_Y, ROUTE_Z)) {
+            double next = outbound ? Math.min(route.east, posX + route.speed) : Math.max(route.west, posX - route.speed);
+            if(!worldObj.blockExists(MathHelper.floor_double(next), MathHelper.floor_double(route.deck), ROUTE_Z)) {
                 retire();
                 return;
             }
-            setPositionAndRotation(next, DECK_Y, ROUTE_Z + 0.5, outbound ? -90 : 90, 0);
-            if(outbound && next == EAST_BERTH) {
+            setPositionAndRotation(next, route.deck, ROUTE_Z + 0.5, outbound ? -90 : 90, 0);
+            if(outbound && next == route.east) {
                 unload(true);
                 voyage = Voyage.UNLOADING;
                 stopTicks = 40;
-            } else if(!outbound && next == WEST_BERTH) {
+            } else if(!outbound && next == route.west) {
                 voyage = Voyage.DOCKED;
                 setRotation(-90, 0);
             }
@@ -101,18 +123,18 @@ public final class UnderworldFerry extends Entity {
     }
 
     void retire() {
-        unload(posX >= (WEST_BERTH + EAST_BERTH) / 2);
+        unload(route.far(posX));
         setDead();
         if(charon != null) charon.setDead();
         if(worldObj.provider instanceof WorldProviderUnderworld) {
             WorldProviderUnderworld provider = (WorldProviderUnderworld) worldObj.provider;
-            if(provider.ferry == this) provider.ferry = null;
+            if(provider.ferries[route.ordinal()] == this) provider.ferries[route.ordinal()] = null;
         }
     }
 
     private void unload(boolean east) {
         if(riddenByEntity instanceof EntityPlayerMP && riddenByEntity.isEntityAlive())
-            UnderworldEvents.recoverPassenger((EntityPlayerMP) riddenByEntity, east);
+            UnderworldEvents.recoverPassenger((EntityPlayerMP) riddenByEntity, route, east);
     }
 
     @Override
