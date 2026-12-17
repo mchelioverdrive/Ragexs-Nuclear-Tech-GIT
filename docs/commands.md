@@ -308,6 +308,7 @@ Requires operator permission level 2. Teleportation and entity spawning use the 
 | `/underworld executions <player>` | Read a player's execution count. Also accepts an offline name known to the server or a UUID. |
 | `/underworld executions set <player> <amount>` | Replace the execution count. The new count applies on the next death or judgment. |
 | `/underworld progress <player>`, `progress reset <player>` | Inspect or reset an online player's journey. Reset moves Underworld visitors back to Acheron and leaves their execution count intact. |
+| `/underworld greed clear <player>` | Clear corrupted or stuck Greed records and restore deposit stock. Also accepts a known offline player name or UUID. |
 | `/underworld debug` | Report the current circle, region, biome, active regional hazards, and nearby guardians. |
 
 ## Client commands

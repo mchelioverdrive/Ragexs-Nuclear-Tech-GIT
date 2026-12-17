@@ -7,11 +7,13 @@ import com.hbm.config.UnderworldConfig;
 import com.hbm.config.MythologyConfig;
 import com.hbm.config.MythologyConfig.Creature;
 import com.hbm.items.MythologyItems;
+import com.hbm.world.underworld.UnderworldProgress;
 
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.SharedMonsterAttributes;
 import net.minecraft.entity.passive.EntityVillager;
 import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.item.Item;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.AxisAlignedBB;
@@ -55,6 +57,10 @@ public final class EntityMinotaur extends EntityMythicHunter {
                 setPositionAndUpdate(guardianHome.posX + 0.5, guardianHome.posY, guardianHome.posZ + 0.5);
             return;
         }
+        if(sneakingPilgrim(getAttackTarget())) {
+            getNavigator().clearPathEntity();
+            setAttackTarget(null);
+        }
         super.updateAITasks();
     }
 
@@ -78,8 +84,14 @@ public final class EntityMinotaur extends EntityMythicHunter {
     @Override
     protected boolean hunts(EntityLivingBase candidate) {
         if(guardianHome != null)
-            return candidate instanceof EntityPlayer && candidate.getDistanceSq(guardianHome.posX, guardianHome.posY, guardianHome.posZ) < 28 * 28;
+            return candidate instanceof EntityPlayer && !sneakingPilgrim(candidate)
+                    && candidate.getDistanceSq(guardianHome.posX, guardianHome.posY, guardianHome.posZ) < 28 * 28;
         return candidate instanceof EntityPlayer || candidate instanceof EntityVillager;
+    }
+
+    private boolean sneakingPilgrim(EntityLivingBase candidate) {
+        return guardianHome != null && candidate instanceof EntityPlayerMP
+                && UnderworldProgress.sneakingPastMinotaur((EntityPlayerMP) candidate);
     }
 
     @Override
@@ -140,7 +152,7 @@ public final class EntityMinotaur extends EntityMythicHunter {
         motionZ = vz;
         for (Object entry : worldObj.getEntitiesWithinAABB(EntityLivingBase.class, sweep)) {
             EntityLivingBase victim = (EntityLivingBase) entry;
-            if (victim != this && !(victim instanceof EntityMinotaur) && MythicCombat.visible(this, victim)
+            if (victim != this && !(victim instanceof EntityMinotaur) && !sneakingPilgrim(victim) && MythicCombat.visible(this, victim)
                     && chargeVictims.add(victim.getEntityId()) && MythicCombat.hit(this, victim, damage(1.55F))) {
                 MythicCombat.push(this, victim, 1.45, 0.46);
             }

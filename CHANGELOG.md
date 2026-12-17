@@ -27,3 +27,7 @@ Charon now leads to Limbo and judgment by Minos. Added the descent through the C
 2026-12-15 20:08 — Add special judgment for HBM cape accounts
 
 HbMinecraft and the archived HBM cape recipients respawn beside Lucifer after deaths outside the Underworld. This sentence has a dedicated arrival cue and configurable UUID and username lists. The execution ledger, normal death drops, and Lucifer's escape passage still apply.
+
+2026-12-16 19:59 — Add empty-handed Underworld progression and the punishment of Greed
+
+Guardians can be passed using equipment-free trials at every progression difficulty. The Underworld preserves hunger, offers recovery at checkpoints and in shelter, and conveys the cold of Cocytus through atmosphere. Underworld entry and escape clear carried gear and experience by default. Circle 4 holds travelers who take its designated gold until they return it to the original deposits, where lost gold can also be recovered.

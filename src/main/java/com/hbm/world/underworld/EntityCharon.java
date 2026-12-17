@@ -30,8 +30,12 @@ public class EntityCharon extends EntityLiving {
     @Override
     protected boolean interact(EntityPlayer player) {
         if(player.worldObj.isRemote) return true;
-        if(player instanceof EntityPlayerMP && ferry != null && !ferry.board((EntityPlayerMP) player))
-            player.addChatMessage(new ChatComponentTranslation("underworld.ferry.busy"));
+        if(player instanceof EntityPlayerMP && ferry != null) {
+            EntityPlayerMP passenger = (EntityPlayerMP) player;
+            UnderworldRegion destination = ferry.route == UnderworldFerry.Route.STYX ? UnderworldRegion.DIS : UnderworldRegion.LIMBO;
+            if(!UnderworldProgress.greedBarsPassage(passenger, destination) && !ferry.board(passenger))
+                passenger.addChatMessage(new ChatComponentTranslation("underworld.ferry.busy"));
+        }
         return true;
     }
 

@@ -7,6 +7,10 @@ import java.util.UUID;
 public final class UnderworldConfig {
     public static boolean enabled = true, transport = true, atmosphere = true, gore = true;
     public static boolean disease = true, requireEscape = true, specialJudgment = true;
+    public static boolean clearInventoryOnEntry = true, clearInventoryOnEscape = true;
+    public static boolean clearExperienceOnEntry = true, clearExperienceOnEscape = true;
+    public static boolean greedPunishment = true, generateGreedDeposits = true;
+    public static int greedDepositDensity = 60, greedWarningCooldown = 60;
     public static int dimension = -39, executions = 100;
     public static int biomeBaseID = 96, structureDensity = 60, spawnRate = 40, populationLimit = 14, simulationDistance = 48;
     public static int petrifyRange = 18, petrifyDuration = 100, hazardInterval = 10, particleDensity = 65, ambientInterval = 180;
@@ -34,6 +38,22 @@ public final class UnderworldConfig {
                 "Send players who meet the execution threshold to Acheron after normal respawn. Special judgment has its own toggle.");
         specialJudgment = config.getBoolean("specialJudgment", category, true,
                 "Send HbMinecraft and listed accounts straight to Judecca upon respawn after a death outside the Underworld.");
+        clearInventoryOnEntry = config.getBoolean("clearInventoryOnEntry", category, true,
+                "Destroy carried items, armor, and cursor contents after entering the Underworld.");
+        clearInventoryOnEscape = config.getBoolean("clearInventoryOnEscape", category, true,
+                "Destroy carried items, armor, and cursor contents after departing the Underworld.");
+        clearExperienceOnEntry = config.getBoolean("clearExperienceOnEntry", category, true,
+                "Remove player levels and experience after entering the Underworld.");
+        clearExperienceOnEscape = config.getBoolean("clearExperienceOnEscape", category, true,
+                "Remove player levels and experience after departing the Underworld.");
+        greedPunishment = config.getBoolean("greedPunishment", category, true,
+                "Bind players who take the designated wealth of Circle 4 until they return it.");
+        generateGreedDeposits = config.getBoolean("generateGreedDeposits", category, true,
+                "Generate designated gold deposits in Circle 4.");
+        greedDepositDensity = config.getInt("greedDepositDensity", category, 60, 0, 100,
+                "Percentage of optional designated gold deposit sites used in Circle 4.");
+        greedWarningCooldown = config.getInt("greedWarningCooldown", category, 60, 0, 1200,
+                "Minimum number of ticks between repeated warnings that greed blocks a passage.");
         specialAccounts = new SpecialJudgmentAccounts(
                 config.get(category, "specialJudgmentUsernames", SpecialJudgmentAccounts.defaultNames(),
                         "Case-insensitive account names for special judgment. HbMinecraft also qualifies independently.").getStringList(),
@@ -64,7 +84,7 @@ public final class UnderworldConfig {
         petrifyRange = config.getInt("petrificationRange", category, 18, 2, 32, "Maximum distance to Medusa's gaze.");
         petrifyDuration = config.getInt("petrificationDuration", category, 100, 10, 600, "Petrification effect duration in ticks.");
         progressionDifficulty = config.getInt("progressionDifficulty", category, 1, 0, 2,
-                "0 allows guardian dialogue, 1 requires combat or a trial, 2 requires guardian combat and visits to all nine circles.");
+                "0 skips guardian trials, 1 accepts combat, stealth, or endurance, 2 accepts combat or stealth and requires visits to all nine circles.");
         requireEscape = config.getBoolean("requireLuciferEscape", category, true, "Require the passage beneath Lucifer; when false the legacy altar also permits escape.");
     }
 }
