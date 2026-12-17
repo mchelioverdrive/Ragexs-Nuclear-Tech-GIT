@@ -33,3 +33,7 @@ HbMinecraft and the archived HBM cape recipients respawn beside Lucifer after de
 Cocytus now conveys its cold through configurable shivering, frost, snow, and wind. Passive exposure damage, Slowness, and wind knockback no longer affect travelers on the frozen lake. The passage beneath Lucifer retains its existing requirements and now names the route and escape interaction explicitly.
 
 Localized cinematic titles mark each circle, major landmarks, and the ten trenches of Malebolge. Title timing, scale, sound, and regional detail are configurable.
+
+2026-12-16 19:59 — Add empty-handed Underworld progression and the punishment of Greed
+
+Guardians can be passed using equipment-free trials at every progression difficulty. The Underworld preserves hunger, offers recovery at checkpoints and in shelter, and conveys the cold of Cocytus through atmosphere. Underworld entry and escape clear carried gear and experience by default. Circle 4 holds travelers who take its designated gold until they return it to the original deposits, where lost gold can also be recovered. Underworld title packets can be registered on dedicated servers without loading client-only classes there.

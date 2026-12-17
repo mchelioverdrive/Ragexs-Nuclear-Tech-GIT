@@ -35,9 +35,11 @@ public final class UnderworldTitlePacket implements IMessage {
         public IMessage onMessage(UnderworldTitlePacket packet, MessageContext context) {
             Minecraft client = Minecraft.getMinecraft();
             NetHandlerPlayClient connection = context.getClientHandler();
-            client.func_152344_a(() -> {
-                if(client.getNetHandler() == connection)
-                    UnderworldTitleClient.accept(client.theWorld, packet.dimension, packet.entered);
+            client.func_152344_a(new Runnable() {
+                @Override public void run() {
+                    if(client.getNetHandler() == connection)
+                        UnderworldTitleClient.accept(client.theWorld, packet.dimension, packet.entered);
+                }
             });
             return null;
         }

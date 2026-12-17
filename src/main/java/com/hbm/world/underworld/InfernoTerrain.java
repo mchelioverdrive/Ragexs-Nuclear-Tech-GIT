@@ -12,7 +12,7 @@ import static com.hbm.world.underworld.WorldProviderUnderworld.*;
 
 /** Builds the cavern and all structure slices from world coordinates, without reading adjacent chunks. */
 final class InfernoTerrain {
-    private static final int ROAD_WIDTH = 3;
+    static final int ROAD_WIDTH = 3;
     private static final int BLOOD_WEST = 4064, BLOOD_EAST = 4128;
     private static final int CASTLE_X = 768, DIS_CENTER_X = 3200;
     private final long seed;
@@ -225,7 +225,10 @@ final class InfernoTerrain {
         switch(region) {
             case LIMBO: castle(col, x, z, floor, roadFloor); break;
             case DIS: city(col, x, z, floor, roadFloor); break;
-            case GREED: if(Math.abs(x - 2304) <= 32 && distanceToRoad <= 29) treasury(col, x, z, roadFloor); break;
+            case GREED:
+                if(Math.abs(x - UnderworldGreed.TREASURY_X) <= 32 && distanceToRoad <= 29) treasury(col, x, z, roadFloor);
+                else if(UnderworldGreed.generatesDeposits()) waysideTreasure(col, x, z, roadFloor);
+                break;
             case HERESY: if(Math.abs(x - 3584) <= 40 && distanceToRoad <= 22) cemetery(col, x, z, floor); break;
             case VIOLENCE_OUTER: phlegethon(col, x, z, floor, roadFloor); break;
             case BOLGIA_10: giantsWell(col, x, z, floor, roadFloor); break;
@@ -364,14 +367,38 @@ final class InfernoTerrain {
     }
 
     private void treasury(Column col, int x, int z, int floor) {
-        int dx = Math.abs(x - 2304), dz = Math.abs(z - ROAD_Z);
+        int dx = Math.abs(x - UnderworldGreed.TREASURY_X), dz = Math.abs(z - ROAD_Z);
         col.set(floor, Blocks.stonebrick);
         if((dx >= 29 && dz > 5 || dz >= 26) && (dx + dz) % 7 != 0) {
             col.fill(floor + 1, floor + 8 + (int) (hash(x, z) & 3), Blocks.stonebrick);
         }
         if(dz == 7 || dz == 23) col.set(floor + 1, Blocks.iron_bars);
         if(dx % 10 == 0 && dz >= 9 && dz % 9 == 0) col.fill(floor + 1, floor + 12, Blocks.quartz_block);
-        if(dx == 0 && dz >= 7 && dz <= 13) col.fill(floor + 1, floor + 5, Blocks.gold_block);
+        if(dx == 0 && dz >= 7 && dz <= 13) {
+            if(UnderworldGreed.generatesDeposits()) {
+                for(int y = floor + 1; y < floor + 5; y++) col.set(y, UnderworldGreed.deposit, 1);
+            } else {
+                col.fill(floor + 1, floor + 5, Blocks.gold_block);
+            }
+        }
+    }
+
+    private void waysideTreasure(Column col, int x, int z, int floor) {
+        int center = cellCenter(x, 32), dx = Math.abs(x - center), dz = Math.abs(z - ROAD_Z);
+        if(center < 2144 || center > 2496 || dx > 3 || dz < 4 || dz > 10) return;
+        int bank = z > ROAD_Z ? 1 : -1;
+        long site = hash(center, ROAD_Z + bank * 8);
+        if(Math.floorMod(site, 100L) >= UnderworldConfig.greedDepositDensity) return;
+        col.fill(floor - 2, floor + 1, Blocks.stonebrick);
+        col.fill(floor + 1, floor + 6, null);
+        if(dx == 0 && dz == 7 || dx <= 1 && dz == 8) {
+            col.set(floor + 1, UnderworldGreed.deposit, 1);
+            if(dx == 0 && dz == 8) col.set(floor + 2, UnderworldGreed.deposit, 1);
+        }
+        if((site & 1) == 0 && (dz == 10 || dx == 3 && dz >= 7)) {
+            col.fill(floor + 1, floor + 4, Blocks.stonebrick);
+            if(dx == 3 && dz == 7) col.set(floor + 4, Blocks.glowstone);
+        }
     }
 
     private void cemetery(Column col, int x, int z, int floor) {

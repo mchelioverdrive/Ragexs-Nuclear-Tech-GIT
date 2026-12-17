@@ -39,6 +39,7 @@ public final class WorldProviderUnderworld extends WorldProvider {
         sewage = registerTerrainBlock(new StillLiquid(Fluids.WASTEFLUID.getColor()), "underworld_sewage");
         cavernStone = registerTerrainBlock(new CavernStone(), "underworld_stone");
         eternalFire = registerTerrainBlock(new EternalFire(), "underworld_fire");
+        UnderworldGreed.register();
         mud = ModBlocks.red_mud;
         if(!UnderworldConfig.enabled) return;
         UnderworldBiomes.register();

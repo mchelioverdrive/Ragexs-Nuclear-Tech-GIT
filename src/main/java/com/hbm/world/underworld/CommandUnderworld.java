@@ -8,6 +8,7 @@ import net.minecraft.command.WrongUsageException;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.util.ChatComponentText;
+import net.minecraft.util.ChatComponentTranslation;
 import net.minecraft.util.ChunkCoordinates;
 import net.minecraft.util.MathHelper;
 import net.minecraft.world.WorldServer;
@@ -23,7 +24,7 @@ import java.util.UUID;
 
 public final class CommandUnderworld extends CommandBase {
     private static final String[] SUBCOMMANDS = {
-            "enter", "leave", "release", "circle", "ring", "bolgia", "cocytus", "locate", "spawn", "executions", "progress", "debug"
+            "enter", "leave", "release", "circle", "ring", "bolgia", "cocytus", "locate", "spawn", "executions", "progress", "greed", "debug"
     };
 
     @Override public String getCommandName() { return "underworld"; }
@@ -84,6 +85,9 @@ public final class CommandUnderworld extends CommandBase {
             case "progress":
                 progress(sender, args);
                 break;
+            case "greed":
+                clearGreed(sender, args);
+                break;
             case "debug":
                 length(sender, args, 1);
                 debug(sender);
@@ -96,7 +100,8 @@ public final class CommandUnderworld extends CommandBase {
     private void teleport(ICommandSender sender, UnderworldRegion region) {
         EntityPlayerMP player = getCommandSenderAsPlayer(sender);
         requireLiving(player);
-        UnderworldProgress.adminEnter(player, requireWorld(), region);
+        if(!UnderworldProgress.adminEnter(player, requireWorld(), region))
+            throw new CommandException("commands.underworld.transferFailed");
         reply(sender, "Arrived at " + region.name + ".");
     }
 
@@ -154,6 +159,17 @@ public final class CommandUnderworld extends CommandBase {
             UnderworldProgress.reset(player);
         }
         reply(sender, player.getCommandSenderName() + " — " + UnderworldProgress.describe(player) + ".");
+    }
+
+    private void clearGreed(ICommandSender sender, String[] args) {
+        if(args.length != 3 || !args[1].equals("clear")) throw usage(sender);
+        MinecraftServer server = MinecraftServer.getServer();
+        EntityPlayerMP player = server.getConfigurationManager().func_152612_a(args[2]);
+        UUID id = player == null ? findProfile(server, args[2]) : player.getUniqueID();
+        int cleared = UnderworldGreed.clear(requireWorld(), id);
+        func_152373_a(sender, this, "commands.underworld.greed.cleared", cleared, args[2]);
+        if(cleared > 0 && player != null && UnderworldEvents.inside(player.worldObj))
+            player.addChatMessage(new ChatComponentTranslation("underworld.greed.admin_cleared"));
     }
 
     private void spawn(ICommandSender sender, String name) {
@@ -221,6 +237,7 @@ public final class CommandUnderworld extends CommandBase {
         if(args.length == 1) return getListOfStringsMatchingLastWord(args, SUBCOMMANDS);
         if(args.length == 2) {
             switch(args[0]) {
+                case "greed": return getListOfStringsMatchingLastWord(args, "clear");
                 case "locate": return matching(args, UnderworldRegion.structures());
                 case "spawn":
                     List<String> entities = new ArrayList<>(UnderworldPopulation.names());
@@ -242,7 +259,8 @@ public final class CommandUnderworld extends CommandBase {
         }
         if(args.length == 3) {
             if(args[0].equals("spawn") && args[1].equals("structure")) return matching(args, UnderworldRegion.buildableStructures());
-            if(args[0].equals("executions") && args[1].equals("set") || args[0].equals("progress") && args[1].equals("reset"))
+            if(args[0].equals("executions") && args[1].equals("set") || args[0].equals("progress") && args[1].equals("reset")
+                    || args[0].equals("greed") && args[1].equals("clear"))
                 return getListOfStringsMatchingLastWord(args, MinecraftServer.getServer().getAllUsernames());
         }
         return null;

@@ -8,6 +8,7 @@ import com.hbm.lib.ModDamageSource;
 import com.hbm.util.ArmorRegistry;
 import com.hbm.util.ArmorRegistry.HazardClass;
 import com.hbm.util.ArmorUtil;
+import cpw.mods.fml.relauncher.ReflectionHelper;
 import net.minecraft.block.Block;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.player.EntityPlayerMP;
@@ -18,12 +19,16 @@ import net.minecraft.potion.Potion;
 import net.minecraft.potion.PotionEffect;
 import net.minecraft.util.ChunkCoordinates;
 import net.minecraft.util.DamageSource;
+import net.minecraft.util.FoodStats;
 import net.minecraft.util.MathHelper;
 import net.minecraft.world.World;
+
+import java.lang.reflect.Field;
 
 /** Local weather and terrain contacts, evaluated only for active visitors and their nearby storm inhabitants. */
 final class UnderworldHazards {
     private static final DamageSource COLD = new DamageSource(ModDamageSource.s_cryolator);
+    private static final Field FOOD_EXHAUSTION = ReflectionHelper.findField(FoodStats.class, "foodExhaustionLevel", "field_75126_c");
 
     private UnderworldHazards() { }
 
@@ -79,14 +84,21 @@ final class UnderworldHazards {
     }
 
     static void playerTick(EntityPlayerMP player) {
-        int interval = UnderworldConfig.hazardInterval;
-        if((player.ticksExisted + player.getEntityId()) % interval != 0) return;
         UnderworldRegion region = UnderworldProgress.current(player);
+        int tick = player.ticksExisted + player.getEntityId();
+        boolean exposedPlayer = !player.capabilities.disableDamage && player.ridingEntity == null;
+        if(!player.capabilities.disableDamage) sustain(player);
+        if(exposedPlayer && tick % 40 == 0 && player.onGround && player.hurtResistantTime == 0
+                && player.getHealth() < player.getMaxHealth() && !player.isBurning() && !player.isInWater()
+                && (atCheckpoint(player, region) || sheltered(player))) player.heal(1F);
+
+        int interval = UnderworldConfig.hazardInterval;
+        if(tick % interval != 0) return;
         if(region.isCocytus()) {
             if(HbmLivingProps.getTemperature(player) < 0) HbmLivingProps.setTemperature(player, 0);
             return;
         }
-        if(player.capabilities.disableDamage || player.ridingEntity != null) return;
+        if(!exposedPlayer) return;
         World world = player.worldObj;
         int x = MathHelper.floor_double(player.posX), y = MathHelper.floor_double(player.boundingBox.minY);
         int z = MathHelper.floor_double(player.posZ);
@@ -94,8 +106,7 @@ final class UnderworldHazards {
             HbmLivingProps.setTemperature(player, 0);
             return;
         }
-        ChunkCoordinates checkpoint = region.arrival();
-        if(player.getDistanceSq(checkpoint.posX + 0.5, checkpoint.posY, checkpoint.posZ + 0.5) < 16) {
+        if(atCheckpoint(player, region)) {
             HbmLivingProps.setTemperature(player, 0);
             return;
         }
@@ -103,12 +114,14 @@ final class UnderworldHazards {
         wind(player, region, covered);
         Block feet = world.getBlock(x, y, z);
         Block floor = world.getBlock(x, y - 1, z);
+        boolean onRoad = Math.abs(z - UnderworldRegion.ROAD_Z) <= InfernoTerrain.ROAD_WIDTH
+                && Math.abs(y - (UnderworldRegion.floorOfRoad(x) + 1)) <= 1;
         int temperature = 0;
         int statusTicks = interval + 22;
         switch(region) {
             case GLUTTONY:
                 if(feet == WorldProviderUnderworld.mud || floor == WorldProviderUnderworld.mud) slow(player, statusTicks, 1);
-                if(!covered) {
+                if(!covered && !onRoad) {
                     temperature = -1;
                     if(world.rand.nextInt(9) == 0) hurt(player, COLD, 0.75F);
                 }
@@ -127,14 +140,14 @@ final class UnderworldHazards {
                 }
                 break;
             case VIOLENCE_INNER:
-                if(!covered) {
+                if(!covered && !onRoad) {
                     temperature = 2;
                     if(world.rand.nextInt(5) == 0 && UnderworldConfig.environmentalDamage > 0)
                         HbmLivingProps.getData(player).fire = Math.max(HbmLivingProps.getData(player).fire, 25);
                 }
                 break;
             case BOLGIA_2:
-                if(feet == WorldProviderUnderworld.sewage || y < checkpoint.posY - 4) {
+                if(feet == WorldProviderUnderworld.sewage || y < region.arrival().posY - 4) {
                     if(ArmorRegistry.hasAllProtection(player, 3, HazardClass.GAS_LUNG)) ArmorUtil.damageGasMaskFilter(player, 1);
                     else {
                         if(UnderworldConfig.environmentalDamage > 0) player.addPotionEffect(new PotionEffect(Potion.poison.id, 55, 0, true));
@@ -163,13 +176,29 @@ final class UnderworldHazards {
                 }
                 break;
             case BOLGIA_10:
-                if((feet == WorldProviderUnderworld.sewage || y < checkpoint.posY - 4)
+                if((feet == WorldProviderUnderworld.sewage || y < region.arrival().posY - 4)
                         && !ArmorRegistry.hasAllProtection(player, 3, HazardClass.GAS_LUNG))
                     DiseaseManager.infect(player, DiseaseManager.pathogen(UnderworldAffliction.ID), "falsifiers_pool", null);
                 break;
             default: break;
         }
         temperature(player, temperature, statusTicks);
+    }
+
+    private static void sustain(EntityPlayerMP player) {
+        FoodStats food = player.getFoodStats();
+        int missing = 20 - food.getFoodLevel();
+        if(missing > 0) food.addStats(missing, 0F);
+        try {
+            FOOD_EXHAUSTION.setFloat(food, 0F);
+        } catch(IllegalAccessException impossible) {
+            throw new IllegalStateException("Cannot reset Underworld food exhaustion", impossible);
+        }
+    }
+
+    private static boolean atCheckpoint(EntityPlayerMP player, UnderworldRegion region) {
+        ChunkCoordinates checkpoint = region.arrival();
+        return player.getDistanceSq(checkpoint.posX + .5, checkpoint.posY, checkpoint.posZ + .5) < 16;
     }
 
     private static void temperature(EntityPlayerMP player, int ambient, int ticks) {

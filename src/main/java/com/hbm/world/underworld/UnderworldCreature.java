@@ -375,7 +375,8 @@ public abstract class UnderworldCreature extends EntityCreature {
         if (candidate instanceof EntityPlayerMP) {
             EntityPlayerMP player = (EntityPlayerMP) candidate;
             if (player.capabilities.disableDamage || player.ridingEntity instanceof UnderworldFerry ||
-                    player.ridingEntity instanceof UnderworldCreature && ((UnderworldCreature) player.ridingEntity).inPassage()) return false;
+                    player.ridingEntity instanceof UnderworldCreature && ((UnderworldCreature) player.ridingEntity).inPassage() ||
+                    UnderworldProgress.sneakingPastGuardian(player, kind)) return false;
             boolean gateGuard = kind == Kind.FALLEN_ANGEL || kind.model == Shape.FURY;
             UnderworldRegion region = UnderworldRegion.at(MathHelper.floor_double(posX), MathHelper.floor_double(posZ));
             return !gateGuard || region != UnderworldRegion.DIS || !UnderworldProgress.authorizedDisGate(player);

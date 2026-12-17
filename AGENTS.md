@@ -8,8 +8,11 @@
 
 # Underworld design
 
-- Make every circle completable in Survival without equipment from the Overworld.
+- Keep the entire Underworld completable in Survival with an empty inventory. Weapons, armor, tools, food, protective gear, and technological equipment must remain optional. Every mandatory guardian encounter needs an equipment-free completion method.
 - Present Cocytus's supernatural cold through atmosphere. Reserve freezing punishments primarily for condemned NPC souls.
 - Keep environmental camera effects confined to rendering so movement, aiming, and interaction behave normally. Provide separate settings for camera shaking and frost overlays.
 - Show cinematic titles when players enter each circle and recognizable location titles at important regional transitions. Keep gameplay responsive throughout the animation.
-- Preserve working transportation and checkpoint systems during unrelated changes.
+- On successful entry into Hell and successful escape, players surrender their material possessions by default. Preserve player identity, execution counts, and required progression data.
+- Circle 4 punishes players who take designated wealth. They must return all stolen gold to its original deposits before continuing.
+- Use Contrapasso where appropriate and give every reversible punishment an accessible resolution. Loss of items, death, or damage to a deposit must never permanently trap a player.
+- Preserve confirmed working transportation and checkpoints when changing Underworld progression.

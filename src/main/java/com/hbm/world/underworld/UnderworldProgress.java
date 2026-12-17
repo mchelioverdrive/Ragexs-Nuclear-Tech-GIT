@@ -26,6 +26,7 @@ public final class UnderworldProgress {
     private static final int ALL_CIRCLES = (1 << 9) - 1;
     private static final int CERBERUS = 1, PLUTUS = 2, MINOTAUR = 4, DIS = 8, MALACODA = 16, LUCIFER = 32;
     private static final int TRIAL_TICKS = 160;
+    private static final int TRIAL_START = 26, TRIAL_END = 18, TRIAL_MARGIN = 6;
     private static final ChunkCoordinates LUCIFER_CENTER = UnderworldRegion.locate("lucifer");
     private static final JudgmentRule[] SENTENCES = {
             new JudgmentRule(player -> ExecutionLedger.count(player) >= UnderworldConfig.executions, UnderworldRegion.VIOLENCE_OUTER)
@@ -44,12 +45,13 @@ public final class UnderworldProgress {
     }
 
     public static final class State {
-        private int opened, visited, trials, defeated;
+        private int opened, visited, trials, stealthTrials, defeated;
         private int pendingTicks, trialTicks;
         private boolean initialized, crossedAcheron, crossedStyx, judged, escaped, specialJudgment;
         private UnderworldRegion checkpoint = UnderworldRegion.LEGACY;
         private UnderworldRegion pendingSentence, transit, transitOrigin;
         private UnderworldRegion trialRegion;
+        private boolean sneakingTrial, trialHintShown;
         private boolean adminAccess;
         boolean exiting;
         int ferry;
@@ -67,6 +69,7 @@ public final class UnderworldProgress {
             tag.setInteger("visited", visited);
             tag.setInteger("defeated", defeated);
             tag.setInteger("trials", trials);
+            tag.setInteger("stealthTrials", stealthTrials);
             tag.setInteger("ferry", ferry);
             tag.setInteger("judgmentTicks", pendingTicks);
             tag.setString("checkpoint", checkpoint.name());
@@ -88,6 +91,7 @@ public final class UnderworldProgress {
             visited = tag.getInteger("visited");
             defeated = tag.getInteger("defeated");
             trials = tag.getInteger("trials");
+            stealthTrials = tag.getInteger("stealthTrials");
             ferry = Math.max(0, Math.min(2, tag.getInteger("ferry")));
             pendingTicks = Math.max(0, Math.min(80, tag.getInteger("judgmentTicks")));
             checkpoint = region(tag.getString("checkpoint"), UnderworldRegion.LEGACY);
@@ -96,6 +100,7 @@ public final class UnderworldProgress {
             transitOrigin = region(tag.getString("transitOrigin"), null);
             trialTicks = 0;
             trialRegion = null;
+            sneakingTrial = trialHintShown = false;
         }
 
         private static UnderworldRegion region(String name, UnderworldRegion fallback) {
@@ -123,13 +128,13 @@ public final class UnderworldProgress {
     }
 
     static void specialSentence(EntityPlayerMP player, WorldServer world) {
+        if(!UnderworldEvents.land(player, world, specialArrival())) return;
         State state = beginSentence(player);
         state.specialJudgment = true;
         state.checkpoint = UnderworldRegion.JUDECCA;
         state.trials &= ~LUCIFER;
         unlock(state, state.checkpoint);
         state.visited |= 1 << (state.checkpoint.circle - 1);
-        UnderworldEvents.land(player, world, specialArrival());
         player.playerNetServerHandler.sendPacket(new S29PacketSoundEffect("hbm:underworld.special_judgment",
                 player.posX, player.posY, player.posZ, 1F, 1F));
         message(player, "underworld.special_judgment");
@@ -164,7 +169,8 @@ public final class UnderworldProgress {
         }
     }
 
-    static void adminEnter(EntityPlayerMP player, WorldServer world, UnderworldRegion region) {
+    static boolean adminEnter(EntityPlayerMP player, WorldServer world, UnderworldRegion region) {
+        if(!UnderworldEvents.land(player, world, region.arrival())) return false;
         State state = state(player);
         state.initialized = true;
         state.adminAccess = player.canCommandSenderUseCommand(2, "underworld");
@@ -174,23 +180,30 @@ public final class UnderworldProgress {
         state.pendingSentence = null;
         state.pendingTicks = 0;
         state.checkpoint = region;
-        UnderworldEvents.land(player, world, region == UnderworldRegion.LEGACY ? UnderworldRegion.locate("acheron") : region.arrival());
+        return true;
     }
 
     static void respawn(EntityPlayerMP player) {
         respawn(player, player.getServerForPlayer());
     }
 
-    static void respawn(EntityPlayerMP player, WorldServer world) {
+    static boolean respawn(EntityPlayerMP player, WorldServer world) {
         State state = state(player);
         HbmPlayerProps.getData(player).underworldFerryPassage = false;
         state.ferry = 0;
         state.transit = state.transitOrigin = null;
         state.trialTicks = 0;
+        state.trialRegion = null;
+        state.sneakingTrial = state.trialHintShown = false;
+        if(UnderworldGreed.isBound(player)) {
+            state.checkpoint = UnderworldRegion.GREED;
+            state.pendingSentence = null;
+            state.pendingTicks = 0;
+        }
         ChunkCoordinates arrival = state.checkpoint == UnderworldRegion.LEGACY
                 ? UnderworldRegion.locate(state.crossedAcheron ? "acheron_landing" : "acheron") : state.checkpoint.arrival();
         if(state.specialJudgment && state.checkpoint == UnderworldRegion.JUDECCA) arrival = specialArrival();
-        UnderworldEvents.land(player, world, arrival);
+        return UnderworldEvents.land(player, world, arrival);
     }
 
     static void leave(EntityPlayerMP player, boolean escaped) {
@@ -217,8 +230,19 @@ public final class UnderworldProgress {
     }
 
     public static boolean authorized(EntityPlayerMP player, UnderworldRegion region) {
+        if(UnderworldGreed.isBound(player)) return region == UnderworldRegion.GREED;
         State state = state(player);
         return region == UnderworldRegion.LEGACY || canBypass(player, state) || (state.opened & bit(region)) != 0;
+    }
+
+    static boolean greedBarsPassage(EntityPlayerMP player, UnderworldRegion destination) {
+        if(destination == UnderworldRegion.GREED || !UnderworldGreed.isBound(player)) return false;
+        UnderworldGreed.warn(player);
+        return true;
+    }
+
+    static void showGreedRoute(EntityPlayerMP player) {
+        message(player, "underworld.greed.route");
     }
 
     static boolean authorizedDisGate(EntityPlayerMP player) {
@@ -252,6 +276,10 @@ public final class UnderworldProgress {
     static void tick(EntityPlayerMP player) {
         State state = state(player);
         UnderworldRegion region = current(player);
+        if(greedBarsPassage(player, region)) {
+            respawn(player);
+            return;
+        }
         if(!state.initialized) {
             state.initialized = true;
             // Pre-expansion saves only stored ferry-in-flight, so keep visitors already beyond the landing.
@@ -284,6 +312,7 @@ public final class UnderworldProgress {
         }
         if(region != UnderworldRegion.LEGACY) {
             if(region.circle > 0 && !canBypass(player, state)) state.visited |= 1 << (region.circle - 1);
+            if(region == UnderworldRegion.GREED && state.checkpoint != region) showGreedRoute(player);
             state.checkpoint = region;
         }
         if(state.pendingSentence != null && state.pendingTicks > 0 && --state.pendingTicks == 0) {
@@ -311,15 +340,62 @@ public final class UnderworldProgress {
         if(state.trialRegion != region) {
             state.trialRegion = region;
             state.trialTicks = 0;
+            state.sneakingTrial = state.trialHintShown = false;
         }
         int test = trial(region);
-        if(test == 0 || (state.trials & test) != 0 || canBypass(player, state)) return;
-        String landmark = test == CERBERUS ? "cerberus" : test == PLUTUS ? "plutus" : test == MINOTAUR ? "minotaur" : "malacoda";
-        ChunkCoordinates arena = UnderworldRegion.locate(landmark);
-        if(arena == null && test == MALACODA) arena = UnderworldRegion.BOLGIA_5.arrival();
-        if(arena == null || player.getDistanceSq(arena.posX + 0.5, arena.posY, arena.posZ + 0.5) > 26 * 26) return;
-        if(player.getDistanceSq(arena.posX + 0.5, arena.posY, arena.posZ + 0.5) < 9) return;
-        if(++state.trialTicks >= TRIAL_TICKS) state.trials |= test;
+        if(test == 0 || overcame(state, test) || canBypass(player, state)) return;
+        ChunkCoordinates arena = trialArena(test);
+        double offset = player.posX - (arena.posX + .5);
+        boolean onRoad = isTrialRoad(player, arena);
+        if(onRoad && offset <= -TRIAL_START && !state.trialHintShown) {
+            state.trialHintShown = true;
+            message(player, "underworld.trial.approach");
+        }
+        if(!onRoad || !player.isSneaking() || player.ridingEntity != null) {
+            state.sneakingTrial = false;
+        } else if(offset <= -TRIAL_START && player.onGround) {
+            state.sneakingTrial = true;
+        } else if(offset >= TRIAL_END && state.sneakingTrial && player.onGround) {
+            state.stealthTrials |= test;
+            message(player, "underworld.trial.complete");
+            return;
+        }
+        if(UnderworldConfig.progressionDifficulty != 1) return;
+        double distance = player.getDistanceSq(arena.posX + .5, arena.posY, arena.posZ + .5);
+        if(distance >= 9 && distance <= 26 * 26 && ++state.trialTicks >= TRIAL_TICKS) {
+            state.trials |= test;
+            message(player, "underworld.trial.complete");
+        }
+    }
+
+    private static ChunkCoordinates trialArena(int test) {
+        switch(test) {
+            case CERBERUS: return UnderworldRegion.locate("cerberus");
+            case PLUTUS: return UnderworldRegion.locate("plutus");
+            case MINOTAUR: return UnderworldRegion.locate("minotaur");
+            default: return UnderworldRegion.locate("malacoda");
+        }
+    }
+
+    private static boolean isTrialRoad(EntityPlayerMP player, ChunkCoordinates arena) {
+        double offset = player.posX - (arena.posX + .5);
+        double roadY = UnderworldRegion.floorOfRoad(MathHelper.floor_double(player.posX)) + 1;
+        return offset >= -TRIAL_START - TRIAL_MARGIN && offset <= TRIAL_END + TRIAL_MARGIN
+                && Math.abs(MathHelper.floor_double(player.posZ) - arena.posZ) <= InfernoTerrain.ROAD_WIDTH
+                && Math.abs(player.boundingBox.minY - roadY) <= 1.25;
+    }
+
+    static boolean sneakingPastGuardian(EntityPlayerMP player, UnderworldCreature.Kind guardian) {
+        return sneakingPastGuardian(player, guardianTrial(guardian));
+    }
+
+    public static boolean sneakingPastMinotaur(EntityPlayerMP player) {
+        return sneakingPastGuardian(player, MINOTAUR);
+    }
+
+    private static boolean sneakingPastGuardian(EntityPlayerMP player, int test) {
+        return test != 0 && player.isSneaking() && UnderworldEvents.inside(player.worldObj)
+                && isTrialRoad(player, trialArena(test));
     }
 
     private static int trial(UnderworldRegion region) {
@@ -334,14 +410,20 @@ public final class UnderworldProgress {
 
     private static boolean overcame(State state, int guardian) {
         if(guardian == 0 || UnderworldConfig.progressionDifficulty == 0) return true;
-        int evidence = state.defeated;
-        if(UnderworldConfig.progressionDifficulty == 1) evidence |= state.trials;
-        return (evidence & guardian) != 0;
+        int completed = state.defeated | state.stealthTrials;
+        if(UnderworldConfig.progressionDifficulty == 1) completed |= state.trials;
+        return (completed & guardian) != 0;
+    }
+
+    private static void explainTrial(EntityPlayerMP player, int guardian) {
+        ChunkCoordinates arena = trialArena(guardian);
+        message(player, "underworld.need.trial", arena.posX, arena.posZ);
     }
 
     static boolean useBlock(EntityPlayerMP player, int x, int y, int z) {
         State state = state(player);
         UnderworldRegion region = current(player);
+        if(greedBarsPassage(player, region)) return true;
         if(region == UnderworldRegion.LEGACY) {
             if(!clicked(x, y, z, UnderworldRegion.locate("acheron_gate"))) return false;
             if(state.crossedAcheron || canBypass(player, state)) enter(player, state, UnderworldRegion.LIMBO);
@@ -349,7 +431,8 @@ public final class UnderworldProgress {
             return true;
         }
         if(player.isSneaking() && clicked(x, y, z, region.arrival()) && region != UnderworldRegion.LIMBO) {
-            if((state.opened & bit(UnderworldRegion.LIMBO)) != 0) enter(player, state, UnderworldRegion.LIMBO);
+            if(!greedBarsPassage(player, UnderworldRegion.LIMBO) && (state.opened & bit(UnderworldRegion.LIMBO)) != 0)
+                enter(player, state, UnderworldRegion.LIMBO);
             return true;
         }
         if(region == UnderworldRegion.JUDECCA && clicked(x, y, z, UnderworldRegion.locate("escape"))) {
@@ -360,6 +443,7 @@ public final class UnderworldProgress {
             return true;
         }
         if(!clicked(x, y, z, region.gate())) return false;
+        if(region == UnderworldRegion.GREED && greedBarsPassage(player, UnderworldRegion.WRATH)) return true;
         switch(region) {
             case LIMBO: if(!state.judged) { message(player, "underworld.need.minos"); return true; } break;
             case WRATH: if(!state.crossedStyx) { message(player, "underworld.need.phlegyas"); return true; } break;
@@ -370,7 +454,7 @@ public final class UnderworldProgress {
             default: break;
         }
         if(!overcame(state, trial(region))) {
-            message(player, UnderworldConfig.progressionDifficulty == 2 ? "underworld.need.guardian" : "underworld.need.trial");
+            explainTrial(player, trial(region));
             return true;
         }
         UnderworldRegion next = next(region);
@@ -389,6 +473,7 @@ public final class UnderworldProgress {
         if(!UnderworldEvents.inside(player.worldObj) || !player.isEntityAlive()) return false;
         State state = state(player);
         UnderworldRegion region = current(player);
+        if(greedBarsPassage(player, region)) return true;
         switch(creature.kind()) {
             case MINOS:
                 if(region != UnderworldRegion.LIMBO) return false;
@@ -398,7 +483,9 @@ public final class UnderworldProgress {
                     return true;
                 }
                 UnderworldRegion sentence = UnderworldRegion.LUST;
-                for(JudgmentRule rule : SENTENCES) if(rule.applies.test(player)) { sentence = rule.destination; break; }
+                if(!state.judged) {
+                    for(JudgmentRule rule : SENTENCES) if(rule.applies.test(player)) { sentence = rule.destination; break; }
+                }
                 state.pendingSentence = sentence;
                 state.pendingTicks = 80;
                 creature.beginJudgment(sentence.circle);
@@ -417,7 +504,7 @@ public final class UnderworldProgress {
             case NESSUS:
                 if(region != UnderworldRegion.VIOLENCE_OUTER) return false;
                 if(!overcame(state, MINOTAUR)) {
-                    message(player, UnderworldConfig.progressionDifficulty == 2 ? "underworld.need.guardian" : "underworld.need.trial");
+                    explainTrial(player, MINOTAUR);
                     return true;
                 }
                 return beginPassage(player, creature, region, UnderworldRegion.VIOLENCE_MIDDLE, UnderworldRegion.locate("phlegethon_far"));
@@ -428,7 +515,8 @@ public final class UnderworldProgress {
                 return region == UnderworldRegion.BOLGIA_10
                         && beginPassage(player, creature, region, UnderworldRegion.CAINA, UnderworldRegion.locate("antaeus_descent"));
             case PLUTUS:
-                message(player, "underworld.plutus");
+                if(UnderworldGreed.isBound(player)) UnderworldGreed.showObjective(player);
+                else message(player, "underworld.plutus");
                 return true;
             case CAPANEUS:
                 message(player, "underworld.capaneus");
@@ -449,6 +537,7 @@ public final class UnderworldProgress {
 
     private static boolean beginPassage(EntityPlayerMP player, UnderworldCreature creature, UnderworldRegion origin,
                                         UnderworldRegion destination, ChunkCoordinates staging) {
+        if(greedBarsPassage(player, destination)) return true;
         State state = state(player);
         if(state.transit != null || !creature.beginPassage(player, staging == null ? destination.arrival() : staging)) {
             message(player, "underworld.ferry.busy");
@@ -463,6 +552,10 @@ public final class UnderworldProgress {
         State state = state(player);
         if(state.transit == null || player.ridingEntity != creature) return;
         UnderworldRegion destination = state.transit;
+        if(greedBarsPassage(player, destination)) {
+            respawn(player);
+            return;
+        }
         state.transit = state.transitOrigin = null;
         if(destination == UnderworldRegion.VIOLENCE_MIDDLE) {
             unlock(state, destination);
@@ -477,11 +570,15 @@ public final class UnderworldProgress {
 
     public static void guardianDefeated(EntityPlayerMP player, UnderworldCreature creature) {
         if(!UnderworldEvents.inside(player.worldObj) || creature.worldObj != player.worldObj) return;
-        switch(creature.kind()) {
-            case CERBERUS: state(player).defeated |= CERBERUS; break;
-            case PLUTUS: state(player).defeated |= PLUTUS; break;
-            case MALACODA: state(player).defeated |= MALACODA; break;
-            default: break;
+        state(player).defeated |= guardianTrial(creature.kind());
+    }
+
+    private static int guardianTrial(UnderworldCreature.Kind guardian) {
+        switch(guardian) {
+            case CERBERUS: return CERBERUS;
+            case PLUTUS: return PLUTUS;
+            case MALACODA: return MALACODA;
+            default: return 0;
         }
     }
 
