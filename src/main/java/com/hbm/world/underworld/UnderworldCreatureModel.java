@@ -587,7 +587,8 @@ final class UnderworldCreatureModel extends ModelBase {
         for(int i = 0; i < wings.length; i++) {
             if(wings[i] == null) continue;
             int side = i % 2 == 0 ? -1 : 1;
-            float flap = MathHelper.sin(age * (kind.model == Shape.LUCIFER ? 0.22F + i / 2 * 0.023F : flying ? 0.60F : 0.13F) + i / 2 * 1.06F);
+            float flap = MathHelper.sin(age * (kind.model == Shape.LUCIFER ? CocytusAtmosphere.LUCIFER_WING_RATE + i / 2 * 0.023F
+                    : flying ? 0.60F : 0.13F) + i / 2 * 1.06F);
             boolean spread = flying || kind.model == Shape.LUCIFER || action == CAST;
             float fan = kind.model == Shape.LUCIFER ? (1 - i / 2) * 0.39F : 0;
             wings[i].rotateAngleX = spread ? 0.17F - fan * 0.45F : 0.2F;

@@ -101,6 +101,8 @@ public enum UnderworldRegion {
         return indexed(CAINA, index, 4);
     }
 
+    public boolean isCocytus() { return circle == 9; }
+
     private static UnderworldRegion indexed(UnderworldRegion first, int index, int count) {
         return index >= 1 && index <= count ? REGIONS[first.ordinal() + index - 1] : null;
     }
@@ -118,6 +120,12 @@ public enum UnderworldRegion {
     public static Collection<String> structures() { return LANDMARKS.keySet(); }
 
     public static Collection<String> buildableStructures() { return STRUCTURES.keySet(); }
+
+    static boolean containsStructure(String key, int x, int z) {
+        ChunkCoordinates center = LANDMARKS.get(key);
+        int[] size = STRUCTURES.get(key);
+        return Math.abs(x - center.posX) <= size[0] && Math.abs(z - center.posZ) <= size[1];
+    }
 
     private static Map<String, int[]> structureSizes() {
         Map<String, int[]> sizes = new LinkedHashMap<>();

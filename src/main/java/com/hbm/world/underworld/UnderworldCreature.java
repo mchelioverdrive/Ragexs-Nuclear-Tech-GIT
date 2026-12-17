@@ -17,8 +17,6 @@ import net.minecraft.init.Items;
 import net.minecraft.item.ItemFood;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
-import net.minecraft.potion.Potion;
-import net.minecraft.potion.PotionEffect;
 import net.minecraft.util.AxisAlignedBB;
 import net.minecraft.util.ChatComponentTranslation;
 import net.minecraft.util.ChunkCoordinates;
@@ -212,7 +210,7 @@ public abstract class UnderworldCreature extends EntityCreature {
                 net.minecraft.util.StatCollector.translateToLocal("entity.hbm.inferno_" + kind.id + ".name");
     }
 
-    @Override protected String getLivingSound() { return simulated ? voice() + ".idle" : null; }
+    @Override protected String getLivingSound() { return simulated && kind != Kind.LUCIFER ? voice() + ".idle" : null; }
     @Override protected String getHurtSound() { return voice() + ".hurt"; }
     @Override protected String getDeathSound() { return voice() + ".death"; }
     @Override protected float getSoundVolume() { return kind == Kind.LUCIFER ? 4F : kind.model == Shape.GIANT ? 1.6F : .85F; }
@@ -335,26 +333,9 @@ public abstract class UnderworldCreature extends EntityCreature {
     private void idleAtPunishment() {
         getNavigator().clearPathEntity();
         if (animation() == STRAIN && actionAge() > 22 || animation() == CAST && actionAge() > 30) action(IDLE);
-        if (kind == Kind.LUCIFER && UnderworldConfig.windIntensity > 0 && ticksExisted % 18 == 6) wingGust();
-        if (kind == Kind.LUCIFER && ticksExisted % 160 == 21) playSound(voice() + ".idle", 6F, .58F);
         if (ticksExisted % 38 == 5 && soulStyle() == SoulStyle.SUBMERGED && worldObj instanceof WorldServer
                 && UnderworldConfig.particleDensity > 0)
             ((WorldServer) worldObj).func_147487_a("bubble", posX, posY + .7, posZ, 3, .3, .3, .3, .13);
-    }
-
-    private void wingGust() {
-        for (Object entry : worldObj.getEntitiesWithinAABB(EntityPlayerMP.class, boundingBox.expand(32, 8, 32))) {
-            EntityPlayerMP player = (EntityPlayerMP) entry;
-            if (player.capabilities.disableDamage || player.ridingEntity != null || getDistanceSqToEntity(player) > 38 * 38 ||
-                    UnderworldHazards.sheltered(player) || !canSee(player)) continue;
-            double strength = .19 * UnderworldConfig.windIntensity;
-            double dx = player.posX - posX, dz = player.posZ - posZ;
-            double distance = Math.max(.01, Math.sqrt(dx * dx + dz * dz));
-            if (!worldObj.blockExists(MathHelper.floor_double(player.posX + dx * strength * 3 / distance),
-                    MathHelper.floor_double(player.posY), MathHelper.floor_double(player.posZ + dz * strength * 3 / distance))) continue;
-            pushAway(player, strength, .025 * UnderworldConfig.windIntensity);
-            player.addPotionEffect(new PotionEffect(Potion.moveSlowdown.id, 30, 0, true));
-        }
     }
 
     private boolean isCombatAction() {

@@ -41,7 +41,7 @@ final class UnderworldHazards {
             case BOLGIA_7: return "serpent transformations, darkness";
             case BOLGIA_8: return "wandering flames";
             case BOLGIA_10: return UnderworldConfig.disease ? "environmental infection, contaminated pools" : "contaminated pools";
-            case CAINA: case ANTENORA: case PTOLOMEA: case JUDECCA: return "freezing wind, extreme cold, darkness";
+            case CAINA: case ANTENORA: case PTOLOMEA: case JUDECCA: return "freezing wind and cold (atmospheric), darkness";
             case DIS: return "Medusa's gaze";
             default: return "none";
         }
@@ -59,20 +59,11 @@ final class UnderworldHazards {
     }
 
     static void wind(EntityLivingBase entity, UnderworldRegion region, boolean covered) {
-        if(UnderworldConfig.windIntensity <= 0 || covered || entity.ridingEntity != null) return;
-        float strength;
-        switch(region) {
-            case LUST: strength = 0.14F; break;
-            case CAINA: strength = 0.028F; break;
-            case ANTENORA: strength = 0.040F; break;
-            case PTOLOMEA: strength = 0.055F; break;
-            case JUDECCA: strength = 0.080F; break;
-            default: return;
-        }
+        if(region != UnderworldRegion.LUST || UnderworldConfig.windIntensity <= 0 || covered || entity.ridingEntity != null) return;
         long ticks = entity.worldObj.getTotalWorldTime();
         double time = ticks * 0.012;
         double phase = windHeading(ticks, entity.posZ);
-        strength *= UnderworldConfig.windIntensity * (0.68F + (float) Math.sin(time * 1.4) * 0.28F);
+        float strength = 0.14F * UnderworldConfig.windIntensity * (0.68F + (float) Math.sin(time * 1.4) * 0.28F);
         if(!entity.onGround) strength *= 1.65F;
         double vx = Math.cos(phase) * strength, vz = Math.sin(phase) * strength;
         int x = MathHelper.floor_double(entity.posX + (entity.motionX + vx) * 3);
@@ -89,9 +80,14 @@ final class UnderworldHazards {
 
     static void playerTick(EntityPlayerMP player) {
         int interval = UnderworldConfig.hazardInterval;
-        if(player.capabilities.disableDamage || player.ridingEntity != null || (player.ticksExisted + player.getEntityId()) % interval != 0) return;
-        World world = player.worldObj;
+        if((player.ticksExisted + player.getEntityId()) % interval != 0) return;
         UnderworldRegion region = UnderworldProgress.current(player);
+        if(region.isCocytus()) {
+            if(HbmLivingProps.getTemperature(player) < 0) HbmLivingProps.setTemperature(player, 0);
+            return;
+        }
+        if(player.capabilities.disableDamage || player.ridingEntity != null) return;
+        World world = player.worldObj;
         int x = MathHelper.floor_double(player.posX), y = MathHelper.floor_double(player.boundingBox.minY);
         int z = MathHelper.floor_double(player.posZ);
         if(region == UnderworldRegion.LEGACY || !world.blockExists(x, y, z)) {
@@ -170,10 +166,6 @@ final class UnderworldHazards {
                 if((feet == WorldProviderUnderworld.sewage || y < checkpoint.posY - 4)
                         && !ArmorRegistry.hasAllProtection(player, 3, HazardClass.GAS_LUNG))
                     DiseaseManager.infect(player, DiseaseManager.pathogen(UnderworldAffliction.ID), "falsifiers_pool", null);
-                break;
-            case CAINA: case ANTENORA: case PTOLOMEA: case JUDECCA:
-                temperature = -(region == UnderworldRegion.CAINA ? 1 : region == UnderworldRegion.ANTENORA ? 2 : region == UnderworldRegion.PTOLOMEA ? 3 : 4);
-                if(covered) temperature /= 2;
                 break;
             default: break;
         }

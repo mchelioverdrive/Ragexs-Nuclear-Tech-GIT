@@ -101,8 +101,9 @@ public final class UnderworldEvents {
 
     @SubscribeEvent
     public void logout(PlayerLoggedOutEvent event) {
-        if(event.player instanceof EntityPlayerMP && (event.player.ridingEntity instanceof UnderworldFerry
-                || event.player.ridingEntity instanceof UnderworldCreature)) {
+        if(!(event.player instanceof EntityPlayerMP)) return;
+        UnderworldTitles.logout((EntityPlayerMP) event.player);
+        if(event.player.ridingEntity instanceof UnderworldFerry || event.player.ridingEntity instanceof UnderworldCreature) {
             // Vanilla removes a player's mount on logout. Keep the journey marker and the carrier.
             event.player.mountEntity(null);
         }
@@ -125,10 +126,12 @@ public final class UnderworldEvents {
         List<EntityPlayerMP> landings = null;
         for(Object entry : server.getConfigurationManager().playerEntityList) {
             EntityPlayerMP player = (EntityPlayerMP) entry;
-            if(player.isEntityAlive() && HbmPlayerProps.getData(player).underworldLanding != 0
-                    && player.playerNetServerHandler.playerEntity == player) {
+            if(!player.isEntityAlive() || player.playerNetServerHandler.playerEntity != player) continue;
+            if(HbmPlayerProps.getData(player).underworldLanding != 0) {
                 if(landings == null) landings = new ArrayList<>();
                 landings.add(player);
+            } else {
+                UnderworldTitles.tick(player);
             }
         }
         if(landings == null) return;
@@ -139,6 +142,7 @@ public final class UnderworldEvents {
             props.underworldLanding = 0;
             if(landing == LOCAL_RESPAWN && inside(player.worldObj)) {
                 UnderworldProgress.respawn(player);
+                UnderworldTitles.checkpointLanding(player);
             } else if(landing == PORTAL_RECOVERY) {
                 WorldServer destination = world();
                 if(destination != null) {
@@ -157,6 +161,7 @@ public final class UnderworldEvents {
                     land(player, destination, UnderworldRegion.locate("acheron"));
                 }
             }
+            UnderworldTitles.tick(player);
         }
     }
 

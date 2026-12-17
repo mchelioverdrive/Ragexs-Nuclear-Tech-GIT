@@ -12,6 +12,13 @@ public final class UnderworldConfig {
     public static int petrifyRange = 18, petrifyDuration = 100, hazardInterval = 10, particleDensity = 65, ambientInterval = 180;
     public static int progressionDifficulty = 1;
     public static float bossHealth = 1, bossDamage = 1, environmentalDamage = 1, windIntensity = 1, temperatureSeverity = 1;
+    public static boolean cocytusShivering = true, cocytusFrost = true, cocytusChattering = true, cocytusWindSounds = true;
+    public static float cocytusBaseShake = 0.08F, cocytusMaxShake = 0.45F, cocytusGustIntensity = 0.45F;
+    public static float cocytusFrostOpacity = 0.28F, cocytusSoundVolume = 0.65F;
+    public static int cocytusGustInterval = 100, cocytusParticleDensity = 65;
+    public static boolean circleTitles = true, locationTitles = true, trenchTitles = true, titleSounds = true;
+    public static float titleSoundVolume = 0.35F, mainTitleScale = 4F, subtitleScale = 1.75F;
+    public static int titleFadeInTicks = 20, titleDisplayTicks = 60, titleFadeOutTicks = 20, titleDebounceTicks = 10;
     public static final int[] circleSizes = {384, 384, 384, 384, 384, 384, 384, 384, 384};
     private static SpecialJudgmentAccounts specialAccounts =
             new SpecialJudgmentAccounts(SpecialJudgmentAccounts.defaultNames(), SpecialJudgmentAccounts.defaultIds());
@@ -66,5 +73,33 @@ public final class UnderworldConfig {
         progressionDifficulty = config.getInt("progressionDifficulty", category, 1, 0, 2,
                 "0 allows guardian dialogue, 1 requires combat or a trial, 2 requires guardian combat and visits to all nine circles.");
         requireEscape = config.getBoolean("requireLuciferEscape", category, true, "Require the passage beneath Lucifer; when false the legacy altar also permits escape.");
+
+        category = "underworld.cocytus";
+        config.setCategoryComment(category, "Client-side presentation for Cocytus. Restart after changing these values.");
+        cocytusShivering = config.getBoolean("cameraShivering", category, true, "Enable rendered camera shivering.");
+        cocytusBaseShake = config.getFloat("baseCameraShake", category, 0.08F, 0F, 1F, "Rotation amplitude in degrees at the edge of Cocytus.");
+        cocytusMaxShake = config.getFloat("maximumCameraShake", category, 0.45F, 0F, 2F, "Maximum rotation amplitude in degrees, including gusts.");
+        cocytusGustInterval = config.getInt("windGustInterval", category, 100, 20, 1200, "Approximate interval between wind gusts in ticks.");
+        cocytusGustIntensity = config.getFloat("windGustIntensity", category, 0.45F, 0F, 1F, "Relative strength of atmospheric wind gusts.");
+        cocytusFrost = config.getBoolean("frostOverlay", category, true, "Show frost around the screen edges.");
+        cocytusFrostOpacity = config.getFloat("maximumFrostOpacity", category, 0.28F, 0F, 0.8F, "Maximum opacity of the frost overlay.");
+        cocytusChattering = config.getBoolean("teethChatteringSounds", category, true, "Play occasional teeth chattering.");
+        cocytusWindSounds = config.getBoolean("freezingWindSounds", category, true, "Play freezing wind, gusts and Lucifer's wings.");
+        cocytusSoundVolume = config.getFloat("soundVolume", category, 0.65F, 0F, 1F, "Volume multiplier for Cocytus atmospheric sounds.");
+        cocytusParticleDensity = config.getInt("particleDensity", category, 65, 0, 100, "Percentage of Cocytus snow and wind particles.");
+
+        category = "underworld.titles";
+        config.setCategoryComment(category, "Client-side cinematic title options and the server-side transition debounce. Restart after changing these values.");
+        circleTitles = config.getBoolean("circleTitles", category, true, "Show cinematic titles upon entering circles.");
+        locationTitles = config.getBoolean("locationTitles", category, true, "Show cinematic location titles.");
+        trenchTitles = config.getBoolean("trenchTitles", category, true, "Show cinematic titles for the trenches of Malebolge.");
+        titleSounds = config.getBoolean("titleSounds", category, true, "Play cinematic entry sounds.");
+        titleSoundVolume = config.getFloat("soundVolume", category, 0.35F, 0F, 1F, "Volume multiplier for cinematic entry sounds.");
+        titleFadeInTicks = config.getInt("fadeInTicks", category, 20, 0, 200, "Title fade-in duration in ticks.");
+        titleDisplayTicks = config.getInt("displayTicks", category, 60, 0, 400, "Duration of the fully visible title in ticks.");
+        titleFadeOutTicks = config.getInt("fadeOutTicks", category, 20, 0, 200, "Title fade-out duration in ticks.");
+        mainTitleScale = config.getFloat("mainTitleScale", category, 4F, 1F, 8F, "Scale of the main title before fitting it to the screen.");
+        subtitleScale = config.getFloat("subtitleScale", category, 1.75F, 0.5F, 4F, "Scale of the subtitle before fitting it to the screen.");
+        titleDebounceTicks = config.getInt("transitionDebounceTicks", category, 10, 0, 100, "Ticks a regional transition must remain stable before presenting a title.");
     }
 }

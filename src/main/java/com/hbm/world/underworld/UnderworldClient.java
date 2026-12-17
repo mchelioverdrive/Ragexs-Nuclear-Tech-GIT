@@ -36,6 +36,8 @@ public final class UnderworldClient {
         RenderingRegistry.registerEntityRenderingHandler(EntityWanderingSoul.class, new SoulRenderer());
         MinecraftForge.EVENT_BUS.register(new UnderworldClient());
         UnderworldPresentation.register();
+        CocytusAtmosphere.register();
+        UnderworldTitleClient.register();
     }
 
     private static ResourceLocation texture(String name) {

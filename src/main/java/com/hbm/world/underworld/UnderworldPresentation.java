@@ -116,6 +116,11 @@ public final class UnderworldPresentation {
         }
         World world = viewer.worldObj;
         UnderworldRegion zone = region(viewer);
+        if(zone.isCocytus()) {
+            lastWorld = null;
+            lastRegion = null;
+            return;
+        }
         Atmosphere atmosphere = Atmosphere.BY_REGION.get(zone);
         long now = world.getTotalWorldTime();
         if(world != lastWorld || zone != lastRegion) {
@@ -140,7 +145,7 @@ public final class UnderworldPresentation {
         if(random.nextInt(100 * divisor) < atmosphere.particles * density % (100 * divisor)) count++;
         if(count == 0) return;
         if(viewer instanceof EntityLivingBase && (zone == UnderworldRegion.GLUTTONY || zone == UnderworldRegion.VIOLENCE_INNER
-                || zone == UnderworldRegion.LUST || zone.circle == 9) && UnderworldHazards.sheltered((EntityLivingBase) viewer)) {
+                || zone == UnderworldRegion.LUST) && UnderworldHazards.sheltered((EntityLivingBase) viewer)) {
             count = (count + 1) / 3;
         }
         double heading = UnderworldHazards.windHeading(now, viewer.posZ);
@@ -249,6 +254,7 @@ public final class UnderworldPresentation {
         @Override
         public void doRender(EntityLiving living, double x, double y, double z, float yaw, float partial) {
             UnderworldCreature creature = (UnderworldCreature) living;
+            if(creature.kind() == UnderworldCreature.Kind.LUCIFER) CocytusAtmosphere.rememberLucifer(creature);
             mainModel = models.get(creature.kind());
             shadowSize = creature.kind().model == UnderworldCreature.Shape.SOUL ? 0.12F : Math.min(creature.width * 0.52F, 4F);
             if(creature instanceof IBossDisplayData && creature.isEntityAlive() && x * x + y * y + z * z < 4096)

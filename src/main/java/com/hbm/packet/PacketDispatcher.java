@@ -108,6 +108,7 @@ public class PacketDispatcher {
         wrapper.registerMessage(IrisStatePacket.Handler.class, IrisStatePacket.class, i++, Side.CLIENT);
         wrapper.registerMessage(ExecutionEffectPacket.Handler.class, ExecutionEffectPacket.class, i++, Side.CLIENT);
         wrapper.registerMessage(StaplerStatePacket.Handler.class, StaplerStatePacket.class, i++, Side.CLIENT);
+        wrapper.registerMessage(UnderworldTitlePacket.Handler.class, UnderworldTitlePacket.class, i++, Side.CLIENT);
 	}
 	
 }

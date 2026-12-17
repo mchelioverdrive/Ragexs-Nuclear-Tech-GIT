@@ -27,3 +27,9 @@ Charon now leads to Limbo and judgment by Minos. Added the descent through the C
 2026-12-15 20:08 — Add special judgment for HBM cape accounts
 
 HbMinecraft and the archived HBM cape recipients respawn beside Lucifer after deaths outside the Underworld. This sentence has a dedicated arrival cue and configurable UUID and username lists. The execution ledger, normal death drops, and Lucifer's escape passage still apply.
+
+2026-12-16 19:43 — Make Cocytus traversable and add Underworld entry titles
+
+Cocytus now conveys its cold through configurable shivering, frost, snow, and wind. Passive exposure damage, Slowness, and wind knockback no longer affect travelers on the frozen lake. The passage beneath Lucifer retains its existing requirements and now names the route and escape interaction explicitly.
+
+Localized cinematic titles mark each circle, major landmarks, and the ten trenches of Malebolge. Title timing, scale, sound, and regional detail are configurable.
