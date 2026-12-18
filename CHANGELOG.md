@@ -56,6 +56,10 @@ The server now suppresses Creative mode and elevated commands for players listed
 
 New restaurant builds spawn a cashier who sells existing RTM foods for five to seven emeralds. The server fills one in five orders correctly and substitutes a different menu item otherwise. Each purchase sends one randomized cashier line, with consecutive repeats excluded. Chicken nuggets, cheese quesadillas, and strawberry ice cream now have portion-based hunger and saturation values.
 
+2026-12-18 16:39 — Add six Overworld structure sites
+
+Added Great Pyramids, the Alder County Tax Office, the Dry Basin Field Annex, residential suburbs with paved roads, the abandoned Lark Freight Storage Yard, and the underground Pine Ridge research facility. The sites use original NBT templates, biome and terrain rules, and existing RTM loot pools. Each site has its own world generation controls and can appear during new exploration.
+
 2026-12-18 04:52 — Distribute oil and natural gas by biome
 
 New deposits use the world seed and source chunk to vary their size or frequency. Deserts produce more oil and gas on average, and both biome multipliers are configurable. Saved terrain skips the petroleum terrain pass on reload. Existing extraction rates and fluid storage continue to use the same rules.

@@ -14,6 +14,7 @@ import com.hbm.world.gen.terrain.BedrockOilSurface;
 import com.hbm.world.gen.structure.BossArenaGenerator;
 import com.hbm.world.gen.structure.LegacyStructureGenerator;
 import com.hbm.world.gen.structure.OceanTempleGenerator;
+import com.hbm.world.gen.structure.OverworldSiteGenerator;
 import com.hbm.world.gen.structure.SettlementGenerator;
 
 import cpw.mods.fml.common.IWorldGenerator;
@@ -46,6 +47,7 @@ public class HbmWorld {
 		registerWorldGen(new com.hbm.world.gen.FakeCommandBlockGenerator(), 2);
 		registerWorldGen(new OceanTempleGenerator(), 3);
 		registerWorldGen(new BossArenaGenerator(), 4);
+		registerWorldGen(new OverworldSiteGenerator(), 2);
 		SettlementGenerator.register();
 		MinecraftForge.EVENT_BUS.register(new OverworldLargeTerrain());
 		com.hbm.compat.xenofactions.ResourceMapServer.register();

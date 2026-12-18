@@ -54,6 +54,23 @@ The category paths below appear in lower case in the generated file. Most contro
 
 Naturally generated slices and candidates use the same gates during normal chunk population and when a pregenerator invokes that population pipeline. Previously populated chunks are kept. RTM has no structure retrogen pass. Creative structure wands, operator placements, spawn eggs, and sites built as part of an explicitly started gameplay encounter use their own entry points.
 
+### Overworld sites
+
+RTM chooses one candidate chunk per 8 × 8 chunk region. Each eligible site rolls its own `oneInCandidates` chance. If several sites pass, one is selected. The biome and height rules, available population windows, and any additional allowlists can reduce actual frequency.
+
+| Site | Category in `hbm.cfg` | Default chance | Native biomes | Loot |
+| --- | --- | --- | --- | --- |
+| Great Pyramids | `worldgen.structures.greatpyramids` | 1 in 4 | Low-relief hot, sandy biomes | Burial chamber valuables and expedition supplies |
+| Alder County Tax Office | `worldgen.structures.taxadministration` | 1 in 6 | Plains and savanna | Filing cabinet and office supplies |
+| Dry Basin Field Annex | `worldgen.structures.desertresearchsite` | 1 in 7 | Hot, sandy biomes and dry open plains or savanna | Machine parts, lab supplies, and locker loot |
+| Residential suburbs | `worldgen.structures.residentialsuburbs` | 1 in 4 | Plains and savanna | Household supplies |
+| Lark Freight Storage Yard | `worldgen.structures.industrialstorage` | 1 in 3 | Plains, savanna, and hot sandy biomes | Salvage and machine parts |
+| Pine Ridge Survey Station | `worldgen.dungeons.underground.researchfacility` | 1 in 6 | Forest, plains, and savanna with gentle terrain | Lab supplies, locker loot, and machine parts |
+
+Each site has its own `enabled`, `oneInCandidates`, spacing, height, and biome controls. Zero frequency disables that site. The sites follow the structures `mapFeatures` policy. Pine Ridge uses the dungeons master switch and applies its height limits to the buried lab floor. Its surface station leads to the lab by ladder. Surface templates grade their foundations and place roads and walkways with the buildings. Site chests use the existing configurable item pools and `lootAmountFactor`.
+
+The bundled templates use the RTM NBT structure format. With Node.js installed, run `node tools/build_overworld_sites.mjs` to regenerate them or add `--check` to compare the checked-in templates with their source.
+
 ### Ambient mob spawning
 
 Natural spawning for Phosgene, Volatile, Gold and Flesh Creepers, Plastic Bags, and Pigeons defaults to off. Each has an `enabled` switch and `spawnWeight` under `entities.ambient`. To allow Phosgene Creepers, set `entities.ambient.phosgenecreeper.enabled=true`, leave its spawn weight above zero, and restart. These switches only affect new natural spawns. Existing creatures, eggs and commands remain available. Scripted encounters such as Gemini, Sandworms, UAPs and boss progression use their own settings.
