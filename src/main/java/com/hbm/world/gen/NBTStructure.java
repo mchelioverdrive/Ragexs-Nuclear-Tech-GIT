@@ -10,12 +10,16 @@ import java.util.Random;
 import java.util.Set;
 
 import com.hbm.handler.ThreeInts;
+import com.hbm.itempool.ItemPool;
 import com.hbm.main.MainRegistry;
+import com.hbm.util.LootGenerator;
 import com.hbm.util.Tuple.Pair;
 
 import cpw.mods.fml.common.registry.GameRegistry;
 import net.minecraft.block.Block;
 import net.minecraft.client.Minecraft;
+import net.minecraft.init.Blocks;
+import net.minecraft.inventory.IInventory;
 import net.minecraft.item.Item;
 import net.minecraft.nbt.CompressedStreamTools;
 import net.minecraft.nbt.NBTBase;
@@ -45,7 +49,8 @@ public class NBTStructure {
 
 	public enum HeightStrategy {
 		AVERAGE_SURFACE,
-		FIXED
+		FIXED,
+		GRADED_SURFACE
 	}
 
 	/** One registration supplies placement policy; the template holds block and TE data. */
@@ -84,6 +89,10 @@ public class NBTStructure {
 			this.spawnRule = spawnRule;
 			DEFINITIONS.put(id, this);
 		}
+
+		public int width() { return structure.size.x; }
+		public int length() { return structure.size.z; }
+
 	}
 
 	private final String structureName;
@@ -91,6 +100,8 @@ public class NBTStructure {
 	private BlockState[][][] blocks;
 	private HashMap<Short, Short> itemPalette;
 	private boolean loaded;
+	private int groundLevel;
+	private Block foundation;
 
 	public static synchronized NBTStructure getOrLoad(ResourceLocation resource) {
 		NBTStructure structure = STRUCTURES.get(resource.toString());
@@ -235,6 +246,12 @@ public class NBTStructure {
 		try {
 			NBTTagCompound data = CompressedStreamTools.readCompressed(inputStream);
 			size = parsePos(data.getTagList("size", NBT.TAG_INT));
+			if(data.hasKey("foundation", NBT.TAG_STRING)) {
+				groundLevel = data.getInteger("groundLevel");
+				foundation = Block.getBlockFromName(data.getString("foundation"));
+				if(foundation == null || groundLevel < 0 || groundLevel >= size.y)
+					throw new IOException("Invalid structure foundation or ground level");
+			}
 
 			NBTTagList paletteList = data.getTagList("palette", NBT.TAG_COMPOUND);
 			BlockDefinition[] palette = new BlockDefinition[paletteList.tagCount()];
@@ -269,6 +286,10 @@ public class NBTStructure {
 				ThreeInts pos = parsePos(entry.getTagList("pos", NBT.TAG_INT));
 				BlockState state = new BlockState(palette[entry.getInteger("state")]);
 				if(entry.hasKey("nbt")) state.nbt = entry.getCompoundTag("nbt");
+				if(entry.hasKey("lootPool", NBT.TAG_STRING)) {
+					state.lootPool = entry.getString("lootPool");
+					state.lootRolls = entry.getInteger("lootRolls");
+				}
 				blocks[pos.x][pos.y][pos.z] = state;
 			}
 			loaded = true;
@@ -301,7 +322,7 @@ public class NBTStructure {
 		}
 	}
 
-	private boolean build(World world, StructureBoundingBox totalBounds, StructureBoundingBox generatingBounds) {
+	private boolean build(World world, StructureBoundingBox totalBounds, StructureBoundingBox generatingBounds, boolean grade) {
 		if(!loaded) return false;
 		int minX = Math.max(generatingBounds.minX - totalBounds.minX, 0);
 		int maxX = Math.min(generatingBounds.maxX - totalBounds.minX + 1, size.x);
@@ -310,6 +331,9 @@ public class NBTStructure {
 
 		for(int bx = minX; bx < maxX; bx++) {
 			for(int bz = minZ; bz < maxZ; bz++) {
+				if(grade && blocks[bx][groundLevel][bz] != null)
+					gradeColumn(world, totalBounds.minX + bx, totalBounds.minY + groundLevel, totalBounds.minZ + bz,
+						blocks[bx][groundLevel][bz].definition.block != Blocks.air);
 				for(int by = 0; by < size.y; by++) {
 					placeBlock(world, totalBounds.minX + bx, totalBounds.minY + by, totalBounds.minZ + bz, blocks[bx][by][bz]);
 				}
@@ -318,9 +342,28 @@ public class NBTStructure {
 		return true;
 	}
 
+	private void gradeColumn(World world, int x, int ground, int z, boolean support) {
+		int top = Math.min(world.getActualHeight(), world.getHeightValue(x, z));
+		for(int y = ground + 1; y < top; y++) {
+			world.setBlock(x, y, z, Blocks.air, 0, 2);
+		}
+		for(int y = ground - 1; support && y > 0; y--) {
+			Block block = world.getBlock(x, y, z);
+			if(block.getMaterial().blocksMovement() && !block.isLeaves(world, x, y, z) && !block.isWood(world, x, y, z)) break;
+			world.setBlock(x, y, z, foundation, 0, 2);
+		}
+	}
+
 	private void placeBlock(World world, int x, int y, int z, BlockState state) {
 		if(state == null) return;
-		world.setBlock(x, y, z, state.definition.block, state.definition.meta, 2);
+		boolean changed = world.setBlock(x, y, z, state.definition.block, state.definition.meta, 2);
+		if(state.lootPool != null && changed) {
+			TileEntity tile = world.getTileEntity(x, y, z);
+			if(tile instanceof IInventory) {
+				long seed = world.getSeed() ^ (x * 341873128712L + z * 132897987541L + y * 73428767L);
+				LootGenerator.fillStructureInventory(new Random(seed), (IInventory)tile, ItemPool.getPool(state.lootPool), state.lootRolls);
+			}
+		}
 		if(state.nbt == null) return;
 
 		NBTTagCompound nbt = (NBTTagCompound)state.nbt.copy();
@@ -376,6 +419,8 @@ public class NBTStructure {
 	private static class BlockState {
 		final BlockDefinition definition;
 		NBTTagCompound nbt;
+		String lootPool;
+		int lootRolls;
 
 		BlockState(BlockDefinition definition) {
 			this.definition = definition;
@@ -386,6 +431,7 @@ public class NBTStructure {
 		private NBTStructure structure;
 		private Definition definition;
 		private boolean heightSet;
+		private long completedWindows;
 
 		public Component() { }
 
@@ -410,6 +456,7 @@ public class NBTStructure {
 			nbt.setString("structure", structure.structureName);
 			if(definition != null) nbt.setString("definition", definition.id);
 			nbt.setBoolean("heightSet", heightSet);
+			nbt.setLong("completedWindows", completedWindows);
 		}
 
 		@Override
@@ -419,25 +466,51 @@ public class NBTStructure {
 			if(structure == null) structure = getOrLoad(new ResourceLocation(name));
 			definition = DEFINITIONS.get(nbt.getString("definition"));
 			heightSet = nbt.getBoolean("heightSet");
+			completedWindows = nbt.getLong("completedWindows");
 		}
 
 		@Override
 		public boolean addComponentParts(World world, Random rand, StructureBoundingBox box) {
 			if(structure == null) return false;
 			if(definition != null && definition.feature != null && !definition.feature.enabled(world)) return true;
+			boolean graded = definition != null && definition.heightStrategy == HeightStrategy.GRADED_SURFACE;
 			if(!heightSet) {
 				int total = 0;
 				int samples = 0;
-				for(int z = box.minZ; z <= box.maxZ; z++) {
-					for(int x = box.minX; x <= box.maxX; x++) {
-						total += world.getTopSolidOrLiquidBlock(x, z);
+				int wet = 0;
+				int lowest = 256, highest = 0;
+				int minX = graded ? Math.max(box.minX, boundingBox.minX) : box.minX;
+				int maxX = graded ? Math.min(box.maxX, boundingBox.maxX) : box.maxX;
+				int minZ = graded ? Math.max(box.minZ, boundingBox.minZ) : box.minZ;
+				int maxZ = graded ? Math.min(box.maxZ, boundingBox.maxZ) : box.maxZ;
+				for(int z = minZ; z <= maxZ; z++) {
+					for(int x = minX; x <= maxX; x++) {
+						int surface = world.getTopSolidOrLiquidBlock(x, z) - 1;
+						if(graded && (world.getBlock(x, surface, z).getMaterial().isLiquid()
+							|| world.getBlock(x, surface + 1, z).getMaterial().isLiquid())) wet++;
+						lowest = Math.min(lowest, surface);
+						highest = Math.max(highest, surface);
+						total += surface;
 						samples++;
 					}
 				}
-				setHeight((samples > 0 ? total / samples : 64) - 1);
+				int y = samples == 0 ? 63 : Math.floorDiv(total, samples);
+				if(graded) {
+					y -= structure.groundLevel;
+					if(samples == 0 || wet * 4 > samples || highest - lowest > 8 || y < 1
+						|| y + structure.size.y > world.getActualHeight()) return false;
+				}
+				setHeight(y);
 			}
 			if(definition != null && definition.feature != null && !definition.feature.acceptsHeight(boundingBox.minY)) return true;
-			return structure.build(world, boundingBox, box);
+			if(!graded) return structure.build(world, boundingBox, box, false);
+			int col = (Math.max(box.minX, boundingBox.minX) - boundingBox.minX + 15) / 16;
+			int row = (Math.max(box.minZ, boundingBox.minZ) - boundingBox.minZ + 15) / 16;
+			long bit = 1L << (row * 8 + col);
+			if((completedWindows & bit) != 0) return true;
+			if(!structure.build(world, boundingBox, box, true)) return false;
+			completedWindows |= bit;
+			return true;
 		}
 	}
 

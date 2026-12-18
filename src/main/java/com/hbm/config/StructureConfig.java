@@ -69,7 +69,13 @@ public class StructureConfig {
         STAPLER_BLIND(STRUCTURES, "staplerLandmarks.brokenBlind", 1, "weight"),
         STAPLER_POST(STRUCTURES, "staplerLandmarks.stillPost", 1, "weight"),
         STAPLER_CAIRN(STRUCTURES, "staplerLandmarks.echoCairn", 1, "weight"),
-        MINOTAUR_LABYRINTH(DUNGEONS, "minotaurLabyrinth", 240, "oneInChunks");
+        MINOTAUR_LABYRINTH(DUNGEONS, "minotaurLabyrinth", 240, "oneInChunks"),
+        GREAT_PYRAMIDS(STRUCTURES, "greatPyramids", 4, "oneInCandidates"),
+        TAX_ADMINISTRATION(STRUCTURES, "taxAdministration", 6, "oneInCandidates"),
+        DESERT_RESEARCH_SITE(STRUCTURES, "desertResearchSite", 7, "oneInCandidates"),
+        RESIDENTIAL_SUBURBS(STRUCTURES, "residentialSuburbs", 4, "oneInCandidates"),
+        INDUSTRIAL_STORAGE(STRUCTURES, "industrialStorage", 3, "oneInCandidates"),
+        UNDERGROUND_RESEARCH(DUNGEONS, "underground.researchFacility", 6, "oneInCandidates");
 
         public final String category;
         private final String family, frequencyKey;

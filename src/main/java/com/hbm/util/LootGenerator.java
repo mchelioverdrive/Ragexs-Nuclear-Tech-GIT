@@ -1,5 +1,9 @@
 package com.hbm.util;
 
+import com.hbm.config.StructureConfig;
+import net.minecraft.inventory.IInventory;
+import net.minecraft.util.WeightedRandomChestContent;
+
 import java.util.Random;
 
 import com.hbm.blocks.ModBlocks;
@@ -15,6 +19,12 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.world.World;
 
 public class LootGenerator {
+
+	public static void fillStructureInventory(Random random, IInventory inventory, WeightedRandomChestContent[] pool, int rolls) {
+		double factor = StructureConfig.lootAmountFactor;
+		if(factor > 0 && pool.length > 0 && rolls > 0)
+			WeightedRandomChestContent.generateChestContents(random, pool, inventory, Math.max(1, (int)Math.floor(rolls * factor)));
+	}
 
 	public static void setBlock(World world, int x, int y, int z) {
 		world.setBlock(x, y, z, ModBlocks.deco_loot);
