@@ -8165,3 +8165,11 @@ underworld.title.bolgia_9=BOLGIA IX
 underworld.title.bolgia_9.subtitle=Sowers of discord.
 underworld.title.bolgia_10=BOLGIA X
 underworld.title.bolgia_10.subtitle=Falsifiers.
+
+hbm.xf.resources.unknown=No petroleum survey for this area
+hbm.xf.resources.live=Petroleum estimate (%s)
+hbm.xf.resources.cached=Last petroleum survey (%s)
+hbm.xf.resources.oil=Oil blocks: %s   Oil sand: %s
+hbm.xf.resources.gas=Gas blocks: %s   Gas-bearing oil: %s
+hbm.xf.resources.bedrock=Renewable bedrock columns: %s
+hbm.xf.resources.chat=Petroleum estimate (%s) | Oil blocks: %s | Oil sand: %s | Gas blocks: %s | Gas-bearing oil: %s | Renewable bedrock columns: %s

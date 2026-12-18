@@ -43,3 +43,7 @@ Guardians can be passed using equipment-free trials at every progression difficu
 Opened the blocked eastern passage of Dis and persisted the Angel's portcullis state. Malebolge's sixth trench now has an illuminated alternate bridge, and existing passage chunks receive one-time terrain repairs. Lit road gates recognize authorized arrivals, while `/underworld objective` and named guardian trials explain the remaining requirements. Direct judgments retain their circle exemptions, and respawns recover a safe regional checkpoint.
 
 Nessus, Geryon, and Antaeus use improved passenger handling, and the Giants' Well has clearer dialogue, giant proportions, restraints, and a lowering animation. Eternal fire uses the registered vanilla fire animation. Underworld food and saturation stay full without vanilla natural regeneration or starvation, while the player's saved food state returns on departure.
+
+2026-12-18 03:32 — Show petroleum estimates on XenoFactions maps
+
+The optional XenoFactions integration shows biome-specific oil and natural gas estimates on the Earth Map and reports the current location when using the Territory Map. Surveys read RTM resource blocks in loaded terrain, cache recent observations and never load or generate chunks.
