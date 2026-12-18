@@ -41,7 +41,7 @@ public final class CommandUnderworld extends CommandBase {
             UnderworldProgress.showObjective(player);
             return;
         }
-        if(!sender.canCommandSenderUseCommand(2, getCommandName())) throw new CommandException("commands.generic.permission");
+        if(!canAdminister(sender)) throw new CommandException("commands.generic.permission");
         switch(args[0].toLowerCase(Locale.ROOT)) {
             case "enter":
                 length(sender, args, 1);
@@ -245,7 +245,7 @@ public final class CommandUnderworld extends CommandBase {
 
     @Override
     public List addTabCompletionOptions(ICommandSender sender, String[] args) {
-        if(!sender.canCommandSenderUseCommand(2, getCommandName()))
+        if(!canAdminister(sender))
             return args.length == 1 ? getListOfStringsMatchingLastWord(args, "objective") : null;
         if(args.length == 1) return getListOfStringsMatchingLastWord(args, SUBCOMMANDS);
         if(args.length == 2) {
@@ -277,6 +277,10 @@ public final class CommandUnderworld extends CommandBase {
                 return getListOfStringsMatchingLastWord(args, MinecraftServer.getServer().getAllUsernames());
         }
         return null;
+    }
+
+    private boolean canAdminister(ICommandSender sender) {
+        return !UnderworldRestrictions.confined(sender) && sender.canCommandSenderUseCommand(2, getCommandName());
     }
 
     private static List matching(String[] args, Collection<String> names) {

@@ -296,6 +296,8 @@ The entry format is `modid:item_or_block meta min max`.
 
 `/underworld objective` is available to all Underworld visitors. The other subcommands require operator permission level 2. Teleportation and entity spawning use the issuing player. The console can release players and inspect or edit records.
 
+While inside the Underworld, players whose UUIDs appear in `specialJudgmentUUIDs` can use the objective, help, player list, private messages, and emotes through Forge command dispatch. The server blocks other commands from these players, including commands that an administrative mod would ordinarily permit. An unrestricted operator or the console can use `/underworld release <player>`.
+
 | Command | Effect |
 | --- | --- |
 | `/underworld objective` | Show the current route, guardian trial, or required interaction. |

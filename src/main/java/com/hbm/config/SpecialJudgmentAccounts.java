@@ -78,4 +78,8 @@ final class SpecialJudgmentAccounts {
         return BOBCAT_ID.equals(id) || ids.contains(id)
                 || name != null && (BOBCAT_NAME.equalsIgnoreCase(name) || names.contains(name.toLowerCase(Locale.ROOT)));
     }
+
+    boolean containsUuid(UUID id) {
+        return ids.contains(id);
+    }
 }

@@ -33,6 +33,10 @@ public final class UnderworldConfig {
         return specialJudgment && specialAccounts.matches(id, username);
     }
 
+    public static boolean restrictsUnderworldAccess(UUID id) {
+        return specialAccounts.containsUuid(id);
+    }
+
     public static void loadFromConfig(Configuration config) {
         String category = "underworld";
         config.setCategoryComment(category, "The nine circles of the Underworld. Restart after changing these values.");
@@ -65,7 +69,7 @@ public final class UnderworldConfig {
                 config.get(category, "specialJudgmentUsernames", SpecialJudgmentAccounts.defaultNames(),
                         "Case-insensitive account names for special judgment. HbMinecraft also qualifies independently.").getStringList(),
                 config.get(category, "specialJudgmentUUIDs", SpecialJudgmentAccounts.defaultIds(),
-                        "Account UUIDs for special judgment, checked before username fallbacks. Use canonical dashed UUIDs.").getStringList());
+                        "Account UUIDs for special judgment and confinement rules within the Underworld. Use canonical dashed UUIDs.").getStringList());
         atmosphere = config.getBoolean("atmosphere", category, true,
                 "Enable local fog, ambient sounds and ferryman messages. Use the same setting on clients for fog.");
         biomeBaseID = config.getInt("biomeBaseID", category, 96, 40, 245,

@@ -164,6 +164,7 @@ public class TileEntityMachineTeleporter extends TileEntityLoadedBase implements
 	}
 
 	public void teleport(Entity entity) {
+		if(com.hbm.world.underworld.UnderworldRestrictions.confined(entity)) return;
 		
 		if(this.energyQuanta < consumption) return;
 		if(entity.dimension != this.targetDim && tank.getFill() < flucu) return; // N-MASS is required for cross-dimension teleporting
@@ -211,6 +212,7 @@ public class TileEntityMachineTeleporter extends TileEntityLoadedBase implements
 	
 	/** Teleports a player to a different dimension, gracefully copied from ServerConfigurationManager */
 	public static boolean teleportPlayerInterdimensionally(EntityPlayerMP player, double x, double y, double z, int dim) {
+		if(com.hbm.world.underworld.UnderworldRestrictions.confined(player)) return false;
 		
 		int prevDim = player.dimension;
 		WorldServer prevWorld = player.mcServer.worldServerForDimension(prevDim);

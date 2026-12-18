@@ -14,7 +14,10 @@ public final class WormTeleporter extends Teleporter {
     @Override public boolean makePortal(Entity e) { return false; }
     public static void transfer(EntityPlayerMP p, WorldServer destination, double x, double y, double z) {
         p.mountEntity(null);
-        if(p.dimension != destination.provider.dimensionId) p.mcServer.getConfigurationManager().transferPlayerToDimension(p, destination.provider.dimensionId, new WormTeleporter(destination, x, y, z));
+        if(p.dimension != destination.provider.dimensionId) {
+            p.mcServer.getConfigurationManager().transferPlayerToDimension(p, destination.provider.dimensionId, new WormTeleporter(destination, x, y, z));
+            if(p.worldObj != destination || p.dimension != destination.provider.dimensionId) return;
+        }
         p.playerNetServerHandler.setPlayerLocation(x, y, z, p.rotationYaw, 0);
         p.motionX = p.motionY = p.motionZ = 0;
         p.fallDistance = 0;

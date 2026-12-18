@@ -11,11 +11,17 @@ import cpw.mods.fml.common.eventhandler.EventPriority;
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 import cpw.mods.fml.common.gameevent.PlayerEvent.PlayerLoggedInEvent;
 import cpw.mods.fml.common.gameevent.PlayerEvent.PlayerLoggedOutEvent;
+import cpw.mods.fml.common.gameevent.PlayerEvent.PlayerRespawnEvent;
 import cpw.mods.fml.common.gameevent.PlayerEvent.PlayerChangedDimensionEvent;
 import cpw.mods.fml.common.gameevent.TickEvent;
 import cpw.mods.fml.common.registry.EntityRegistry;
 import cpw.mods.fml.relauncher.ReflectionHelper;
 import net.minecraft.entity.Entity;
+import net.minecraft.command.CommandException;
+import net.minecraft.command.CommandHelp;
+import net.minecraft.command.server.CommandEmote;
+import net.minecraft.command.server.CommandListPlayers;
+import net.minecraft.command.server.CommandMessage;
 import net.minecraft.entity.monster.IMob;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.EntityPlayerMP;
@@ -31,7 +37,9 @@ import net.minecraft.world.World;
 import net.minecraft.world.WorldServer;
 import net.minecraftforge.common.DimensionManager;
 import net.minecraftforge.common.util.FakePlayer;
+import net.minecraftforge.event.CommandEvent;
 import net.minecraftforge.event.entity.EntityJoinWorldEvent;
+import net.minecraftforge.event.entity.living.EnderTeleportEvent;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.event.entity.living.LivingEvent.LivingUpdateEvent;
 import net.minecraftforge.event.entity.living.LivingSpawnEvent;
@@ -97,8 +105,31 @@ public final class UnderworldEvents {
     public void login(PlayerLoggedInEvent event) {
         if(!(event.player instanceof EntityPlayerMP)) return;
         EntityPlayerMP player = (EntityPlayerMP) event.player;
+        UnderworldRestrictions.apply(player);
         ExecutionLedger.count(player);
         if(inside(player.worldObj) && UnderworldGreed.isBound(player)) UnderworldGreed.showObjective(player);
+    }
+
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public void respawn(PlayerRespawnEvent event) {
+        if(event.player instanceof EntityPlayerMP && inside(event.player.worldObj))
+            UnderworldRestrictions.apply((EntityPlayerMP) event.player);
+    }
+
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public void command(CommandEvent event) {
+        if(!UnderworldRestrictions.confined(event.sender)) return;
+        Class<?> type = event.command.getClass();
+        if(type == CommandHelp.class || type == CommandListPlayers.class || type == CommandMessage.class
+                || type == CommandEmote.class || type == CommandUnderworld.class && event.parameters.length == 1
+                && "objective".equalsIgnoreCase(event.parameters[0])) return;
+        event.exception = new CommandException("commands.generic.permission");
+        event.setCanceled(true);
+    }
+
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public void enderTeleport(EnderTeleportEvent event) {
+        if(UnderworldRestrictions.confined(event.entityLiving)) event.setCanceled(true);
     }
 
     @SubscribeEvent
@@ -118,6 +149,7 @@ public final class UnderworldEvents {
         if(player.dimension != event.toDim || event.fromDim == event.toDim) return;
         HbmPlayerProps props = HbmPlayerProps.getData(player);
         if(inside(player.worldObj)) {
+            UnderworldRestrictions.apply(player);
             if(props.underworldLanding != PORTAL_RECOVERY && props.underworldLanding != LOCAL_RESPAWN)
                 UnderworldPossessions.clear(player, UnderworldConfig.clearInventoryOnEntry, UnderworldConfig.clearExperienceOnEntry);
             return;
@@ -127,6 +159,7 @@ public final class UnderworldEvents {
             props.underworldLanding = PORTAL_RECOVERY;
             return;
         }
+        UnderworldRestrictions.apply(player);
         UnderworldPossessions.clear(player, UnderworldConfig.clearInventoryOnEscape, UnderworldConfig.clearExperienceOnEscape);
         DiseaseManager.remove(player, UnderworldAffliction.ID);
         HbmLivingProps.setTemperature(player, 0);
@@ -226,6 +259,7 @@ public final class UnderworldEvents {
             props.underworldFerryPassage = false;
             return;
         }
+        UnderworldRestrictions.apply(player);
         if(props.underworldFerryPassage && !(player.ridingEntity instanceof UnderworldFerry)) {
             UnderworldFerry.Route route = props.underworldProgress.ferry == 2 ? UnderworldFerry.Route.STYX : UnderworldFerry.Route.ACHERON;
             recoverPassenger(player, route, route.far(player.posX));

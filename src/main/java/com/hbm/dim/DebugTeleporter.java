@@ -59,6 +59,7 @@ public class DebugTeleporter extends Teleporter {
 	}
 
 	private void runTeleport() {
+		if(com.hbm.world.underworld.UnderworldRestrictions.confined(playerMP)) return;
 		ServerConfigurationManager manager = playerMP.mcServer.getConfigurationManager();
 
 		// Store these since they change after transfer

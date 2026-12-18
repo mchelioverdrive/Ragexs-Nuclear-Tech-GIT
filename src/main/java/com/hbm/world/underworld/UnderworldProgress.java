@@ -298,7 +298,8 @@ public final class UnderworldProgress {
     }
 
     private static boolean canBypass(EntityPlayerMP player, State state) {
-        return player.capabilities.isCreativeMode || state.adminAccess && player.canCommandSenderUseCommand(2, "underworld");
+        return !UnderworldRestrictions.confined(player)
+                && (player.capabilities.isCreativeMode || state.adminAccess && player.canCommandSenderUseCommand(2, "underworld"));
     }
 
     private static int bit(UnderworldRegion region) {
