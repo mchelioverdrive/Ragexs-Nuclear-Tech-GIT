@@ -55,3 +55,7 @@ The server now suppresses Creative mode and elevated commands for players listed
 2026-12-18 04:52 — Add McDonald's cashier and food orders
 
 New restaurant builds spawn a cashier who sells existing RTM foods for five to seven emeralds. The server fills one in five orders correctly and substitutes a different menu item otherwise. Each purchase sends one randomized cashier line, with consecutive repeats excluded. Chicken nuggets, cheese quesadillas, and strawberry ice cream now have portion-based hunger and saturation values.
+
+2026-12-18 04:52 — Distribute oil and natural gas by biome
+
+New deposits use the world seed and source chunk to vary their size or frequency. Deserts produce more oil and gas on average, and both biome multipliers are configurable. Saved terrain skips the petroleum terrain pass on reload. Existing extraction rates and fluid storage continue to use the same rules.

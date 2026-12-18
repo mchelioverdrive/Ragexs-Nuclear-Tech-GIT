@@ -29,14 +29,19 @@ public class OilSpot {
 		}
 	}
 
-	/** One surface point, also used by the chunk-sliced world-generation path. */
 	public static void generatePoint(World world, Random random, int rX, int rZ) {
+		generatePoint(world, random, rX, rZ, false);
+	}
+
+	/** World generation can mark the surface without replacing oil sand deposits. */
+	public static void generatePoint(World world, Random random, int rX, int rZ, boolean preserveOilSand) {
 			int rY = world.getHeightValue(rX, rZ);
 
 			for(int y = rY; y > rY - 4; y--) {
 
 				Block below = world.getBlock(rX, y - 1, rZ);
 				Block ground = world.getBlock(rX, y, rZ);
+				if(preserveOilSand && ground == ModBlocks.ore_oil_sand) break;
 				int meta = world.getBlockMetadata(rX, y, rZ);
 
 				/* don't affect mustard willows */

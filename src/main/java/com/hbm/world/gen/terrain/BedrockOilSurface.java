@@ -31,7 +31,7 @@ public class BedrockOilSurface implements IWorldGenerator {
 				int px = x + Math.max(-32, Math.min(32, (int)(points.nextGaussian() * 5)));
 				int pz = z + Math.max(-32, Math.min(32, (int)(points.nextGaussian() * 5)));
 				if(px >= minX && px < minX + 16 && pz >= minZ && pz < minZ + 16)
-					OilSpot.generatePoint(world, new Random(seed + i * 0x9E3779B97F4A7C15L), px, pz);
+					OilSpot.generatePoint(world, new Random(seed + i * 0x9E3779B97F4A7C15L), px, pz, true);
 			}
 		}
 	}
