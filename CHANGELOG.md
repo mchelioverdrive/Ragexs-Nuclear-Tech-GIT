@@ -44,6 +44,10 @@ Opened the blocked eastern passage of Dis and persisted the Angel's portcullis s
 
 Nessus, Geryon, and Antaeus use improved passenger handling, and the Giants' Well has clearer dialogue, giant proportions, restraints, and a lowering animation. Eternal fire uses the registered vanilla fire animation. Underworld food and saturation stay full without vanilla natural regeneration or starvation, while the player's saved food state returns on departure.
 
+2026-12-18 04:51 — Add delayed food and energy drink aftereffects
+
+Fast foods and energy drinks can cause individually configurable nausea, weakness, hunger, and mining fatigue. Pending effects persist in player saves and take hold after about 30 real-world minutes or completed bed sleep. Repeated consumption keeps a single pending dose per potion type.
+
 2026-12-18 03:30 — Enforce Underworld confinement for listed UUIDs
 
 The server now suppresses Creative mode and elevated commands for players listed in `specialJudgmentUUIDs` inside the Underworld. It blocks unauthorized teleportation and dimension transfers while keeping checkpoints, progression, and operator release available. Players who enter in Creative return to that mode on authorized departure.
