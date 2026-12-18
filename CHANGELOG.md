@@ -59,3 +59,7 @@ New restaurant builds spawn a cashier who sells existing RTM foods for five to s
 2026-12-18 04:52 — Distribute oil and natural gas by biome
 
 New deposits use the world seed and source chunk to vary their size or frequency. Deserts produce more oil and gas on average, and both biome multipliers are configurable. Saved terrain skips the petroleum terrain pass on reload. Existing extraction rates and fluid storage continue to use the same rules.
+
+2026-12-18 03:32 — Show petroleum estimates on XenoFactions maps
+
+The optional XenoFactions integration shows biome-specific oil and natural gas estimates on the Earth Map and reports the current location when using the Territory Map. Surveys read RTM resource blocks in loaded terrain, cache recent observations and never load or generate chunks.

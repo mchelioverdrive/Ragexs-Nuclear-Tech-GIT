@@ -48,6 +48,7 @@ public class HbmWorld {
 		registerWorldGen(new BossArenaGenerator(), 4);
 		SettlementGenerator.register();
 		MinecraftForge.EVENT_BUS.register(new OverworldLargeTerrain());
+		com.hbm.compat.xenofactions.ResourceMapServer.register();
 		
 		worldGenerator = new NTMWorldGenerator();
 		registerWorldGen(worldGenerator, 1); //Ideally, move everything over from HbmWorldGen to NTMWorldGenerator

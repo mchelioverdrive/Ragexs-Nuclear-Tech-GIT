@@ -73,6 +73,13 @@ public class WorldUtil {
 			return biome == null ? BiomeGenBase.plains : biome;
 		}
 
+		/** Reads the recorded biome without consulting the world or altering the chunk. */
+		public BiomeGenBase getStored(int x, int z) {
+			int index = (z & 15) << 4 | (x & 15);
+			int id = shorts != null ? shorts[index] & 65535 : bytes[index] & 255;
+			return id == (shorts != null ? 65535 : 255) ? null : BiomeGenBase.getBiome(id);
+		}
+
 		public boolean setIfChanged(int x, int z, BiomeGenBase original, BiomeGenBase biome) {
 			if(biome == null || biome.biomeID == original.biomeID) return false;
 			int index = (z & 15) << 4 | (x & 15);
