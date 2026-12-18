@@ -117,6 +117,14 @@ Immurement, Ishikozume and Poena Cullei leave environmental exposure to Minecraf
 
 Transport requires a normal respawn. Vanilla Hardcore retains its usual death handling.
 
+## Food and energy drink aftereffects
+
+Each applicable item has its own category under `food_aftereffects` in `config/hbm.cfg`. The categories cover the Flesh Burger, Chicken Nugget, canned pizza, hotdogs and Chinese food, and the Smart, Creature, Red Bomb and Overcharge energy drinks.
+
+Set `nauseaSeconds`, `weaknessSeconds`, `hungerSeconds`, or `fatigueSeconds` to control each item's level I effects. Fatigue uses vanilla Mining Fatigue. Durations range from 0 to 300 seconds. Set a duration to 0 to disable that effect for the item. Restart to apply changes to future consumptions.
+
+Aftereffects take hold about 30 real-world minutes after consumption or when the player next wakes from completed bed sleep, whichever comes first. An effect that becomes due offline takes hold when the player returns. Each potion type retains its first pending dose and deadline. Repeated consumption adds no duration or levels to that pending dose, and stronger active effects take precedence.
+
 ## Live server configuration reload
 
 `/rntconfig reload` (operator level 2, including the server console and integrated server) rereads `config/hbm.cfg` with the existing Forge configuration parser. It validates the file and supported values before applying anything. Invalid types, numbers, booleans or activation modes, unfinished categories/lists, and read failures retain the previous runtime configuration and report an error. Invalid numeric values outside their supported ranges reject a live reload. The command does not rewrite the file.
