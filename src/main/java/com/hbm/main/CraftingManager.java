@@ -1314,6 +1314,8 @@ public class CraftingManager {
 
 		addRecipeAuto(new ItemStack(ModItems.fluid_identifier_multi), new Object[] { "D", "C", "P", 'D', "dye", 'C', DictFrame.fromOne(ModItems.circuit, EnumCircuitType.ANALOG), 'P', IRON.plate() });
 		addRecipeAuto(new ItemStack(ModItems.stapler), new Object[] { "PPB", "  B", "PPP", 'P', STEEL.plate(), 'B', STEEL.bolt() });
+		addRecipeAuto(ItemBattery.getEmptyBattery(ModItems.cattle_prod), new Object[] {
+				"  P", " C ", "B  ", 'P', STEEL.bolt(), 'C', ModItems.coil_copper, 'B', ModItems.battery_generic });
 		addShapelessAuto(new ItemStack(ModItems.staples, 16), STEEL.wireFine());
 
 		//addShapelessAuto(ItemBattery.getEmptyBattery(ModItems.anchor_remote), new Object[] { DIAMOND.gem(), ModItems.ducttape, DictFrame.fromOne(ModItems.circuit, EnumCircuitType.BASIC) });

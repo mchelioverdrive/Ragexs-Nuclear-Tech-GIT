@@ -32,6 +32,10 @@ Radiation is a persistent environmental and item hazard. Practical rules:
 - Do not store radioactive materials in common player inventory unless you know the shielding behavior.
 - Server administrators can clear or set chunk radiation with `/ntmrad`, but players should assume radiation is persistent unless cleaned up.
 
+## Electric cattle prod
+
+Craft the prod from a steel bolt, a copper coil and a NiMH battery. Charge it in an RTM Charger, then right-click an unmounted cow, sheep, pig, chicken or horse to make it try to flee without damage. Each discharge uses 25 J. A full charge provides 20 discharges. The `11_tools` config controls the flee duration, movement speed and cooldown between discharges from the same prod.
+
 ## Grenade use
 
 Grenades are single-item stacks. Hold the use button to draw back a throw—the same pullback animation used by bows appears while charging—then release it. Throw power follows the standard bow draw curve, so a longer hold produces a faster, farther throw up to the normal grenade throw speed. Very brief taps do not release a grenade.
