@@ -75,6 +75,7 @@ public class StructureConfig {
         DESERT_RESEARCH_SITE(STRUCTURES, "desertResearchSite", 7, "oneInCandidates"),
         RESIDENTIAL_SUBURBS(STRUCTURES, "residentialSuburbs", 4, "oneInCandidates"),
         INDUSTRIAL_STORAGE(STRUCTURES, "industrialStorage", 3, "oneInCandidates"),
+        MEAT_PROCESSING_FACILITY(STRUCTURES, "scattered.meatProcessingFacility", 1, "weight"),
         UNDERGROUND_RESEARCH(DUNGEONS, "underground.researchFacility", 6, "oneInCandidates");
 
         public final String category;

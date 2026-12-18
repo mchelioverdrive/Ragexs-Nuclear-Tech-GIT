@@ -60,6 +60,10 @@ New restaurant builds spawn a cashier who sells existing RTM foods for five to s
 
 Added Great Pyramids, the Alder County Tax Office, the Dry Basin Field Annex, residential suburbs with paved roads, the abandoned Lark Freight Storage Yard, and the underground Pine Ridge research facility. The sites use original NBT templates, biome and terrain rules, and existing RTM loot pools. Each site has its own world generation controls and can appear during new exploration.
 
+2026-12-18 16:39 — Add industrial meat processing
+
+The Meat Processing Plant uses electricity to turn raw beef, pork, and chicken into processed meat, rendered animal fat, and applicable leather or feathers. It supports automated item handling and displays batch progress and operating status. Configurable processing facilities can generate in new Overworld terrain with hoppers, chests, and a power connection.
+
 2026-12-18 04:52 — Distribute oil and natural gas by biome
 
 New deposits use the world seed and source chunk to vary their size or frequency. Deserts produce more oil and gas on average, and both biome multipliers are configurable. Saved terrain skips the petroleum terrain pass on reload. Existing extraction rates and fluid storage continue to use the same rules.

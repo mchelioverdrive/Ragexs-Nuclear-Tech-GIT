@@ -6,6 +6,7 @@ import com.hbm.world.gen.NTMWorldGenerator;
 import com.hbm.world.gen.component.BunkerComponents;
 import com.hbm.world.gen.component.BunkerComponents.BunkerStart;
 import com.hbm.world.gen.component.CivilianFeatures;
+import com.hbm.world.gen.component.MeatProcessingFacility;
 import com.hbm.world.gen.component.OfficeFeatures;
 import com.hbm.world.gen.component.RuinFeatures;
 import com.hbm.world.gen.component.SiloComponent;
@@ -69,5 +70,6 @@ public class HbmWorld {
 		RuinFeatures.registerComponents();
 		BunkerComponents.registerComponents();
 		MapGenStructureIO.func_143031_a(SiloComponent.class, "NTMSiloComponent");
+		MapGenStructureIO.func_143031_a(MeatProcessingFacility.class, "NTMMeatProcessing");
 	}
 }
