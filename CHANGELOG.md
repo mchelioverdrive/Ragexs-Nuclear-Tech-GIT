@@ -79,3 +79,7 @@ New deposits use the world seed and source chunk to vary their size or frequency
 2026-12-18 03:32 — Show petroleum estimates on XenoFactions maps
 
 The optional XenoFactions integration shows biome-specific oil and natural gas estimates on the Earth Map and reports the current location when using the Territory Map. Surveys read RTM resource blocks in loaded terrain, cache recent observations and never load or generate chunks.
+
+2026-12-18 16:38 — Add configurable farm diseases
+
+Added screwworm and botfly infestations, bubonic plague, anthrax, hoof rot, and coccidiosis with fictional block exposures, visible symptoms, and craftable treatments. Cases recover on their own, and each primary case can pass the illness to at most one other host. Stages, contact attempts, and temporary immunity persist in the existing entity disease data.

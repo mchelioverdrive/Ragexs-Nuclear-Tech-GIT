@@ -5,6 +5,7 @@ import java.util.Locale;
 
 import com.hbm.handler.disease.DiseaseHost;
 import com.hbm.handler.disease.DiseaseManager;
+import com.hbm.handler.disease.FarmDisease;
 import com.hbm.handler.disease.Infection;
 import com.hbm.handler.disease.Pathogen;
 import com.hbm.handler.disease.Rabies;
@@ -26,19 +27,21 @@ public final class CommandDisease extends CommandBase {
 	@Override public String getCommandName() { return "ntmdisease"; }
 	@Override public int getRequiredPermissionLevel() { return 2; }
 	@Override public String getCommandUsage(ICommandSender sender) {
-		return "/ntmdisease <inspect|clear> <player|entityId> [rabies|deep_root] | "
-				+ "/ntmdisease infect <player|entityId> deep_root | /ntmdisease stage <player|entityId> deep_root "
+		return "/ntmdisease <inspect|clear> <player|entityId> [rabies|deep_root|farm disease ID] | "
+				+ "/ntmdisease infect <player|entityId> <deep_root|farm disease ID> | /ntmdisease stage <player|entityId> deep_root "
 				+ "<EXPOSURE|ROOTS|CONTRACTION|BULBS|SPROUTS|TERMINAL>";
 	}
 
 	@Override public void processCommand(ICommandSender sender, String[] args) {
 		if(args.length < 2) throw new WrongUsageException(getCommandUsage(sender));
 		boolean infect = "infect".equals(args[0]), selectStage = "stage".equals(args[0]);
+		Pathogen requested = args.length >= 3 ? DiseaseManager.pathogen(args[2]) : null;
+		boolean farm = requested instanceof FarmDisease;
 		if(infect || selectStage) {
-			if(args.length != (selectStage ? 4 : 3) || !DeepRootDisease.ID.equals(args[2]))
+			if(args.length != (selectStage ? 4 : 3) || !(DeepRootDisease.ID.equals(args[2]) || infect && farm))
 				throw new WrongUsageException(getCommandUsage(sender));
 		} else if((args.length != 2 && args.length != 3) || !("inspect".equals(args[0]) || "clear".equals(args[0]))
-				|| args.length == 3 && !(Rabies.ID.equals(args[2]) || DeepRootDisease.ID.equals(args[2])))
+				|| args.length == 3 && !(Rabies.ID.equals(args[2]) || DeepRootDisease.ID.equals(args[2]) || farm))
 			throw new WrongUsageException(getCommandUsage(sender));
 		DeepRootDisease.Stage requestedStage = DeepRootDisease.Stage.EXPOSURE;
 		if(selectStage) {
@@ -52,6 +55,22 @@ public final class CommandDisease extends CommandBase {
 		else entity = getPlayer(sender, args[1]);
 		if(!(entity instanceof EntityLivingBase)) throw new WrongUsageException("Target must be a loaded living entity in the sender's dimension, or an online player.");
 		EntityLivingBase host = (EntityLivingBase) entity;
+		if(farm) {
+			FarmDisease disease = (FarmDisease) requested;
+			String status;
+			if(infect) {
+				if(!DiseaseManager.infect(host, disease, "command", sender.getCommandSenderName()))
+					throw new CommandException("Target must be a living, susceptible Overworld host. Check the illness settings, current infection and immunity.");
+				status = disease.id() + " infection created.";
+			} else if("clear".equals(args[0])) {
+				status = DiseaseManager.remove(host, disease.id()) ? disease.id() + " record removed." : "No " + disease.id() + " record.";
+			} else {
+				Infection infection = DiseaseHost.get(host).infections.get(disease.id());
+				status = infection == null ? "No " + disease.id() + " record." : disease.describe(host, infection);
+			}
+			sender.addChatMessage(new ChatComponentText(host.getCommandSenderName() + " (ID=" + host.getEntityId() + "): " + status));
+			return;
+		}
 		if(infect || selectStage) {
 			Pathogen pathogen = DiseaseManager.pathogen(DeepRootDisease.ID);
 			if(!pathogen.enabled()) throw new CommandException("Deep Root Disease is disabled. Both Gemini and Deep Root Disease settings must be enabled.");
@@ -117,8 +136,13 @@ public final class CommandDisease extends CommandBase {
 		if(args.length == 2 && (debug || diagnostic))
 			return getListOfStringsMatchingLastWord(args, MinecraftServer.getServer().getAllUsernames());
 		if(args.length == 3) {
-			if(debug) return getListOfStringsMatchingLastWord(args, DeepRootDisease.ID);
-			if(diagnostic) return getListOfStringsMatchingLastWord(args, Rabies.ID, DeepRootDisease.ID);
+			if("stage".equals(args[0])) return getListOfStringsMatchingLastWord(args, DeepRootDisease.ID);
+			if(debug || diagnostic) {
+				List<String> names = FarmDisease.ids();
+				names.add(0, DeepRootDisease.ID);
+				if(diagnostic) names.add(0, Rabies.ID);
+				return getListOfStringsMatchingLastWord(args, names.toArray(new String[names.size()]));
+			}
 		}
 		if(args.length == 4 && "stage".equals(args[0]) && DeepRootDisease.ID.equals(args[2])) {
 			DeepRootDisease.Stage[] stages = DeepRootDisease.Stage.values();
