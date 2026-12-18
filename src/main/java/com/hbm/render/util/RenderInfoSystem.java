@@ -147,6 +147,11 @@ public class RenderInfoSystem {
 		inbox.put(id, entry);
 	}
 
+	public static void clear(int id) {
+		inbox.remove(id);
+		messages.remove(id);
+	}
+
 	public static class InfoEntry implements Comparable {
 
 		String text;

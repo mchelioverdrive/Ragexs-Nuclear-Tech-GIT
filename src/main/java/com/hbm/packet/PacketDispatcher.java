@@ -112,6 +112,7 @@ public class PacketDispatcher {
         wrapper.registerMessage(UnderworldTitlePacket.Handler.class, UnderworldTitlePacket.class, i++, Side.CLIENT);
         wrapper.registerMessage(ResourceMapPacket.Handler.class, ResourceMapPacket.class, i++, Side.SERVER);
         wrapper.registerMessage(ResourceMapPacket.ResultHandler.class, ResourceMapPacket.Result.class, i++, Side.CLIENT);
+        wrapper.registerMessage(RestraintInputPacket.Handler.class, RestraintInputPacket.class, i++, Side.SERVER);
 	}
 	
 }

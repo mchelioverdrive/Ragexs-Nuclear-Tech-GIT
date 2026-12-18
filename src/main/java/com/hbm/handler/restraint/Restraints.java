@@ -16,8 +16,11 @@ import com.hbm.entity.mob.gemini.EntityFakePerson;
 import com.hbm.handler.GeminiCaptures;
 import com.hbm.items.ModItems;
 import com.hbm.items.weapon.ItemTaser;
+import com.hbm.main.ServerProxy;
 import com.hbm.packet.PacketDispatcher;
+import com.hbm.packet.toclient.PlayerInformPacket;
 import com.hbm.packet.toclient.RestraintPacket;
+import com.hbm.packet.toserver.RestraintInputPacket;
 import com.hbm.tileentity.machine.TileEntityRestraintDevice;
 import com.hbm.util.ArmorUtil;
 import cpw.mods.fml.common.eventhandler.EventPriority;
@@ -59,6 +62,7 @@ import net.minecraftforge.common.ForgeHooks;
 import net.minecraftforge.event.entity.EntityEvent.EntityConstructing;
 import net.minecraftforge.event.entity.living.LivingAttackEvent;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
+import net.minecraftforge.event.entity.living.LivingHurtEvent;
 import net.minecraftforge.event.entity.living.LivingEvent.LivingUpdateEvent;
 import net.minecraftforge.event.entity.player.AttackEntityEvent;
 import net.minecraftforge.event.entity.player.EntityInteractEvent;
@@ -69,6 +73,7 @@ import net.minecraftforge.event.entity.player.PlayerUseItemEvent;
 public final class Restraints {
     private static final UUID SPEED = UUID.fromString("14f1512a-bf1c-4dfe-909c-c77679e7e7c1");
     private static final UUID RECOVERY_WEAKNESS = UUID.fromString("d91e9e58-233a-4516-a830-0668d23a8d94");
+    private static final int INPUT_TIMEOUT = 12;
     private final Map<World, Map<Integer, UUID>> anchors = new WeakHashMap<World, Map<Integer, UUID>>();
     public static final DamageSource INJECTION = new DamageSource("rntInjection").setDamageBypassesArmor();
     public static final DamageSource BLADE = new DamageSource("rntBlade").setDamageBypassesArmor();
@@ -114,25 +119,30 @@ public final class Restraints {
         return target instanceof EntityLiving && (target instanceof IMob ? settings.hostile : settings.passive);
     }
 
-    private static void useTaser(EntityPlayer player, EntityLivingBase target, ItemStack held) {
-        if(player.worldObj.isRemote || !player.isEntityAlive() || player.isUsingItem()
-                || player.getDistanceSqToEntity(target) >= 36 || !player.canEntityBeSeen(target)) return;
+    private static boolean taserReady(EntityPlayer player, EntityLivingBase target, ItemStack held, boolean feedback) {
         TaserValues settings = RestraintConfig.taser;
         RestraintState victim = RestraintState.get(target);
-        if(!canStun(player, target, settings) || victim.incapacitated() || victim.device) return;
+        if(!canStun(player, target, settings) || victim.incapacitated() || victim.device) return false;
         RestraintState user = RestraintState.get(player);
         long now = MinecraftServer.getServer().worldServerForDimension(0).getTotalWorldTime();
-        if(now < user.nextTaserUse) return;
-        ItemTaser taser = (ItemTaser) held.getItem();
-        if(taser.getStoredEnergyQuanta(held) < ItemTaser.DISCHARGE_QUANTA) {
-            message(player, "item.taser.empty");
-            return;
+        if(now < user.nextTaserUse) return false;
+        if(((ItemTaser) held.getItem()).getStoredEnergyQuanta(held) < ItemTaser.DISCHARGE_QUANTA) {
+            if(feedback) message(player, "item.taser.empty");
+            return false;
         }
+        return true;
+    }
+
+    private static void useTaser(EntityPlayer player, EntityLivingBase target, ItemStack held) {
+        TaserValues settings = RestraintConfig.taser;
+        RestraintState victim = RestraintState.get(target);
+        RestraintState user = RestraintState.get(player);
+        long now = MinecraftServer.getServer().worldServerForDimension(0).getTotalWorldTime();
         DamageSource discharge = new EntityDamageSource("electricity", player).setDamageBypassesArmor();
         if(settings.damage > 0 ? !target.attackEntityFrom(discharge, settings.damage) : ForgeHooks.onLivingAttack(target, discharge, 0)) return;
 
         user.nextTaserUse = now + settings.cooldown;
-        taser.extractEnergyQuanta(held, ItemTaser.DISCHARGE_QUANTA);
+        ((ItemTaser) held.getItem()).extractEnergyQuanta(held, ItemTaser.DISCHARGE_QUANTA);
         player.inventory.markDirty();
         player.openContainer.detectAndSendChanges();
         target.worldObj.playSoundAtEntity(target, "hbm:weapon.sparkShoot", 0.6F, 1.1F);
@@ -383,11 +393,15 @@ public final class Restraints {
         }
     }
     @SubscribeEvent public void logout(cpw.mods.fml.common.gameevent.PlayerEvent.PlayerLoggedOutEvent event) {
-        RestraintState.get(event.player).stunTicks = 0;
+        RestraintState state = RestraintState.get(event.player);
+        state.interaction = null;
+        state.stunTicks = 0;
         releaseOwned(event.player, event.player.worldObj);
     }
     @SubscribeEvent public void dimension(cpw.mods.fml.common.gameevent.PlayerEvent.PlayerChangedDimensionEvent event) {
+        cancelInteraction(event.player);
         RestraintState state = RestraintState.get(event.player);
+        state.interactionInput = null;
         if(state.stunned()) {
             state.stunTicks = 0;
             state.correctStunPosition = false;
@@ -420,12 +434,17 @@ public final class Restraints {
         if(blocked(event.entityPlayer)) event.setCanceled(true);
     }
 
+    public static boolean isApplicationTool(ItemStack held) {
+        return held != null && (held.getItem() == ModItems.handcuffs || held.getItem() == ModItems.straight_jacket
+                || held.getItem() == ModItems.tranquilizer_syringe || held.getItem() == ModItems.taser);
+    }
+
     @SubscribeEvent(priority = EventPriority.LOWEST) public void taserInteract(EntityInteractEvent event) {
         EntityPlayer player = event.entityPlayer;
         ItemStack held = player.getHeldItem();
         if(held == null || held.getItem() != ModItems.taser || !(event.target instanceof EntityLivingBase)) return;
         event.setCanceled(true);
-        if(!blocked(player)) useTaser(player, (EntityLivingBase) event.target, held);
+        beginInteraction(player, (EntityLivingBase) event.target, held);
     }
 
     @SubscribeEvent(priority = EventPriority.HIGHEST) public void interact(EntityInteractEvent event) {
@@ -436,41 +455,211 @@ public final class Restraints {
         RestraintState s = RestraintState.get(e);
         ItemStack held = player.getHeldItem();
         if(held != null && held.getItem() == ModItems.taser) return;
-        boolean tool = held != null && (held.getItem() == ModItems.handcuffs || held.getItem() == ModItems.straight_jacket
-                || held.getItem() == ModItems.tranquilizer_syringe || held.getItem() == Items.lead);
+        boolean tool = isApplicationTool(held) || held != null && held.getItem() == Items.lead;
+        boolean draggable = dragTarget(e, s);
+        if(!draggable && (held != null && held.getItem() == Items.lead || !compatible(e))) return;
+        if(!tool && !draggable) return;
+        event.setCanceled(true);
+        beginInteraction(player, e, held);
+    }
+
+    private enum Action {
+        CUFF, JACKET, SEDATE, STUN, REMOVE_CUFFS, REMOVE_JACKET, GRAB, RELEASE
+    }
+
+    static final class Interaction {
+        final EntityLivingBase target;
+        final ItemStack held;
+        final int slot, duration;
+        final Action action;
+        final long requestedAt;
+        int press;
+        long startedAt;
+
+        Interaction(EntityPlayer player, EntityLivingBase target, ItemStack held, Action action) {
+            this.target = target;
+            this.held = held;
+            slot = player.inventory.currentItem;
+            duration = RestraintConfig.interactionTicks;
+            this.action = action;
+            requestedAt = player.worldObj.getTotalWorldTime();
+        }
+    }
+
+    private static boolean inReach(EntityPlayer player, EntityLivingBase target) {
+        return player.isEntityAlive() && target.isEntityAlive() && !player.isUsingItem() && !blocked(player)
+                && target.worldObj == player.worldObj && player.worldObj.getEntityByID(target.getEntityId()) == target
+                && player.getDistanceSqToEntity(target) < 36 && player.canEntityBeSeen(target);
+    }
+
+    private static Action chooseAction(EntityPlayer player, EntityLivingBase e, ItemStack held, boolean feedback) {
+        if(held != null && held.stackSize <= 0) return null;
+        if(held != null && held.getItem() == ModItems.taser)
+            return taserReady(player, e, held, feedback) ? Action.STUN : null;
+
+        RestraintState s = RestraintState.get(e);
         boolean draggable = dragTarget(e, s);
         // Fallen child disguises can be dragged without widening live restraint/sedation eligibility.
         boolean bodyDrag = fakePersonBody(e) && !player.isSneaking() && (held == null || held.getItem() == Items.lead)
                 && RestraintConfig.enabled && !RestraintConfig.excluded.contains(EntityList.getEntityString(e));
-        if(!draggable && (held != null && held.getItem() == Items.lead || !compatible(e))) return;
-        if(!tool && !draggable) return;
-        event.setCanceled(true);
-        if(player.worldObj.isRemote || player.getDistanceSqToEntity(e) > 36) return;
         boolean stunDrag = s.stunned() && draggable && !player.isSneaking() && (held == null || held.getItem() == Items.lead);
-        if(!compatible(e) && !bodyDrag && !stunDrag) return;
-        if(s.occupied()) { message(player, "restraint.in_device"); return; }
+        if(!compatible(e) && !bodyDrag && !stunDrag) return null;
+        if(s.occupied()) {
+            if(feedback) message(player, "restraint.in_device");
+            return null;
+        }
         EntityPlayer owner = escort(e, s);
-        if(owner != null && owner != player) { message(player, "restraint.escort_busy"); return; }
-        if((held == null || held.getItem() == Items.lead) && !player.isSneaking() && draggable) {
-            s.escort = owner == player ? null : player.getUniqueID();
-            s.anchored = false; changed(e); message(player, s.escort == null ? "restraint.escort_stop" : "restraint.escort");
+        if(owner != null && owner != player) {
+            if(feedback) message(player, "restraint.escort_busy");
+            return null;
+        }
+        if((held == null || held.getItem() == Items.lead) && !player.isSneaking() && draggable)
+            return owner == player ? Action.RELEASE : Action.GRAB;
+        if(held == null && player.isSneaking())
+            return s.jacket ? Action.REMOVE_JACKET : s.cuffs ? Action.REMOVE_CUFFS : null;
+        if(held == null || player.isSneaking()) return null;
+        if(held.getItem() == ModItems.handcuffs && !s.cuffs) return Action.CUFF;
+        if(held.getItem() == ModItems.straight_jacket && !s.jacket && (s.cuffs || s.incapacitated())) return Action.JACKET;
+        if(held.getItem() == ModItems.tranquilizer_syringe && s.onset == 0 && s.asleep == 0 && s.recovery == 0)
+            return Action.SEDATE;
+        return null;
+    }
+
+    private static void beginInteraction(EntityPlayer player, EntityLivingBase target, ItemStack held) {
+        if(player.worldObj.isRemote || !(player instanceof EntityPlayerMP) || !inReach(player, target)) return;
+        RestraintState state = RestraintState.get(player);
+        Interaction previous = state.interaction;
+        if(previous != null && previous.press != 0) {
+            RestraintInputPacket input = state.interactionInput;
+            if(input != null && input.press() == previous.press && input.holds(previous.target.getEntityId())) return;
+            cancelInteraction(player);
+        }
+        Action action = chooseAction(player, target, held, true);
+        if(action != null) state.interaction = new Interaction(player, target, held, action);
+    }
+
+    public static void offerInput(EntityPlayerMP player, RestraintInputPacket input) {
+        // The state was attached when the player was constructed. Do not create state on Netty's thread.
+        RestraintState state = (RestraintState) player.getExtendedProperties(RestraintState.KEY);
+        if(state != null) state.interactionInput = input;
+    }
+
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public void tickInteractions(TickEvent.WorldTickEvent event) {
+        if(event.phase != TickEvent.Phase.END || event.world.isRemote) return;
+        for(Object entity : event.world.playerEntities)
+            if(entity instanceof EntityPlayerMP) tickInteraction((EntityPlayerMP) entity);
+    }
+
+    private static void tickInteraction(EntityPlayerMP player) {
+        RestraintState state = RestraintState.get(player);
+        RestraintInputPacket input = state.interactionInput;
+        long now = player.worldObj.getTotalWorldTime();
+        boolean freshInput = input != state.sampledInteractionInput;
+        if(freshInput) {
+            state.sampledInteractionInput = input;
+            state.interactionInputAt = now;
+        }
+        Interaction interaction = state.interaction;
+        if(interaction == null) return;
+        boolean holding = input != null && input.holds(interaction.target.getEntityId())
+                && now - state.interactionInputAt < INPUT_TIMEOUT;
+        if(!inReach(player, interaction.target) || player.inventory.currentItem != interaction.slot
+                || player.getHeldItem() != interaction.held
+                || chooseAction(player, interaction.target, interaction.held, false) != interaction.action) {
+            cancelInteraction(player);
             return;
         }
-        if(held == null && player.isSneaking()) {
-            if(s.jacket) { s.jacket = false; give(player, new ItemStack(ModItems.straight_jacket)); }
-            else if(s.cuffs) { s.cuffs = false; s.escort = null; give(player, new ItemStack(ModItems.handcuffs)); }
-            s.anchored = false; if(!s.bound()) s.escort = null;
-            changed(e); return;
+        if(interaction.press == 0) {
+            if(now - interaction.requestedAt >= INPUT_TIMEOUT) cancelInteraction(player);
+            else if(holding && input.press() != state.usedInteractionPress) {
+                interaction.press = state.usedInteractionPress = input.press();
+                interaction.startedAt = now;
+                showProgress(player, 0, 650);
+            }
+            return;
         }
-        if(held == null) return;
-        if(player.isSneaking()) return;
-        if(held.getItem() == ModItems.handcuffs && !s.cuffs) {
-            s.cuffs = true; s.anchored = false; consume(player, held); changed(e);
-        } else if(held.getItem() == ModItems.straight_jacket && !s.jacket && (s.cuffs || s.incapacitated())) {
-            s.jacket = true; consume(player, held); changed(e);
-        } else if(held.getItem() == ModItems.tranquilizer_syringe && sedate(e)) {
-            consume(player, held); give(player, new ItemStack(ModItems.syringe_empty));
-            e.worldObj.playSoundAtEntity(e, "random.fizz", 0.4F, 1.5F);
+        if(!holding || input.press() != interaction.press) {
+            cancelInteraction(player);
+            return;
+        }
+        long elapsed = now - interaction.startedAt;
+        // Require a new held sample at completion so a gap in input cannot finish an action.
+        if(elapsed >= interaction.duration && freshInput) {
+            state.interaction = null;
+            completeInteraction(player, interaction);
+            showProgress(player, 100, 350);
+        } else if(elapsed % 2 == 0) {
+            showProgress(player, (int) Math.min(99, elapsed * 100 / interaction.duration), 650);
+        }
+    }
+
+    private static void showProgress(EntityPlayerMP player, int percent, int millis) {
+        PacketDispatcher.wrapper.sendTo(new PlayerInformPacket(
+                new ChatComponentTranslation("restraint.progress", percent), ServerProxy.ID_RESTRAINT_PROGRESS, millis), player);
+    }
+
+    private static void cancelInteraction(EntityPlayer player) {
+        RestraintState state = RestraintState.get(player);
+        if(state.interaction == null) return;
+        if(state.interaction.press != 0 && player instanceof EntityPlayerMP)
+            PacketDispatcher.wrapper.sendTo(new PlayerInformPacket("", ServerProxy.ID_RESTRAINT_PROGRESS, -1), (EntityPlayerMP) player);
+        state.interaction = null;
+    }
+
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public void interruptOnHurt(LivingHurtEvent event) {
+        if(event.ammount > 0 && event.entityLiving instanceof EntityPlayerMP)
+            cancelInteraction((EntityPlayerMP) event.entityLiving);
+    }
+
+    private static void completeInteraction(EntityPlayer player, Interaction interaction) {
+        EntityLivingBase e = interaction.target;
+        ItemStack held = interaction.held;
+        RestraintState s = RestraintState.get(e);
+        switch(interaction.action) {
+        case GRAB:
+        case RELEASE:
+            s.escort = interaction.action == Action.GRAB ? player.getUniqueID() : null;
+            s.anchored = false;
+            changed(e);
+            message(player, s.escort == null ? "restraint.escort_stop" : "restraint.escort");
+            break;
+        case REMOVE_JACKET:
+            s.jacket = false;
+            give(player, new ItemStack(ModItems.straight_jacket));
+            s.anchored = false;
+            if(!s.bound()) s.escort = null;
+            changed(e);
+            break;
+        case REMOVE_CUFFS:
+            s.cuffs = false;
+            s.escort = null;
+            s.anchored = false;
+            give(player, new ItemStack(ModItems.handcuffs));
+            changed(e);
+            break;
+        case CUFF:
+            s.cuffs = true;
+            s.anchored = false;
+            consume(player, held);
+            changed(e);
+            break;
+        case JACKET:
+            s.jacket = true;
+            consume(player, held);
+            changed(e);
+            break;
+        case SEDATE:
+            if(sedate(e)) {
+                consume(player, held);
+                give(player, new ItemStack(ModItems.syringe_empty));
+                e.worldObj.playSoundAtEntity(e, "random.fizz", 0.4F, 1.5F);
+            }
+            break;
+        case STUN:
+            useTaser(player, e, held);
+            break;
         }
     }
 
@@ -504,7 +693,10 @@ public final class Restraints {
     @SubscribeEvent(priority = EventPriority.LOWEST) public void death(LivingDeathEvent event) {
         EntityLivingBase e = event.entityLiving;
         if(e.worldObj.isRemote || event.isCanceled()) return;
-        if(e instanceof EntityPlayer) releaseOwned((EntityPlayer) e, e.worldObj);
+        if(e instanceof EntityPlayer) {
+            cancelInteraction((EntityPlayer) e);
+            releaseOwned((EntityPlayer) e, e.worldObj);
+        }
         RestraintState s = RestraintState.get(e);
         if(s.occupied() && s.dimension == e.worldObj.provider.dimensionId && e.worldObj.blockExists(s.x, s.y, s.z)) {
             TileEntity tile = e.worldObj.getTileEntity(s.x, s.y, s.z);

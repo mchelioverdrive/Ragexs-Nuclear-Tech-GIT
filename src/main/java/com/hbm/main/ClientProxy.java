@@ -2265,7 +2265,9 @@ public class ClientProxy extends ServerProxy {
 	@Override
 	public void displayTooltip(String msg, int time, int id) {
 
-		if(id != 0)
+		if(time < 0)
+			this.theInfoSystem.clear(id);
+		else if(id != 0)
 			this.theInfoSystem.push(new InfoEntry(msg, time), id);
 		else
 			this.theInfoSystem.push(new InfoEntry(msg, time));
