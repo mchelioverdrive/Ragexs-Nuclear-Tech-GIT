@@ -1123,6 +1123,7 @@ public class MainRegistry {
 		MinecraftForge.EVENT_BUS.register(underworldHunger);
 		FMLCommonHandler.instance().bus().register(underworldHunger);
 		MinecraftForge.EVENT_BUS.register(new com.hbm.handler.MaceSpray());
+		MinecraftForge.EVENT_BUS.register(ModItems.cattle_prod);
 		MinecraftForge.EVENT_BUS.register(new com.hbm.entity.mob.squirrel.SquirrelInteractions());
 		com.hbm.handler.disease.DiseaseEvents diseaseEvents = new com.hbm.handler.disease.DiseaseEvents();
 		MinecraftForge.EVENT_BUS.register(diseaseEvents);
