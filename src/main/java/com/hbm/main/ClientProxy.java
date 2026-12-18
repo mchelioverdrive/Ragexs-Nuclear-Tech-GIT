@@ -925,6 +925,8 @@ public class ClientProxy extends ServerProxy {
 		RenderingRegistry.registerEntityRenderingHandler(EntityPlasticBag.class, new RenderPlasticBag());
 		RenderingRegistry.registerEntityRenderingHandler(EntityPigeon.class, new RenderPigeon(new ModelPigeon(), 0.3F));
 		RenderingRegistry.registerEntityRenderingHandler(EntitySquirrel.class, new RenderSquirrel());
+		RenderingRegistry.registerEntityRenderingHandler(com.hbm.entity.mob.EntityRestaurantVillager.class,
+				new net.minecraft.client.renderer.entity.RenderVillager());
 		RenderingRegistry.registerEntityRenderingHandler(com.hbm.world.squirrelstapler.StaplerSquirrels.Large.class, new RenderSquirrel());
 		RenderingRegistry.registerEntityRenderingHandler(com.hbm.world.squirrelstapler.StaplerSquirrels.Ghost.class, new RenderSquirrel());
 		RenderingRegistry.registerEntityRenderingHandler(com.hbm.world.squirrelstapler.StaplerSquirrels.Bear.class, new RenderSquirrel());

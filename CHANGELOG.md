@@ -47,3 +47,7 @@ Nessus, Geryon, and Antaeus use improved passenger handling, and the Giants' Wel
 2026-12-18 03:30 — Enforce Underworld confinement for listed UUIDs
 
 The server now suppresses Creative mode and elevated commands for players listed in `specialJudgmentUUIDs` inside the Underworld. It blocks unauthorized teleportation and dimension transfers while keeping checkpoints, progression, and operator release available. Players who enter in Creative return to that mode on authorized departure.
+
+2026-12-18 04:52 — Add McDonald's cashier and food orders
+
+New restaurant builds spawn a cashier who sells existing RTM foods for five to seven emeralds. The server fills one in five orders correctly and substitutes a different menu item otherwise. Each purchase sends one randomized cashier line, with consecutive repeats excluded. Chicken nuggets, cheese quesadillas, and strawberry ice cream now have portion-based hunger and saturation values.

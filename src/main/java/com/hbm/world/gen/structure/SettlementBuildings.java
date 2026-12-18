@@ -3,6 +3,7 @@ package com.hbm.world.gen.structure;
 import java.util.Random;
 
 import com.hbm.blocks.ModBlocks;
+import com.hbm.entity.mob.EntityRestaurantVillager;
 import com.hbm.util.fauxpointtwelve.Rotation;
 import com.hbm.world.gen.structure.SettlementPlan.Plot;
 
@@ -61,6 +62,7 @@ final class SettlementBuildings {
         p.fill(2, 1, 18, side - 2, 1, 18, ModBlocks.concrete_colored, RED);
         p.fill(2, 2, 18, side - 2, 2, 18, Blocks.quartz_block);
         p.cardinal(3, 3, 18, ModBlocks.deco_crt, NORTH);
+        p.livestock(5, 19, EntityRestaurantVillager.SPAWN_MARKER);
         p.sign(side + 1, 3, 16, EAST, "DRIVE-THRU", "Pick up here");
         p.fill(side, 2, 19, side, 2, 20, Blocks.glass_pane);
         p.sign(side + 1, 3, 19, EAST, "Pick-up window");

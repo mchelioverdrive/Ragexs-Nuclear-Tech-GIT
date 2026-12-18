@@ -61,12 +61,12 @@ public final class UnderworldEvents {
     private static final int SENTENCE_LANDING = 1, LOCAL_RESPAWN = 2, PORTAL_RECOVERY = 3, SPECIAL_LANDING = 4;
     private static final Field IN_PORTAL = ReflectionHelper.findField(Entity.class, "inPortal", "field_71087_bX");
 
-    public static void registerEntities(int id) {
+    public static int registerEntities(int id) {
         EntityRegistry.registerModEntity(UnderworldFerry.class, "acheron_ferry", id++, MainRegistry.instance, 80, 2, false);
         EntityRegistry.registerModEntity(EntityCharon.class, "charon", id++, MainRegistry.instance, 80, 2, true);
         EntityRegistry.registerModEntity(EntityWanderingSoul.class, "wandering_soul", id++, MainRegistry.instance, 64, 3, true);
         EntityRegistry.registerModEntity(EntityPhlegyas.class, "phlegyas", id++, MainRegistry.instance, 80, 2, true);
-        UnderworldPopulation.registerEntities(id);
+        return UnderworldPopulation.registerEntities(id);
     }
 
     static boolean inside(World world) { return world.provider instanceof WorldProviderUnderworld; }
