@@ -1604,7 +1604,7 @@ public class ModEventHandler {
 				}
 
 				// Beta health handling (server)
-				if (player.inventory.hasItem(ModItems.beta)) {
+				if (player.inventory.hasItem(ModItems.beta) && !(player.worldObj.provider instanceof com.hbm.world.underworld.WorldProviderUnderworld)) {
 					if (player.getFoodStats().getFoodLevel() > 10) {
 						player.heal(player.getFoodStats().getFoodLevel() - 10);
 					}

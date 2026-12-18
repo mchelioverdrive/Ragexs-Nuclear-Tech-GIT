@@ -42,7 +42,12 @@ final class UnderworldCreatureModel extends ModelBase {
             case LUCIFER: lucifer(); widthPixels = 30; heightPixels = 41; break;
             case WEIGHT: weight(); widthPixels = 15; heightPixels = 15; break;
             case SOUL: humanoid(false, true); soulDetails(); widthPixels = 14; heightPixels = 28; break;
-            case GIANT: humanoid(true, true); giantDetails(); widthPixels = 23; heightPixels = 34; break;
+            case GIANT:
+                humanoid(true, true);
+                giantDetails();
+                widthPixels = 26;
+                heightPixels = kind == Kind.NIMROD ? 37F : 34.4F;
+                break;
             default:
                 humanoid(false, true);
                 humanoidDetails();
@@ -400,13 +405,29 @@ final class UnderworldCreatureModel extends ModelBase {
         if(kind.id.equals("nimrod")) {
             crown(heads[0], 10);
             box(frame, TRIM, -6, -8, -4.9F, 12, 3, 1);
-            box(frame, BONE, 2, -4, -5, 4, 5, 2);
+            ModelRenderer horn = joint(hands[0], 0, 3.5F, -3);
+            horn.rotateAngleX = -0.65F;
+            box(horn, BONE, -1.2F, -3, -1, 2, 8, 2);
+            box(horn, TRIM, -1.55F, -.5F, -1.4F, 3, 1, 3);
+            ModelRenderer flare = joint(horn, 0, 4, 0);
+            flare.rotateAngleX = -.8F;
+            box(flare, BONE, -2, 0, -1.7F, 4, 4, 4);
+            box(flare, TRIM, -2.45F, 3, -2.25F, 5, 1, 5);
         } else if(kind.id.equals("ephialtes")) {
             for(int i = 0; i < 2; i++) box(hands[i], METAL, -3.4F, 0.1F, -3, 7, 3, 6);
             for(int i = 0; i < 6; i++) {
                 ModelRenderer link = joint(frame, -6 + i * 2.2F, 2 - 0.7F * i, -4);
                 link.rotateAngleZ = i % 2 == 0 ? -0.56F : 0.25F;
                 box(link, METAL, -1.8F, -0.55F, -0.6F, 4, 2, 1);
+            }
+            // A heavy restraint belt and two shoulder chains distinguish the bound giant at a distance.
+            box(frame, METAL, -8.25F, 1, -4.1F, 17, 2, 8);
+            for(int side = -1; side <= 1; side += 2) {
+                for(int i = 0; i < 4; i++) {
+                    ModelRenderer link = joint(frame, side * (5.9F - i * .65F), -7 + i * 2.3F, -4.6F);
+                    link.rotateAngleZ = side * (i % 2 == 0 ? -.28F : .45F);
+                    box(link, METAL, -1.1F, -1.5F, -.5F, 2, 4, 1);
+                }
             }
         } else if(kind.id.equals("antaeus")) {
             box(frame, SKIN, -7.5F, -6.1F, -5, 15, 6, 2);
@@ -498,6 +519,30 @@ final class UnderworldCreatureModel extends ModelBase {
         animateHeads(age, yaw, pitch, action, progress);
         animateLegs(age, stride, flying, action);
         animateArms(age, stride, action, impact, sweep);
+        if (kind == Kind.ANTAEUS && (action == CARRY || action == LOWER)) {
+            float lower = creature.loweringProgress();
+            frame.rotateAngleX = .14F + lower * .55F;
+            for (int i = 0; i < arms.length; i++) {
+                int side = i == 0 ? -1 : 1;
+                arms[i].rotateAngleX = -1.6F + lower * .98F;
+                arms[i].rotateAngleY = -side * .45F;
+                hands[i].rotateAngleX = -.28F;
+                knees[i].rotateAngleX += lower * .35F;
+            }
+        }
+        if (kind == Kind.NIMROD && action == CAST) {
+            arms[0].rotateAngleX = -1.4F;
+            arms[0].rotateAngleY = .5F;
+            hands[0].rotateAngleX = -.65F;
+        }
+        if (kind == Kind.EPHIALTES) {
+            for (int i = 0; i < arms.length; i++) {
+                int side = i == 0 ? -1 : 1;
+                arms[i].rotateAngleX = -.55F;
+                arms[i].rotateAngleY = -side * .45F;
+                arms[i].rotateAngleZ = -side * .28F;
+            }
+        }
         animateWings(age, flying, action);
         animateTail(age, action, impact);
         if(mantle != null) mantle.rotateAngleX = -0.08F - movement * 0.39F + breath * 0.04F;

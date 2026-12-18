@@ -13,13 +13,16 @@ import static com.hbm.world.underworld.WorldProviderUnderworld.*;
 /** Builds the cavern and all structure slices from world coordinates, without reading adjacent chunks. */
 final class InfernoTerrain {
     static final int ROAD_WIDTH = 3;
+    // The sixth bridge is broken. Its lit transverse paths reach the adjacent intact span.
+    static final int DETOUR_WEST = 6132, DETOUR_EAST = 6196, DETOUR_Z = ROAD_Z + 24;
+    private static final int BROKEN_WEST = 6154, BROKEN_EAST = 6182;
     private static final int BLOOD_WEST = 4064, BLOOD_EAST = 4128;
     private static final int CASTLE_X = 768, DIS_CENTER_X = 3200;
     private final long seed;
 
     InfernoTerrain(long seed) { this.seed = seed; }
 
-    void build(Column col, int offset, int x, int z, UnderworldRegion region) {
+    void build(Column col, int offset, int x, int z, UnderworldRegion region, boolean gateOpen, boolean legacyPassages) {
         col.offset = offset;
         int distanceToRoad = Math.abs(z - ROAD_Z);
         int roadFloor = floorOfRoad(x);
@@ -180,7 +183,10 @@ final class InfernoTerrain {
         boolean styx = region == WRATH && x >= STYX_WEST_EDGE && x < STYX_EAST_EDGE && distanceToRoad <= 14;
         boolean phlegethon = region == VIOLENCE_OUTER && x >= BLOOD_WEST && x < BLOOD_EAST && distanceToRoad <= 20;
         boolean fraudCliff = x >= 5358 && x <= 5382;
-        boolean bridge = distanceToRoad <= ROAD_WIDTH || region.circle == 8 && Math.abs(x - MALEBOLGE_X) <= ROAD_WIDTH;
+        int detourDistance = legacyPassages ? Integer.MAX_VALUE : detourDistance(x, z);
+        boolean broken = !legacyPassages && region == BOLGIA_6 && x >= BROKEN_WEST && x <= BROKEN_EAST;
+        boolean bridge = distanceToRoad <= ROAD_WIDTH && !broken || region.circle == 8 && Math.abs(x - MALEBOLGE_X) <= ROAD_WIDTH
+                || region == BOLGIA_6 && detourDistance <= ROAD_WIDTH;
         boolean road = bridge && !styx && !phlegethon && !fraudCliff;
         boolean dock = region == WRATH && distanceToRoad <= 10 && Math.min(Math.abs(x - STYX_WEST_EDGE + 5), Math.abs(x - STYX_EAST_EDGE - 4)) <= 4;
         boolean assembly = region == JUDECCA && Math.abs(x - COCYTUS_X) <= 21 && distanceToRoad <= 15
@@ -214,6 +220,9 @@ final class InfernoTerrain {
         if(road && distanceToRoad == ROAD_WIDTH && Math.floorMod(x, region.circle == 9 ? 44 : 24) == 0) {
             col.set(floor, Blocks.glowstone);
         }
+        if(road && detourDistance == 0 && (Math.floorMod(x - DETOUR_WEST, 8) == 0 && Math.floorMod(z - ROAD_Z, 8) == 0)) {
+            col.set(floor, Blocks.glowstone);
+        }
         if(region == LEGACY) return;
 
         if(!road && !dock && !assembly) detail(col, region, x, z, floor, liquid, lift, trenchDepth);
@@ -224,7 +233,7 @@ final class InfernoTerrain {
 
         switch(region) {
             case LIMBO: castle(col, x, z, floor, roadFloor); break;
-            case DIS: city(col, x, z, floor, roadFloor); break;
+            case DIS: city(col, x, z, floor, roadFloor, gateOpen, legacyPassages); break;
             case GREED:
                 if(Math.abs(x - UnderworldGreed.TREASURY_X) <= 32 && distanceToRoad <= 29) treasury(col, x, z, roadFloor);
                 else if(UnderworldGreed.generatesDeposits()) waysideTreasure(col, x, z, roadFloor);
@@ -246,6 +255,17 @@ final class InfernoTerrain {
             col.fill(roadFloor + 1, roadFloor + 5, null);
         }
         if(region.circle < 8) cavernPassage(col, x, distanceToRoad, roadFloor, floor, roof);
+        if(!legacyPassages && region == BOLGIA_6 && distanceToRoad <= ROAD_WIDTH
+                && (x == BROKEN_WEST - 1 || x == BROKEN_EAST + 1)) {
+            col.set(roadFloor + 1, Blocks.nether_brick_fence);
+        }
+    }
+
+    private static int detourDistance(int x, int z) {
+        if(x < DETOUR_WEST - ROAD_WIDTH || x > DETOUR_EAST + ROAD_WIDTH || z < ROAD_Z - ROAD_WIDTH || z > DETOUR_Z + ROAD_WIDTH)
+            return Integer.MAX_VALUE;
+        int connectors = Math.min(Math.abs(x - DETOUR_WEST), Math.abs(x - DETOUR_EAST));
+        return Math.min(connectors, Math.abs(z - DETOUR_Z));
     }
 
     private void detail(Column col, UnderworldRegion region, int x, int z, int floor, Block liquid, int lift, int trenchDepth) {
@@ -342,7 +362,7 @@ final class InfernoTerrain {
         }
     }
 
-    private void city(Column col, int x, int z, int floor, int roadFloor) {
+    private void city(Column col, int x, int z, int floor, int roadFloor, boolean gateOpen, boolean legacyPassages) {
         int dx = Math.abs(x - DIS_CENTER_X), dz = Math.abs(z - ROAD_Z);
         int halfWidth = Math.min(104, DIS.halfWidth() - 12);
         boolean wall = dx <= 96 && dz <= halfWidth && (dx >= 93 || dz >= halfWidth - 3);
@@ -353,8 +373,8 @@ final class InfernoTerrain {
             int bottom = roadFloor - 9;
             if(dz <= 4 && Math.abs(x - DIS_GATE_X) <= 7) {
                 col.fill(roadFloor + 8, top, Blocks.nether_brick);
-                if(x == DIS_GATE_X) col.fill(roadFloor + 1, roadFloor + 8, Blocks.iron_bars);
-            } else if(dz <= 4 && x >= 3293) {
+                if(x == DIS_GATE_X && !gateOpen) col.fill(roadFloor + 1, roadFloor + 8, Blocks.iron_bars);
+            } else if(dz <= 4 && x >= (legacyPassages ? 3293 : DIS_CENTER_X + 89)) {
                 col.fill(roadFloor + 8, top, Blocks.nether_brick);
             } else {
                 col.fill(Math.min(floor, bottom), top, Blocks.nether_brick);

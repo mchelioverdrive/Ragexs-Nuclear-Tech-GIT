@@ -53,12 +53,14 @@ final class UnderworldTerrain implements IChunkProvider {
         byte[] metadata = new byte[65536];
         byte[] biomes = new byte[256];
         InfernoTerrain.Column cavern = new InfernoTerrain.Column(blocks, metadata);
+        boolean gateOpen = chunkX == (UnderworldRegion.DIS_GATE_X >> 4) && chunkZ == (UnderworldRegion.ROAD_Z >> 4)
+                && WorldProviderUnderworld.isDisGateOpen(world);
         for(int localX = 0; localX < 16; ++localX) for(int localZ = 0; localZ < 16; ++localZ) {
             int x = chunkX * 16 + localX, z = chunkZ * 16 + localZ;
             int column = (localX * 16 + localZ) * 256;
             UnderworldRegion circle = UnderworldRegion.at(x, z);
             if(x < UnderworldRegion.NEW_CAVERN) buildColumn(blocks, metadata, column, x, z);
-            else inferno.build(cavern, column, x, z, circle);
+            else inferno.build(cavern, column, x, z, circle, gateOpen, false);
             biomes[(localZ << 4) | localX] = (byte) UnderworldBiomes.forRegion(circle).biomeID;
         }
         Chunk chunk = new Chunk(world, blocks, metadata, chunkX, chunkZ);

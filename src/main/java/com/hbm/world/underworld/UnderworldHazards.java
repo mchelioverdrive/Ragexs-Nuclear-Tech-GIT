@@ -8,7 +8,6 @@ import com.hbm.lib.ModDamageSource;
 import com.hbm.util.ArmorRegistry;
 import com.hbm.util.ArmorRegistry.HazardClass;
 import com.hbm.util.ArmorUtil;
-import cpw.mods.fml.relauncher.ReflectionHelper;
 import net.minecraft.block.Block;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.player.EntityPlayerMP;
@@ -19,16 +18,13 @@ import net.minecraft.potion.Potion;
 import net.minecraft.potion.PotionEffect;
 import net.minecraft.util.ChunkCoordinates;
 import net.minecraft.util.DamageSource;
-import net.minecraft.util.FoodStats;
 import net.minecraft.util.MathHelper;
 import net.minecraft.world.World;
 
-import java.lang.reflect.Field;
 
 /** Local weather and terrain contacts, evaluated only for active visitors and their nearby storm inhabitants. */
 final class UnderworldHazards {
     private static final DamageSource COLD = new DamageSource(ModDamageSource.s_cryolator);
-    private static final Field FOOD_EXHAUSTION = ReflectionHelper.findField(FoodStats.class, "foodExhaustionLevel", "field_75126_c");
 
     private UnderworldHazards() { }
 
@@ -87,7 +83,6 @@ final class UnderworldHazards {
         UnderworldRegion region = UnderworldProgress.current(player);
         int tick = player.ticksExisted + player.getEntityId();
         boolean exposedPlayer = !player.capabilities.disableDamage && player.ridingEntity == null;
-        if(!player.capabilities.disableDamage) sustain(player);
         if(exposedPlayer && tick % 40 == 0 && player.onGround && player.hurtResistantTime == 0
                 && player.getHealth() < player.getMaxHealth() && !player.isBurning() && !player.isInWater()
                 && (atCheckpoint(player, region) || sheltered(player))) player.heal(1F);
@@ -183,17 +178,6 @@ final class UnderworldHazards {
             default: break;
         }
         temperature(player, temperature, statusTicks);
-    }
-
-    private static void sustain(EntityPlayerMP player) {
-        FoodStats food = player.getFoodStats();
-        int missing = 20 - food.getFoodLevel();
-        if(missing > 0) food.addStats(missing, 0F);
-        try {
-            FOOD_EXHAUSTION.setFloat(food, 0F);
-        } catch(IllegalAccessException impossible) {
-            throw new IllegalStateException("Cannot reset Underworld food exhaustion", impossible);
-        }
     }
 
     private static boolean atCheckpoint(EntityPlayerMP player, UnderworldRegion region) {

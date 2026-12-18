@@ -24,16 +24,24 @@ import java.util.UUID;
 
 public final class CommandUnderworld extends CommandBase {
     private static final String[] SUBCOMMANDS = {
-            "enter", "leave", "release", "circle", "ring", "bolgia", "cocytus", "locate", "spawn", "executions", "progress", "greed", "debug"
+            "objective", "enter", "leave", "release", "circle", "ring", "bolgia", "cocytus", "locate", "spawn", "executions", "progress", "greed", "debug"
     };
 
     @Override public String getCommandName() { return "underworld"; }
-    @Override public int getRequiredPermissionLevel() { return 2; }
+    @Override public int getRequiredPermissionLevel() { return 0; }
     @Override public String getCommandUsage(ICommandSender sender) { return "commands.underworld.usage"; }
 
     @Override
     public void processCommand(ICommandSender sender, String[] args) {
         if(args.length == 0) throw usage(sender);
+        if(args[0].equalsIgnoreCase("objective")) {
+            length(sender, args, 1);
+            EntityPlayerMP player = getCommandSenderAsPlayer(sender);
+            if(!UnderworldEvents.inside(player.worldObj)) throw new CommandException("commands.underworld.outside", player.getCommandSenderName());
+            UnderworldProgress.showObjective(player);
+            return;
+        }
+        if(!sender.canCommandSenderUseCommand(2, getCommandName())) throw new CommandException("commands.generic.permission");
         switch(args[0].toLowerCase(Locale.ROOT)) {
             case "enter":
                 length(sender, args, 1);
@@ -202,11 +210,14 @@ public final class CommandUnderworld extends CommandBase {
     private void debug(ICommandSender sender) {
         EntityPlayerMP player = getCommandSenderAsPlayer(sender);
         if(!UnderworldEvents.inside(player.worldObj)) throw new CommandException("commands.underworld.outside", player.getCommandSenderName());
+        if(!UnderworldProgress.allowDiagnostics(player)) return;
         UnderworldRegion region = UnderworldProgress.current(player);
         String biome = player.worldObj.getBiomeGenForCoords(MathHelper.floor_double(player.posX), MathHelper.floor_double(player.posZ)).biomeName;
         reply(sender, "Circle " + region.circle + ", " + region.name + ", biome " + biome + ".");
         reply(sender, "Hazards " + UnderworldHazards.describe(region) + ". Nearby guardians " + UnderworldPopulation.debugGuardians(player) + ".");
         reply(sender, UnderworldProgress.describe(player) + ".");
+        reply(sender, UnderworldProgress.diagnostics(player));
+        UnderworldProgress.showObjective(player);
     }
 
     private static ChunkCoordinates locate(String name) {
@@ -234,6 +245,8 @@ public final class CommandUnderworld extends CommandBase {
 
     @Override
     public List addTabCompletionOptions(ICommandSender sender, String[] args) {
+        if(!sender.canCommandSenderUseCommand(2, getCommandName()))
+            return args.length == 1 ? getListOfStringsMatchingLastWord(args, "objective") : null;
         if(args.length == 1) return getListOfStringsMatchingLastWord(args, SUBCOMMANDS);
         if(args.length == 2) {
             switch(args[0]) {

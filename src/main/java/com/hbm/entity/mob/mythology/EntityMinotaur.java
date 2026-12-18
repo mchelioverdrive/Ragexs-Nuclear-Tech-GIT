@@ -40,8 +40,13 @@ public final class EntityMinotaur extends EntityMythicHunter {
         getEntityAttribute(SharedMonsterAttributes.maxHealth).setBaseValue(Math.min(1024, settings().health * 2.5 * UnderworldConfig.bossHealth));
         getEntityAttribute(SharedMonsterAttributes.attackDamage).setBaseValue(settings().damage * 1.2 * UnderworldConfig.bossDamage);
         setHealth(getMaxHealth());
-        setCustomNameTag("Guardian of Phlegethon");
+        identifyGuardian();
         experienceValue = 0;
+    }
+
+    private void identifyGuardian() {
+        setCustomNameTag("Minotaur - Guardian of Phlegethon");
+        setAlwaysRenderNameTag(true);
     }
 
     public boolean isUnderworldGuardian() { return guardianHome != null; }
@@ -57,9 +62,10 @@ public final class EntityMinotaur extends EntityMythicHunter {
                 setPositionAndUpdate(guardianHome.posX + 0.5, guardianHome.posY, guardianHome.posZ + 0.5);
             return;
         }
-        if(sneakingPilgrim(getAttackTarget())) {
+        if(protectedPilgrim(getAttackTarget())) {
             getNavigator().clearPathEntity();
             setAttackTarget(null);
+            finishAttack(20);
         }
         super.updateAITasks();
     }
@@ -84,14 +90,15 @@ public final class EntityMinotaur extends EntityMythicHunter {
     @Override
     protected boolean hunts(EntityLivingBase candidate) {
         if(guardianHome != null)
-            return candidate instanceof EntityPlayer && !sneakingPilgrim(candidate)
+            return candidate instanceof EntityPlayer && !protectedPilgrim(candidate)
                     && candidate.getDistanceSq(guardianHome.posX, guardianHome.posY, guardianHome.posZ) < 28 * 28;
         return candidate instanceof EntityPlayer || candidate instanceof EntityVillager;
     }
 
-    private boolean sneakingPilgrim(EntityLivingBase candidate) {
+    private boolean protectedPilgrim(EntityLivingBase candidate) {
         return guardianHome != null && candidate instanceof EntityPlayerMP
-                && UnderworldProgress.sneakingPastMinotaur((EntityPlayerMP) candidate);
+                && (UnderworldProgress.sneakingPastMinotaur((EntityPlayerMP) candidate)
+                || UnderworldProgress.minotaurCompleted((EntityPlayerMP) candidate));
     }
 
     @Override
@@ -152,7 +159,7 @@ public final class EntityMinotaur extends EntityMythicHunter {
         motionZ = vz;
         for (Object entry : worldObj.getEntitiesWithinAABB(EntityLivingBase.class, sweep)) {
             EntityLivingBase victim = (EntityLivingBase) entry;
-            if (victim != this && !(victim instanceof EntityMinotaur) && !sneakingPilgrim(victim) && MythicCombat.visible(this, victim)
+            if (victim != this && !(victim instanceof EntityMinotaur) && !protectedPilgrim(victim) && MythicCombat.visible(this, victim)
                     && chargeVictims.add(victim.getEntityId()) && MythicCombat.hit(this, victim, damage(1.55F))) {
                 MythicCombat.push(this, victim, 1.45, 0.46);
             }
@@ -182,6 +189,7 @@ public final class EntityMinotaur extends EntityMythicHunter {
         if(home.length == 3) {
             guardianHome = new ChunkCoordinates(home[0], home[1], home[2]);
             setHomeArea(home[0], home[1], home[2], 28);
+            identifyGuardian();
             experienceValue = 0;
         }
     }

@@ -294,10 +294,11 @@ The entry format is `modid:item_or_block meta min max`.
 
 ### `/underworld`
 
-Requires operator permission level 2. Teleportation and entity spawning use the issuing player. The console can release players and inspect or edit records.
+`/underworld objective` is available to all Underworld visitors. The other subcommands require operator permission level 2. Teleportation and entity spawning use the issuing player. The console can release players and inspect or edit records.
 
 | Command | Effect |
 | --- | --- |
+| `/underworld objective` | Show the current route, guardian trial, or required interaction. |
 | `/underworld enter` | Arrive at the west bank of Acheron. |
 | `/underworld leave [player]` | Return a living player to their usable Overworld bed or spawn. `release <player>` is also supported. |
 | `/underworld circle <1-9>` | Travel to a safe arrival in the selected circle. |
@@ -309,7 +310,7 @@ Requires operator permission level 2. Teleportation and entity spawning use the 
 | `/underworld executions set <player> <amount>` | Replace the execution count. The new count applies on the next death or judgment. |
 | `/underworld progress <player>`, `progress reset <player>` | Inspect or reset an online player's journey. Reset moves Underworld visitors back to Acheron and leaves their execution count intact. |
 | `/underworld greed clear <player>` | Clear corrupted or stuck Greed records and restore deposit stock. Also accepts a known offline player name or UUID. |
-| `/underworld debug` | Report the current circle, region, biome, active regional hazards, and nearby guardians. |
+| `/underworld debug` | Report the current circle, region, objective, guardian and trial state, checkpoint, next destination, gate and transportation state, last relocation, hunger restriction, and hazards. |
 
 ## Client commands
 

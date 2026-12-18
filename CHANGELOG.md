@@ -37,3 +37,9 @@ Localized cinematic titles mark each circle, major landmarks, and the ten trench
 2026-12-16 19:59 — Add empty-handed Underworld progression and the punishment of Greed
 
 Guardians can be passed using equipment-free trials at every progression difficulty. The Underworld preserves hunger, offers recovery at checkpoints and in shelter, and conveys the cold of Cocytus through atmosphere. Underworld entry and escape clear carried gear and experience by default. Circle 4 holds travelers who take its designated gold until they return it to the original deposits, where lost gold can also be recovered. Underworld title packets can be registered on dedicated servers without loading client-only classes there.
+
+2026-12-18 01:22 — Correct Underworld passages, progression, and survival mechanics
+
+Opened the blocked eastern passage of Dis and persisted the Angel's portcullis state. Malebolge's sixth trench now has an illuminated alternate bridge, and existing passage chunks receive one-time terrain repairs. Lit road gates recognize authorized arrivals, while `/underworld objective` and named guardian trials explain the remaining requirements. Direct judgments retain their circle exemptions, and respawns recover a safe regional checkpoint.
+
+Nessus, Geryon, and Antaeus use improved passenger handling, and the Giants' Well has clearer dialogue, giant proportions, restraints, and a lowering animation. Eternal fire uses the registered vanilla fire animation. Underworld food and saturation stay full without vanilla natural regeneration or starvation, while the player's saved food state returns on departure.

@@ -118,7 +118,7 @@ public final class UnderworldEvents {
         if(player.dimension != event.toDim || event.fromDim == event.toDim) return;
         HbmPlayerProps props = HbmPlayerProps.getData(player);
         if(inside(player.worldObj)) {
-            if(props.underworldLanding != PORTAL_RECOVERY)
+            if(props.underworldLanding != PORTAL_RECOVERY && props.underworldLanding != LOCAL_RESPAWN)
                 UnderworldPossessions.clear(player, UnderworldConfig.clearInventoryOnEntry, UnderworldConfig.clearExperienceOnEntry);
             return;
         }
@@ -169,12 +169,17 @@ public final class UnderworldEvents {
                 }
                 continue;
             }
+            if(landing == LOCAL_RESPAWN) {
+                WorldServer destination = inside(player.worldObj) ? player.getServerForPlayer() : world();
+                if(destination != null && UnderworldProgress.respawn(player, destination)) {
+                    props.underworldLanding = 0;
+                    UnderworldTitles.checkpointLanding(player);
+                    UnderworldProgress.showObjective(player);
+                }
+                continue;
+            }
             props.underworldLanding = 0;
-            if(landing == LOCAL_RESPAWN && inside(player.worldObj)) {
-                UnderworldProgress.respawn(player);
-                UnderworldTitles.checkpointLanding(player);
-                if(UnderworldGreed.isBound(player)) UnderworldGreed.showObjective(player);
-            } else if(landing == SPECIAL_LANDING && UnderworldConfig.specialJudgment && !inside(player.worldObj)) {
+            if(landing == SPECIAL_LANDING && UnderworldConfig.specialJudgment && !inside(player.worldObj)) {
                 WorldServer destination = world();
                 if(destination != null) UnderworldProgress.specialSentence(player, destination);
             } else if(!inside(player.worldObj) && UnderworldConfig.transport
@@ -216,6 +221,7 @@ public final class UnderworldEvents {
         EntityPlayerMP player = (EntityPlayerMP) event.player;
         if(!player.isEntityAlive()) return;
         HbmPlayerProps props = HbmPlayerProps.getData(player);
+        if(props.underworldLanding != 0) return;
         if(!inside(player.worldObj)) {
             props.underworldFerryPassage = false;
             return;
@@ -438,22 +444,65 @@ public final class UnderworldEvents {
     }
 
     static boolean land(EntityPlayerMP player, WorldServer world, ChunkCoordinates target) {
+        if(inside(world)) {
+            target = findSafeLanding(world, target, UnderworldRegion.at(target.posX, target.posZ));
+            if(target == null) return false;
+        }
         int x = target.posX, y = target.posY, z = target.posZ;
         world.getChunkFromBlockCoords(x, z);
-        if(inside(world) && !safeFooting(world, x, y, z)) {
-            world.setBlock(x, y - 1, z, Blocks.bedrock, 0, 3);
-            world.setBlockToAir(x, y, z);
-            world.setBlockToAir(x, y + 1, z);
-        }
         WormTeleporter.transfer(player, world, x + 0.5, y, z + 0.5);
         if(player.worldObj != world || player.dimension != world.provider.dimensionId) return false;
         player.extinguish();
         player.setAir(300);
+        player.fallDistance = 0;
         return true;
+    }
+
+    static ChunkCoordinates findSafeLanding(WorldServer world, ChunkCoordinates target, UnderworldRegion region) {
+        if(target == null) return null;
+        // Stay near the intended route and the regional arrival elevation. Never dig a new checkpoint out of old terrain.
+        for(int radius = 0; radius <= 6; ++radius) for(int dx = -radius; dx <= radius; ++dx) for(int dz = -radius; dz <= radius; ++dz) {
+            if(Math.max(Math.abs(dx), Math.abs(dz)) != radius) continue;
+            int x = target.posX + dx, z = target.posZ + dz;
+            if(UnderworldRegion.at(x, z) != region) continue;
+            world.getChunkFromBlockCoords(x, z);
+            int y = target.posY;
+            if(safeFooting(world, x, y, z)) return new ChunkCoordinates(x, y, z);
+            for(int dy = 1; dy <= 2; dy++) {
+                if(safeFooting(world, x, y + dy, z)) return new ChunkCoordinates(x, y + dy, z);
+                if(safeFooting(world, x, y - dy, z)) return new ChunkCoordinates(x, y - dy, z);
+            }
+        }
+        return null;
+    }
+
+    static ChunkCoordinates findRegionalLanding(WorldServer world, UnderworldRegion region) {
+        ChunkCoordinates arrival = region.arrival();
+        if(region == UnderworldRegion.LEGACY) return findSafeLanding(world, arrival, region);
+        for(int offset = -12; offset <= 8; offset += 4) {
+            int x = arrival.posX + offset;
+            ChunkCoordinates safe = findSafeLanding(world,
+                    new ChunkCoordinates(x, UnderworldRegion.floorOfRoad(x) + 1, arrival.posZ), region);
+            if(safe != null) return safe;
+        }
+        return null;
+    }
+
+    static ChunkCoordinates restoreProtectedCheckpoint(WorldServer world, ChunkCoordinates point) {
+        int x = point.posX, y = point.posY, z = point.posZ;
+        world.getChunkFromBlockCoords(x, z);
+        // Only the last-resort protected arrival may need repair if a damaged save has no walkable checkpoint.
+        if(!safeFooting(world, x, y, z)) {
+            world.setBlock(x, y - 1, z, Blocks.bedrock, 0, 3);
+            world.setBlockToAir(x, y, z);
+            world.setBlockToAir(x, y + 1, z);
+        }
+        return safeFooting(world, x, y, z) ? point : null;
     }
 
     private static boolean safeFooting(World world, int x, int y, int z) {
         return y > 0 && y < 254 && World.doesBlockHaveSolidTopSurface(world, x, y - 1, z)
+                && world.getBlock(x, y - 1, z) != Blocks.cactus
                 && world.isAirBlock(x, y, z) && world.isAirBlock(x, y + 1, z);
     }
 }

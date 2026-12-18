@@ -1119,6 +1119,9 @@ public class MainRegistry {
 		com.hbm.world.underworld.UnderworldEvents underworldEvents = new com.hbm.world.underworld.UnderworldEvents();
 		MinecraftForge.EVENT_BUS.register(underworldEvents);
 		FMLCommonHandler.instance().bus().register(underworldEvents);
+		com.hbm.world.underworld.UnderworldHunger underworldHunger = new com.hbm.world.underworld.UnderworldHunger();
+		MinecraftForge.EVENT_BUS.register(underworldHunger);
+		FMLCommonHandler.instance().bus().register(underworldHunger);
 		MinecraftForge.EVENT_BUS.register(new com.hbm.handler.MaceSpray());
 		MinecraftForge.EVENT_BUS.register(new com.hbm.entity.mob.squirrel.SquirrelInteractions());
 		com.hbm.handler.disease.DiseaseEvents diseaseEvents = new com.hbm.handler.disease.DiseaseEvents();

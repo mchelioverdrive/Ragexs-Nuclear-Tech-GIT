@@ -32,7 +32,8 @@ public abstract class UnderworldCreature extends EntityCreature {
     private static final int CLOCK_MASK = 0xFFFFFF;
     private static final int HOSTILE = 1, WINGED = 2, FIXED = 4, ANCHOR = 8, CONDEMNED = 16, CARRIER = 32;
     public static final int IDLE = 0, BITE = 1, LUNGE = 2, CLAW = 3, ROAR = 4, COIL = 5, CAST = 6,
-            FLY = 7, PERCH = 8, STRAIN = 9, REGENERATE = 10;
+            FLY = 7, PERCH = 8, STRAIN = 9, REGENERATE = 10, CARRY = 11, LOWER = 12;
+    static final int LOWER_TICKS = 36;
 
     public enum Shape {
         HUMANOID, MINOS, HOUND, FERRYMAN, ANGEL, FURY, GORGON, CENTAUR, HARPY, TREE,
@@ -62,20 +63,20 @@ public abstract class UnderworldCreature extends EntityCreature {
         HEAVENLY_ANGEL("heavenly_angel", Shape.ANGEL, .95F, 2.9F, 0xEBE0B3, 0xFFF5D6, 80, 0, FIXED | WINGED | ANCHOR),
         CENTAUR("centaur", Shape.CENTAUR, 1.25F, 2.65F, 0x685244, 0xA69372, 38, 6, HOSTILE),
         CHIRON("chiron", Shape.CENTAUR, 1.65F, 3.35F, 0x59504B, 0xD8C49C, 82, 8, ANCHOR),
-        NESSUS("nessus", Shape.CENTAUR, 1.55F, 3.05F, 0x8A462F, 0xCC9965, 70, 7, ANCHOR | CARRIER),
+        NESSUS("nessus", Shape.CENTAUR, 1.55F, 3.05F, 0x8A462F, 0xCC9965, 70, 7, FIXED | ANCHOR | CARRIER),
         PHOLUS("pholus", Shape.CENTAUR, 1.6F, 3.15F, 0x48382E, 0xB07B50, 72, 8, HOSTILE | ANCHOR),
         HARPY("harpy", Shape.HARPY, .87F, 1.65F, 0x584439, 0x907856, 25, 5, HOSTILE | WINGED),
         LIVING_TREE("living_tree", Shape.TREE, 1.1F, 4.65F, 0x493A2C, 0x837160, 46, 0, FIXED | CONDEMNED),
-        CAPANEUS("capaneus", Shape.GIANT, 2.1F, 5.8F, 0x8B4437, 0xDAAC71, 105, 8, FIXED | ANCHOR),
+        CAPANEUS("capaneus", Shape.GIANT, 2.6F, 5.8F, 0x8B4437, 0xDAAC71, 105, 8, FIXED | ANCHOR),
         GERYON("geryon", Shape.GERYON, 3.9F, 4.5F, 0x775744, 0x759151, 165, 0, FIXED | WINGED | ANCHOR | CARRIER),
         INFERNAL_DEMON("infernal_demon", Shape.DEMON, .92F, 2.4F, 0x692F31, 0x9B3E25, 30, 6, HOSTILE),
         MALEBRANCHE("malebranche", Shape.DEMON, 1.02F, 2.45F, 0x4F3540, 0xB63731, 42, 8, HOSTILE | WINGED),
         MALACODA("malacoda", Shape.DEMON, 1.55F, 3.35F, 0x432A37, 0xCC452B, 115, 10, HOSTILE | WINGED | ANCHOR),
         INFERNAL_SERPENT("infernal_serpent", Shape.SERPENT, 1.1F, .8F, 0x635C37, 0xB6AA65, 29, 5, HOSTILE),
-        GIANT("giant", Shape.GIANT, 2.3F, 7.5F, 0x655147, 0xA48C73, 110, 12, HOSTILE),
-        NIMROD("nimrod", Shape.GIANT, 3.0F, 10.2F, 0x715742, 0xB69671, 160, 0, FIXED | ANCHOR),
-        EPHIALTES("ephialtes", Shape.GIANT, 3.2F, 10.5F, 0x5F4B46, 0x938488, 170, 0, FIXED | ANCHOR),
-        ANTAEUS("antaeus", Shape.GIANT, 2.9F, 9.8F, 0x8E694C, 0xB69463, 155, 0, FIXED | ANCHOR | CARRIER),
+        GIANT("giant", Shape.GIANT, 3.4F, 7.5F, 0x655147, 0xA48C73, 110, 12, HOSTILE),
+        NIMROD("nimrod", Shape.GIANT, 4.5F, 10.2F, 0x715742, 0xB69671, 160, 0, FIXED | ANCHOR),
+        EPHIALTES("ephialtes", Shape.GIANT, 4.8F, 10.5F, 0x5F4B46, 0x938488, 170, 0, FIXED | ANCHOR),
+        ANTAEUS("antaeus", Shape.GIANT, 4.4F, 9.8F, 0x8E694C, 0xB69463, 155, 0, FIXED | ANCHOR | CARRIER),
         LUCIFER("lucifer", Shape.LUCIFER, 7.8F, 24F, 0x4C414F, 0xA8B2CA, 350, 0, FIXED | ANCHOR),
         CONDEMNED_SOUL("condemned_soul", Shape.SOUL, .56F, 1.73F, 0x877967, 0xBEB7AE, 16, 2, CONDEMNED),
         JUDAS("judas", Shape.SOUL, .64F, 1.8F, 0xB49871, 0x55392E, 24, 0, FIXED | CONDEMNED | ANCHOR),
@@ -115,6 +116,7 @@ public abstract class UnderworldCreature extends EntityCreature {
     private double flightX, flightY, flightZ;
     private ChunkCoordinates passageEnd;
     private int passageAge;
+    private double passageCruiseY;
 
     protected UnderworldCreature(World world, Kind kind) {
         super(world);
@@ -177,6 +179,14 @@ public abstract class UnderworldCreature extends EntityCreature {
         homeX = posX;
         homeY = posY;
         homeZ = posZ;
+        if (landmark) identifyLandmark();
+    }
+
+    private void identifyLandmark() {
+        if (kind.isUnique() && !kind.has(CONDEMNED)) {
+            if (!hasCustomNameTag()) setCustomNameTag(getCommandSenderName());
+            setAlwaysRenderNameTag(true);
+        }
     }
 
     boolean isLandmarkInhabitant() { return landmarkInhabitant; }
@@ -231,16 +241,23 @@ public abstract class UnderworldCreature extends EntityCreature {
         if (player instanceof EntityPlayerMP && UnderworldProgress.interact((EntityPlayerMP) player, this)) return true;
         if (ticksExisted >= nextDialogue) {
             nextDialogue = ticksExisted + 35;
-            if (!kind.has(HOSTILE)) action(kind == Kind.HEAVENLY_ANGEL ? CAST : STRAIN);
+            if (kind == Kind.NIMROD) {
+                action(CAST);
+                playSound("hbm:block.hornFarSingle", 2F, .64F);
+            } else if (!kind.has(HOSTILE)) action(kind == Kind.HEAVENLY_ANGEL ? CAST : STRAIN);
             player.addChatMessage(new ChatComponentTranslation("underworld.creature." + kind.id + ".dialogue"));
         }
         return true;
     }
 
-    @Override public boolean attackEntityFrom(DamageSource source, float amount) {
-        if (kind == Kind.LUCIFER || kind == Kind.STONE_WEIGHT || kind == Kind.MINOS || kind == Kind.HEAVENLY_ANGEL ||
+    public boolean isProtectedCreature() {
+        return kind == Kind.LUCIFER || kind == Kind.STONE_WEIGHT || kind == Kind.MINOS || kind == Kind.HEAVENLY_ANGEL ||
                 kind.has(CARRIER) || kind == Kind.NIMROD || kind == Kind.EPHIALTES ||
-                kind == Kind.CAPANEUS) return false;
+                kind == Kind.CAPANEUS;
+    }
+
+    @Override public boolean attackEntityFrom(DamageSource source, float amount) {
+        if (isProtectedCreature()) return false;
         if (kind.has(CONDEMNED) && !worldObj.isRemote) {
             if (regenerationTicks > 0) return false;
             if (amount >= getHealth() || kind == Kind.LIVING_TREE) {
@@ -376,7 +393,8 @@ public abstract class UnderworldCreature extends EntityCreature {
             EntityPlayerMP player = (EntityPlayerMP) candidate;
             if (player.capabilities.disableDamage || player.ridingEntity instanceof UnderworldFerry ||
                     player.ridingEntity instanceof UnderworldCreature && ((UnderworldCreature) player.ridingEntity).inPassage() ||
-                    UnderworldProgress.sneakingPastGuardian(player, kind)) return false;
+                    UnderworldProgress.sneakingPastGuardian(player, kind) ||
+                    UnderworldProgress.guardianCompleted(player, kind)) return false;
             boolean gateGuard = kind == Kind.FALLEN_ANGEL || kind.model == Shape.FURY;
             UnderworldRegion region = UnderworldRegion.at(MathHelper.floor_double(posX), MathHelper.floor_double(posZ));
             return !gateGuard || region != UnderworldRegion.DIS || !UnderworldProgress.authorizedDisGate(player);
@@ -385,6 +403,7 @@ public abstract class UnderworldCreature extends EntityCreature {
         UnderworldCreature intended = (UnderworldCreature) candidate;
         if (!intended.kind.has(CONDEMNED) || intended.regenerationTicks > 0) return false;
         if (kind == Kind.CERBERUS) return intended.soulStyle() == SoulStyle.GLUTTON;
+        if (kind.model == Shape.CENTAUR && kind.has(HOSTILE)) return intended.soulStyle() == SoulStyle.BLOODBOUND;
         if (kind == Kind.INFERNAL_DEMON) return intended.soulStyle() == SoulStyle.HERDED || intended.soulStyle() == SoulStyle.DISCORD;
         if (kind == Kind.MALEBRANCHE || kind == Kind.MALACODA) return intended.soulStyle() == SoulStyle.PITCH;
         if (kind == Kind.INFERNAL_SERPENT) return intended.soulStyle() == SoulStyle.SHED;
@@ -693,7 +712,9 @@ public abstract class UnderworldCreature extends EntityCreature {
     }
 
     private void leash() {
-        if (withinHome(posX, posZ, leashDistance()) && posY > homeY - 14) return;
+        boolean awayFromDock = kind == Kind.NESSUS && landmarkInhabitant &&
+                getDistanceSq(homeX, homeY, homeZ) > 1D;
+        if (!awayFromDock && withinHome(posX, posZ, leashDistance()) && posY > homeY - 14) return;
         if (worldObj.blockExists(MathHelper.floor_double(homeX), MathHelper.floor_double(homeY), MathHelper.floor_double(homeZ))) {
             setPositionAndUpdate(homeX, homeY, homeZ);
             motionX = motionY = motionZ = 0;
@@ -721,55 +742,96 @@ public abstract class UnderworldCreature extends EntityCreature {
         if (player.ridingEntity != this) return false;
         passageEnd = end;
         passageAge = obstructionTicks = 0;
+        double lift = kind == Kind.GERYON ? 7D : .15D;
+        passageCruiseY = Math.max(posY, end.posY) + lift;
         getNavigator().clearPathEntity();
-        action(kind != Kind.NESSUS ? FLY : STRAIN);
+        action(kind == Kind.GERYON ? FLY : kind == Kind.ANTAEUS ? CARRY : STRAIN);
         return true;
     }
 
     public final boolean inPassage() { return passageEnd != null; }
 
     private void movePassenger() {
-        if (!(riddenByEntity instanceof EntityPlayerMP) || !riddenByEntity.isEntityAlive() || ++passageAge > 2200) {
+        if (!(riddenByEntity instanceof EntityPlayerMP) || !riddenByEntity.isEntityAlive()
+                || riddenByEntity.worldObj != worldObj || riddenByEntity.ridingEntity != this || ++passageAge > 2200) {
             endPassage(false);
             return;
         }
         EntityPlayerMP passenger = (EntityPlayerMP) riddenByEntity;
         passenger.fallDistance = 0;
         passenger.setAir(300);
-        double dx = passageEnd.posX + .5 - posX, dz = passageEnd.posZ + .5 - posZ;
-        double length = Math.sqrt(dx * dx + dz * dz);
-        double lift = kind == Kind.NESSUS ? .15 : kind == Kind.ANTAEUS ? 2.2 : 7;
-        double routeY = length > 5 ? Math.max(homeY, passageEnd.posY) + lift : passageEnd.posY;
-        double dy = routeY - posY;
-        if (length < .72 && Math.abs(dy) < .75) {
-            endPassage(true);
+        passenger.extinguish();
+        if (animation() == LOWER) {
+            AxisAlignedBB rider = riderBounds(passenger, posX, posY, posZ, rotationYaw);
+            if (!loaded(rider) || !worldObj.func_147461_a(rider).isEmpty()) {
+                endPassage(false);
+                return;
+            }
+            if (actionAge() >= LOWER_TICKS) endPassage(true);
+            else updateRiderPosition();
             return;
         }
-        double speed = kind == Kind.NESSUS ? .39 : .6;
+        double dx = passageEnd.posX + .5 - posX, dz = passageEnd.posZ + .5 - posZ;
+        double length = Math.sqrt(dx * dx + dz * dz);
+        double routeY = length > .72 ? passageCruiseY : passageEnd.posY;
+        double dy = routeY - posY;
+        if (length < .72 && Math.abs(dy) < .75) {
+            if (kind == Kind.ANTAEUS) action(LOWER);
+            else endPassage(true);
+            return;
+        }
+        double speed = kind == Kind.NESSUS ? .39 : kind == Kind.ANTAEUS ? .36 : .6;
         double vx = length < speed ? dx : dx / length * speed;
         double vz = length < speed ? dz : dz / length * speed;
         double vy = MathHelper.clamp_double(dy, -.48, .55);
-        if (kind != Kind.NESSUS && Math.abs(dy) > 5 && vy > 0) vx = vz = 0D;
-        AxisAlignedBB next = boundingBox.getOffsetBoundingBox(vx, vy, vz).expand(.15, 0, .15);
-        next.maxY += 1.4;
+        if (dy > .35 && kind == Kind.GERYON) vx = vz = 0D;
+        float yaw = length < .05 ? rotationYaw : (float) (Math.atan2(dz, dx) * 180F / Math.PI) - 90F;
+        AxisAlignedBB next = boundingBox.getOffsetBoundingBox(vx, vy, vz).expand(.15, 0, .15)
+                .func_111270_a(riderBounds(passenger, posX + vx, posY + vy, posZ + vz, yaw));
         if (!loaded(next)) {
             if (++obstructionTicks >= 100) endPassage(false);
             return;
         }
         if (!worldObj.func_147461_a(next).isEmpty()) {
-            // Try a short lift over ledges before returning a blocked voyage to its safe origin.
-            double up = .38;
-            AxisAlignedBB above = boundingBox.getOffsetBoundingBox(0, up, 0);
-            above.maxY += 1.45;
-            if (kind != Kind.NESSUS && posY < routeY + 12 && loaded(above)
-                    && worldObj.func_147461_a(above).isEmpty()) setPosition(posX, posY + up, posZ);
+            // Keep a higher flight altitude once a ledge requires it. Lower only over the landing.
+            if (kind == Kind.GERYON && length > .72 && Math.abs(dy) < .35
+                    && passageCruiseY < Math.max(homeY, passageEnd.posY) + 19) {
+                AxisAlignedBB above = boundingBox.getOffsetBoundingBox(0, .5, 0)
+                        .func_111270_a(riderBounds(passenger, posX, posY + .5, posZ, yaw));
+                if (loaded(above) && worldObj.func_147461_a(above).isEmpty()) passageCruiseY += .5;
+            }
             if (++obstructionTicks >= 70) endPassage(false);
             return;
         }
         obstructionTicks = 0;
-        setPositionAndRotation(posX + vx, posY + vy, posZ + vz,
-                length < .05 ? rotationYaw : (float) (Math.atan2(dz, dx) * 180F / Math.PI) - 90F, 0);
+        setPositionAndRotation(posX + vx, posY + vy, posZ + vz, yaw, 0);
         updateRiderPosition();
+    }
+
+    private AxisAlignedBB riderBounds(Entity passenger, double x, double y, double z, float yaw) {
+        double reach = riderReach(), halfWidth = passenger.width * .5;
+        x -= MathHelper.sin(yaw * (float) Math.PI / 180F) * reach;
+        z += MathHelper.cos(yaw * (float) Math.PI / 180F) * reach;
+        y += getMountedYOffset();
+        return AxisAlignedBB.getBoundingBox(x - halfWidth, y, z - halfWidth,
+                x + halfWidth, y + passenger.height, z + halfWidth);
+    }
+
+    public float loweringProgress() {
+        return animation() == LOWER ? MathHelper.clamp_float(actionAge() / (float) LOWER_TICKS, 0F, 1F) : 0F;
+    }
+
+    private double riderReach() {
+        return kind == Kind.ANTAEUS ? height * (.19 + loweringProgress() * .12) : 0D;
+    }
+
+    @Override public void updateRiderPosition() {
+        if (riddenByEntity == null) return;
+        double reach = riderReach();
+        float yaw = rotationYaw * (float) Math.PI / 180F;
+        riddenByEntity.setPosition(posX - MathHelper.sin(yaw) * reach,
+                posY + getMountedYOffset() + riddenByEntity.getYOffset(), posZ + MathHelper.cos(yaw) * reach);
+        riddenByEntity.fallDistance = 0;
     }
 
     private void endPassage(boolean finished) {
@@ -778,6 +840,8 @@ public abstract class UnderworldCreature extends EntityCreature {
         if (riddenByEntity instanceof EntityPlayerMP) {
             EntityPlayerMP passenger = (EntityPlayerMP) riddenByEntity;
             if (finished) UnderworldProgress.finishPassage(passenger, this);
+            else if (passenger.isEntityAlive() && passenger.worldObj == worldObj)
+                UnderworldProgress.cancelPassage(passenger, this);
             if (passenger.ridingEntity == this) passenger.mountEntity(null);
             passenger.fallDistance = 0;
         }
@@ -789,7 +853,7 @@ public abstract class UnderworldCreature extends EntityCreature {
     @Override public double getMountedYOffset() {
         switch (kind) {
             case NESSUS: return height * .44;
-            case ANTAEUS: return height * .7;
+            case ANTAEUS: return height * (.69 - loweringProgress() * .54);
             case GERYON: return height * .9;
             default: return super.getMountedYOffset();
         }
@@ -797,6 +861,10 @@ public abstract class UnderworldCreature extends EntityCreature {
 
     @Override public boolean writeToNBTOptional(NBTTagCompound data) {
         return !inPassage() && super.writeToNBTOptional(data);
+    }
+
+    @Override public boolean writeMountToNBT(NBTTagCompound data) {
+        return !inPassage() && super.writeMountToNBT(data);
     }
 
     @Override public void writeEntityToNBT(NBTTagCompound data) {
@@ -818,6 +886,7 @@ public abstract class UnderworldCreature extends EntityCreature {
         homeX = data.getDouble("InfernoHomeX");
         homeY = data.getDouble("InfernoHomeY");
         homeZ = data.getDouble("InfernoHomeZ");
+        if (landmarkInhabitant) identifyLandmark();
         regenerationTicks = MathHelper.clamp_int(data.getInteger("InfernoRegeneration"), 0, 180);
         if (data.hasKey("InfernoSoulStyle"))
             setSoul(SOUL_STYLES[MathHelper.clamp_int(data.getInteger("InfernoSoulStyle"), 0, SOUL_STYLES.length - 1)],

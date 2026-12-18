@@ -266,7 +266,8 @@ public final class UnderworldPresentation {
             UnderworldCreature creature = (UnderworldCreature) living;
             UnderworldCreatureModel model = models.get(creature.kind());
             float vertical = creature.height * 16F / model.heightPixels;
-            float lateral = creature.width * 16F / model.widthPixels;
+            float lateral = creature.kind().model == UnderworldCreature.Shape.GIANT
+                    ? vertical : creature.width * 16F / model.widthPixels;
             GL11.glScalef(lateral, vertical, lateral);
         }
 

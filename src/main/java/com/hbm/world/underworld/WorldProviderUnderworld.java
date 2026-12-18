@@ -24,6 +24,7 @@ import net.minecraft.world.WorldProvider;
 import net.minecraft.world.chunk.Chunk;
 import net.minecraft.world.chunk.IChunkProvider;
 import net.minecraftforge.common.DimensionManager;
+import net.minecraftforge.common.MinecraftForge;
 
 import java.util.Random;
 
@@ -42,6 +43,7 @@ public final class WorldProviderUnderworld extends WorldProvider {
         UnderworldGreed.register();
         mud = ModBlocks.red_mud;
         if(!UnderworldConfig.enabled) return;
+        MinecraftForge.EVENT_BUS.register(new UnderworldPassages.Events());
         UnderworldBiomes.register();
         int id = UnderworldConfig.dimension;
         if(DimensionManager.isDimensionRegistered(id) || !DimensionManager.registerProviderType(id, WorldProviderUnderworld.class, false))
@@ -99,7 +101,12 @@ public final class WorldProviderUnderworld extends WorldProvider {
             if(open && current == Blocks.iron_bars) world.setBlockToAir(x, y, z + dz);
             if(!open && current == Blocks.air) world.setBlock(x, y, z + dz, Blocks.iron_bars);
         }
+        UnderworldPassages.get(world).setGate(open);
         return true;
+    }
+
+    public static boolean isDisGateOpen(World world) {
+        return !world.isRemote && world.provider instanceof WorldProviderUnderworld && UnderworldPassages.get(world).gateOpen();
     }
 
     private static class StillLiquid extends BlockStaticLiquid {
@@ -164,6 +171,19 @@ public final class WorldProviderUnderworld extends WorldProvider {
             setResistance(6000000F);
             setTickRandomly(false);
         }
+
+        // BlockFire derives two atlas names from its own texture name. This block
+        // has no separate fire animation, so share the registered vanilla layers.
+        @SideOnly(Side.CLIENT)
+        @Override public void registerBlockIcons(IIconRegister registry) { }
+
+        @SideOnly(Side.CLIENT)
+        @Override public IIcon getFireIcon(int layer) {
+            return ((BlockFire) Blocks.fire).getFireIcon(layer);
+        }
+
+        @SideOnly(Side.CLIENT)
+        @Override public IIcon getIcon(int side, int meta) { return getFireIcon(0); }
 
         @Override public void updateTick(World world, int x, int y, int z, Random random) { }
         @Override public void onBlockAdded(World world, int x, int y, int z) { }

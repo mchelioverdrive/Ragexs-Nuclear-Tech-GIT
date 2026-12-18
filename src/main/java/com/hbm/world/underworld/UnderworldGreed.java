@@ -84,8 +84,12 @@ public final class UnderworldGreed extends WorldSavedData {
     }
 
     static boolean isBound(EntityPlayerMP player) {
+        return isBound(player, player.worldObj);
+    }
+
+    static boolean isBound(EntityPlayerMP player, World world) {
         return UnderworldConfig.greedPunishment && !player.capabilities.isCreativeMode
-                && get(player.worldObj).debts.containsKey(player.getUniqueID());
+                && get(world).debts.containsKey(player.getUniqueID());
     }
 
     static boolean generatesDeposits() {
