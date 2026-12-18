@@ -29,6 +29,7 @@ public class ServerProxy {
 	public static final int ID_TOOLABILITY = 9;
 	public static final int ID_GUN_MODE = 10;
 	public static final int ID_GAS_HAZARD = 11;
+	public static final int ID_RESTRAINT_PROGRESS = 12;
 	public void registerPreRenderInfo() { }
 
 	public void registerRenderInfo() { }

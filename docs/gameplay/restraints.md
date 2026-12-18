@@ -4,6 +4,8 @@ Handcuffs, straight jackets and tranquilizers support adult villagers, zombies, 
 
 ## Capturing and escorting
 
+Aim at the entity and hold the Use Item key to apply or remove restraints, use a syringe or taser, or start or stop escorting. The HUD shows progress. Stay within six blocks and keep the target in sight. Releasing the key, taking damage, switching the held item or losing reach cancels progress. Release the key before starting another action.
+
 Use Handcuffs on a supported entity to restrain it. Use a Straight Jacket on an already handcuffed or unconscious entity to prevent ordinary attacks and slow its movement. To remove equipment, sneak-use the entity with an empty hand: the jacket comes off first, then the handcuffs. Each removal returns the corresponding item. These items are consumed when equipped, including in Creative, so removal cannot manufacture extra items.
 
 Hold a vanilla lead and use the restrained or unconscious entity to attach an escort; use it again to detach. Keep the lead held and remain within ten blocks. Handcuffed entities stop when the escort is unavailable; unconscious captives can be dragged over clear ground. Escorting does not teleport a captive through obstacles, across dimensions or up cliffs. Use the lead on an empty device to transfer the nearest eligible captive you are escorting. The transfer removes its escort state.
@@ -16,7 +18,7 @@ A Ketamine Syringe works by direct use on an entity and returns an empty syringe
 
 ## Taser
 
-Right-click a living target in reach and in sight with the Handheld Taser. Craft it in a 3×3 grid using `SCC / SBR / I__`, where `S` is Steel Plate, `C` is Copper Coil, `B` is a NiMH Battery, `R` is Redstone Dust, `I` is a Synthetic Rubber Bar, and `_` is an empty slot. It starts empty. Use a powered Charger while holding it or place it in a compatible machine's charging slot. Each accepted discharge costs 50 J (100 half-joule quanta). The default capacity is 800 J (16 discharges), with an input limit of 50 J per tick. The tooltip shows both energy and complete discharges remaining.
+Hold Use Item on a living target in reach and in sight with the Handheld Taser. Craft it in a 3×3 grid using `SCC / SBR / I__`, where `S` is Steel Plate, `C` is Copper Coil, `B` is a NiMH Battery, `R` is Redstone Dust, `I` is a Synthetic Rubber Bar, and `_` is an empty slot. It starts empty. Use a powered Charger while holding it or place it in a compatible machine's charging slot. Each accepted discharge costs 50 J (100 half-joule quanta). The default capacity is 800 J (16 discharges), with an input limit of 50 J per tick. The tooltip shows both energy and complete discharges remaining.
 
 A stun stops voluntary movement, jumping, standard AI, attacks and world interactions while gravity and knockback continue. An incapacitated target cannot be stunned again to refresh its duration. The timer is temporary and clears on death, entity reload, player logout or player dimension transfer. Expiration leaves equipment, sedation and device captivity in effect according to their own rules. A target killed by the activation damage still consumes the discharge.
 
@@ -90,6 +92,8 @@ With `allowPlayerRestraint` enabled, eligible players can also use Terminal Inje
 ## Configuration and compatibility
 
 `equipment.restraints` controls the subsystem and devices, player support, sedation onset/duration/recovery, injection duration, damage amounts, chair energy use and bull temperature limits. Zero damage values disable that source of damage. Disabling restraints releases affected entities as they tick. Disabling devices releases their captives while leaving equipped restraints in place.
+
+Set `equipment.restraints.interactionTicks` to change the hold time for direct restraint actions. It defaults to 40 ticks (two seconds at 20 ticks per second), accepts 1–1,200 ticks and requires a server restart.
 
 The Brazen Bull and each expansion device have a restart-only `<device_id>Enabled` switch. Devices remain registered for existing worlds. Where present, `<device_id>Damage` controls one impact or one second of sustained damage. `boiling_cauldronDamage` multiplies direct fluid damage, and `roman_candleFireSeconds` controls the native ignition refresh. Player captives must be eligible for restraint, and the operator must have PvP permission to use device damage on them. These devices are fictional gameplay content.
 

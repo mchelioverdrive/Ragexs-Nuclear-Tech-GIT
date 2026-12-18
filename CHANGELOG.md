@@ -51,3 +51,7 @@ The server now suppresses Creative mode and elevated commands for players listed
 2026-12-18 04:52 — Add McDonald's cashier and food orders
 
 New restaurant builds spawn a cashier who sells existing RTM foods for five to seven emeralds. The server fills one in five orders correctly and substitutes a different menu item otherwise. Each purchase sends one randomized cashier line, with consecutive repeats excluded. Chicken nuggets, cheese quesadillas, and strawberry ice cream now have portion-based hunger and saturation values.
+
+2026-12-18 16:38 — Require a hold for direct restraint interactions
+
+Handcuffs, straight jackets, syringes, tasers, equipment removal and escorting now use a configurable hold with HUD progress. The server cancels the hold on damage, use-key release or loss of reach and applies the effect only after completion.

@@ -7874,6 +7874,7 @@ chem.TERMINAL_INJECTION=Terminal Injection Filling
 restraint.self_confirm=Self-injection armed for 3 seconds. Stand up, then sneak-use in air again while holding this syringe to confirm.
 restraint.self_disabled=Self-injection requires enabled restraints and allowPlayerRestraint in the server configuration.
 container.restraint_device=Restraint Device
+restraint.progress=Restraint interaction: %s%%
 restraint.in_device=Release this captive from its device first.
 restraint.escort=Captive grabbed. Walk to pull and stay within 10 blocks. Empty-hand use or lead: release or transfer into a device.
 restraint.escort_stop=Captive released; restraints remain attached.

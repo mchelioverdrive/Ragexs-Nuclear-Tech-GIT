@@ -3,6 +3,7 @@ package com.hbm.handler.restraint;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import com.hbm.packet.toserver.RestraintInputPacket;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLiving;
 import net.minecraft.entity.EntityLivingBase;
@@ -23,6 +24,12 @@ public final class RestraintState implements IExtendedEntityProperties {
     public int stunTicks;
     long nextTaserUse;
     boolean correctStunPosition;
+    // The network thread publishes input only. The server tick owns the interaction and its timer.
+    volatile RestraintInputPacket interactionInput;
+    RestraintInputPacket sampledInteractionInput;
+    long interactionInputAt;
+    int usedInteractionPress;
+    Restraints.Interaction interaction;
     public double anchorX, anchorY, anchorZ;
     public boolean anchored;
     // Server-only confirmation belongs to this held stack/session, never to saved or synchronized state.

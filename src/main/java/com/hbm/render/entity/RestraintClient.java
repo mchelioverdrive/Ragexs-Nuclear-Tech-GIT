@@ -8,11 +8,15 @@ import java.util.Iterator;
 import java.util.Map;
 import com.hbm.blocks.machine.BlockRestraintDevice.Kind;
 import com.hbm.handler.restraint.RestraintState;
+import com.hbm.handler.restraint.Restraints;
+import com.hbm.packet.PacketDispatcher;
+import com.hbm.packet.toserver.RestraintInputPacket;
 import com.hbm.particle.ParticleSpark;
 import com.hbm.tileentity.machine.TileEntityRestraintDevice;
 import com.hbm.tileentity.machine.TileEntityExecutionDevice;
 import cpw.mods.fml.common.eventhandler.EventPriority;
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
+import cpw.mods.fml.common.gameevent.InputEvent;
 import cpw.mods.fml.common.gameevent.TickEvent;
 import cpw.mods.fml.relauncher.ReflectionHelper;
 import net.minecraft.client.Minecraft;
@@ -22,11 +26,14 @@ import net.minecraft.client.model.ModelRenderer;
 import net.minecraft.client.model.ModelVillager;
 import net.minecraft.client.renderer.entity.RendererLivingEntity;
 import net.minecraft.entity.EntityLivingBase;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.init.Items;
 import net.minecraft.item.ItemStack;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.client.event.RenderLivingEvent;
 import net.minecraftforge.event.entity.living.LivingEvent.LivingUpdateEvent;
+import net.minecraftforge.event.entity.player.EntityInteractEvent;
 import org.lwjgl.opengl.GL11;
 
 /** Cosmetic transforms only; authoritative position, AI and damage remain on the server. */
@@ -35,6 +42,8 @@ public final class RestraintClient {
     private static final ResourceLocation TEXTURE = new ResourceLocation("hbm:textures/models/restraint/garments.png");
     private final Deque<Frame> frames = new ArrayDeque<Frame>();
     private final Map<Integer, EntityLivingBase> anchored = new HashMap<Integer, EntityLivingBase>();
+    private EntityPlayer interactionPlayer;
+    private int interactionPress, interactionTarget, pulseDelay;
     private final ModelRenderer cuffs, jacket, sleeves, seatedLegs, outstretchedArms, spreadLegs;
     public RestraintClient() {
         ModelBase base = new ModelBase() { };
@@ -82,6 +91,42 @@ public final class RestraintClient {
     private static boolean rigid(RestraintState state) {
         return state.anchored && state.device;
     }
+
+    @SubscribeEvent(priority = EventPriority.LOWEST, receiveCanceled = true)
+    public void entityUse(EntityInteractEvent event) {
+        Minecraft client = Minecraft.getMinecraft();
+        if(event.entityPlayer != client.thePlayer || !(event.target instanceof EntityLivingBase)
+                || interactionPlayer != null || !useHeld(client)) return;
+        ItemStack held = client.thePlayer.getHeldItem();
+        if(held != null && held.getItem() != Items.lead && !Restraints.isApplicationTool(held)) return;
+        interactionPlayer = client.thePlayer;
+        interactionTarget = event.target.getEntityId();
+        if(++interactionPress == 0) ++interactionPress;
+        sendInput(true);
+        pulseDelay = 2;
+    }
+
+    private static boolean useHeld(Minecraft client) {
+        return client.currentScreen == null && client.inGameHasFocus && client.gameSettings.keyBindUseItem.getIsKeyPressed();
+    }
+
+    private void sendInput(boolean held) {
+        PacketDispatcher.wrapper.sendToServer(new RestraintInputPacket(interactionPress, interactionTarget, held));
+    }
+
+    private void stopReleasedInput() {
+        if(interactionPlayer == null) return;
+        Minecraft client = Minecraft.getMinecraft();
+        if(interactionPlayer != client.thePlayer || client.getNetHandler() == null) interactionPlayer = null;
+        else if(!useHeld(client)) {
+            sendInput(false);
+            interactionPlayer = null;
+        }
+    }
+
+    @SubscribeEvent public void useKey(InputEvent.KeyInputEvent event) { stopReleasedInput(); }
+    @SubscribeEvent public void useMouse(InputEvent.MouseInputEvent event) { stopReleasedInput(); }
+
     @SubscribeEvent public void entityTick(LivingUpdateEvent event) {
         if(!event.entity.worldObj.isRemote) return;
         EntityLivingBase entity = event.entityLiving;
@@ -105,6 +150,11 @@ public final class RestraintClient {
     }
     @SubscribeEvent public void clientTick(TickEvent.ClientTickEvent event) {
         if(event.phase != TickEvent.Phase.END) return;
+        stopReleasedInput();
+        if(interactionPlayer != null && --pulseDelay == 0) {
+            sendInput(true);
+            pulseDelay = 2;
+        }
         for(Iterator<EntityLivingBase> it = anchored.values().iterator(); it.hasNext();) {
             EntityLivingBase entity = it.next(); RestraintState state = RestraintState.get(entity);
             if(entity.worldObj != Minecraft.getMinecraft().theWorld || entity.isDead || !rigid(state)) { it.remove(); continue; }
