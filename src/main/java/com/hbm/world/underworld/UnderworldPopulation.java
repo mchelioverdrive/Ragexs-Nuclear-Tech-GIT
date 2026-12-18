@@ -185,7 +185,7 @@ public final class UnderworldPopulation {
         return SPECIES.values().stream().map(species -> species.type).collect(Collectors.toList());
     }
 
-    static void registerEntities(int firstId) {
+    static int registerEntities(int firstId) {
         for (Map.Entry<Kind, Species> entry : SPECIES.entrySet()) {
             Kind kind = entry.getKey();
             Class<? extends UnderworldCreature> type = entry.getValue().type;
@@ -197,6 +197,7 @@ public final class UnderworldPopulation {
             int range = kind == Kind.LUCIFER ? 240 : kind.height >= 5 ? 144 : 80;
             EntityRegistry.registerModEntity(type, id, firstId++, MainRegistry.instance, range, 2, true);
         }
+        return firstId;
     }
 
     public static UnderworldCreature spawn(WorldServer world, String id, int x, int y, int z) {

@@ -8165,3 +8165,14 @@ underworld.title.bolgia_9=BOLGIA IX
 underworld.title.bolgia_9.subtitle=Sowers of discord.
 underworld.title.bolgia_10=BOLGIA X
 underworld.title.bolgia_10.subtitle=Falsifiers.
+
+restaurant.rtm.title=McDonald's Menu
+restaurant.rtm.menuItem=%s - %s emeralds
+restaurant.rtm.needEmeralds=You need %s emeralds for that order.
+restaurant.rtm.needSpace=Make room in your inventory for your order.
+restaurant.rtm.dialogue.0=Cashier: That's your order, no cap.
+restaurant.rtm.dialogue.1=Cashier: Oh yeah gang, you're all set.
+restaurant.rtm.dialogue.2=Cashier: Fresh out the kitchen fr.
+restaurant.rtm.dialogue.3=Cashier: I checked the bag, on god.
+restaurant.rtm.dialogue.4=Cashier: That order's bussin.
+entity.hbm.restaurant_villager.name=Restaurant Cashier

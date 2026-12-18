@@ -43,3 +43,7 @@ Guardians can be passed using equipment-free trials at every progression difficu
 Opened the blocked eastern passage of Dis and persisted the Angel's portcullis state. Malebolge's sixth trench now has an illuminated alternate bridge, and existing passage chunks receive one-time terrain repairs. Lit road gates recognize authorized arrivals, while `/underworld objective` and named guardian trials explain the remaining requirements. Direct judgments retain their circle exemptions, and respawns recover a safe regional checkpoint.
 
 Nessus, Geryon, and Antaeus use improved passenger handling, and the Giants' Well has clearer dialogue, giant proportions, restraints, and a lowering animation. Eternal fire uses the registered vanilla fire animation. Underworld food and saturation stay full without vanilla natural regeneration or starvation, while the player's saved food state returns on departure.
+
+2026-12-18 04:52 — Add McDonald's cashier and food orders
+
+New restaurant builds spawn a cashier who sells existing RTM foods for five to seven emeralds. The server fills one in five orders correctly and substitutes a different menu item otherwise. Each purchase sends one randomized cashier line, with consecutive repeats excluded. Chicken nuggets, cheese quesadillas, and strawberry ice cream now have portion-based hunger and saturation values.

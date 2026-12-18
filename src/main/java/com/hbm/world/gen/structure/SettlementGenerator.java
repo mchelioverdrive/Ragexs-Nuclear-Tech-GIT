@@ -480,7 +480,8 @@ public final class SettlementGenerator implements IWorldGenerator {
 
     private static void spawn(World world, Chunk chunk, String name, int x, int y, int z) {
         if(chunk.getBlock(x & 15, y, z & 15) != Blocks.air) throw new IllegalStateException("livestock space is blocked");
-        Entity animal = EntityList.createEntityByName(name, world);
+        Entity animal = com.hbm.entity.mob.EntityRestaurantVillager.SPAWN_MARKER.equals(name)
+                ? new com.hbm.entity.mob.EntityRestaurantVillager(world) : EntityList.createEntityByName(name, world);
         if(animal == null) throw new IllegalStateException("unknown livestock " + name);
         animal.setLocationAndAngles(x + .5D, y + .05D, z + .5D, 0, 0);
         if(!world.spawnEntityInWorld(animal)) throw new IllegalStateException("server rejected spawning " + name);
