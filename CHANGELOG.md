@@ -43,3 +43,7 @@ Guardians can be passed using equipment-free trials at every progression difficu
 Opened the blocked eastern passage of Dis and persisted the Angel's portcullis state. Malebolge's sixth trench now has an illuminated alternate bridge, and existing passage chunks receive one-time terrain repairs. Lit road gates recognize authorized arrivals, while `/underworld objective` and named guardian trials explain the remaining requirements. Direct judgments retain their circle exemptions, and respawns recover a safe regional checkpoint.
 
 Nessus, Geryon, and Antaeus use improved passenger handling, and the Giants' Well has clearer dialogue, giant proportions, restraints, and a lowering animation. Eternal fire uses the registered vanilla fire animation. Underworld food and saturation stay full without vanilla natural regeneration or starvation, while the player's saved food state returns on departure.
+
+2026-12-18 04:52 — Distribute oil and natural gas by biome
+
+New deposits use the world seed and source chunk to vary their size or frequency. Deserts produce more oil and gas on average, and both biome multipliers are configurable. Saved terrain skips the petroleum terrain pass on reload. Existing extraction rates and fluid storage continue to use the same rules.

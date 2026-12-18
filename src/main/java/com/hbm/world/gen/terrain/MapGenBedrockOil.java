@@ -22,16 +22,16 @@ public class MapGenBedrockOil extends MapGenBase {
 	public MapGenBedrockOil() { range = 2; }
 
 	public static long sourceSeed(World world, int chunkX, int chunkZ) {
-		long value = world.getSeed() ^ (long)world.provider.dimensionId * 0x9E3779B97F4A7C15L;
-		value += (long)chunkX * 341873128712L + (long)chunkZ * 132897987541L + 0x51EAD00DL;
-		value ^= value >>> 33;
-		value *= 0xff51afd7ed558ccdL;
-		return value ^ value >>> 33;
+		return PetroleumDistribution.chunkSeed(world, chunkX, chunkZ, 0x51EAD00DL);
 	}
 
 	public static boolean selected(World world, int chunkX, int chunkZ) {
 		int frequency = WorldConfig.bedrockOilSpawn;
-		return frequency > 0 && (sourceSeed(world, chunkX, chunkZ) & Long.MAX_VALUE) % frequency == 0;
+		if(frequency <= 0) return false;
+		long roll = (sourceSeed(world, chunkX, chunkZ) & Long.MAX_VALUE) % frequency;
+		if(roll >= WorldConfig.MAX_PETROLEUM_MULTIPLIER) return false;
+		double fraction = (PetroleumDistribution.chunkSeed(world, chunkX, chunkZ, 0x6E6F64654F696C4CL) >>> 11) * 0x1.0p-53;
+		return roll + fraction < PetroleumDistribution.multiplier(world, chunkX, chunkZ);
 	}
 
 	public void generate(IChunkProvider provider, World world, Chunk target) {

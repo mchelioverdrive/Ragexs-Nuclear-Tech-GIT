@@ -2,6 +2,8 @@ package com.hbm.world.gen.terrain;
 
 import java.util.function.Predicate;
 
+import com.hbm.config.WorldConfig;
+
 import net.minecraft.block.Block;
 import net.minecraft.init.Blocks;
 import net.minecraft.util.MathHelper;
@@ -43,7 +45,12 @@ public class MapGenBubble extends MapGenBase {
 	public void setSize(int minSize, int maxSize) {
 		this.minSize = minSize;
 		this.maxSize = maxSize;
-		this.range = Math.max(1, (maxSize + 15) / 16);
+		int maxRadius = scaledRadius(maxSize - 1, WorldConfig.MAX_PETROLEUM_MULTIPLIER);
+		this.range = (maxRadius + 15) / 16;
+	}
+
+	private static int scaledRadius(int radius, double volumeMultiplier) {
+		return Math.max(1, (int)Math.round(radius * Math.cbrt(volumeMultiplier)));
 	}
 
 	public void generate(IChunkProvider chunkProvider, World world, int chunkX, int chunkZ, Block[] blocks, byte[] metas) {
@@ -73,12 +80,14 @@ public class MapGenBubble extends MapGenBase {
 	protected void func_151538_a(World world, int offsetX, int offsetZ, int chunkX, int chunkZ, Block[] blocks) {
 		if(frequency <= 0 || rand.nextInt(frequency) != frequency - 1) return;
 		if(canSpawn != null && !canSpawn.test(world.getWorldChunkManager().getBiomeGenAt(offsetX * 16, offsetZ * 16))) return;
+		double multiplier = PetroleumDistribution.multiplier(world, offsetX, offsetZ);
+		if(multiplier == 0.0D) return;
 
 		int xCoord = (chunkX - offsetX) * 16 - rand.nextInt(16);
 		int zCoord = (chunkZ - offsetZ) * 16 - rand.nextInt(16);
 		int yCoord = surface ? 0 : rand.nextInt(rangeY) + minY;
 
-		int radius = rand.nextInt(maxSize - minSize) + minSize;
+		int radius = scaledRadius(rand.nextInt(maxSize - minSize) + minSize, multiplier);
 		int radiusSqr = radius * radius / 2;
 
 		for(int bx = 15; bx >= 0; bx--) {
