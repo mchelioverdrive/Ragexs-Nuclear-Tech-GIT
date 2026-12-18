@@ -60,6 +60,10 @@ New restaurant builds spawn a cashier who sells existing RTM foods for five to s
 
 Added Great Pyramids, the Alder County Tax Office, the Dry Basin Field Annex, residential suburbs with paved roads, the abandoned Lark Freight Storage Yard, and the underground Pine Ridge research facility. The sites use original NBT templates, biome and terrain rules, and existing RTM loot pools. Each site has its own world generation controls and can appear during new exploration.
 
+2026-12-18 16:39 — Generate glaciers in snowy Overworld biomes
+
+New cold terrain can form packed-ice glaciers with uneven snow cover and winding crevasses. Glacier radius and frequency are configurable. The terrain pass writes only to air in newly generated chunks before structure population and skips previously saved chunks.
+
 2026-12-18 16:38 — Require a hold for direct restraint interactions
 
 Handcuffs, straight jackets, syringes, tasers, equipment removal and escorting now use a configurable hold with HUD progress. The server cancels the hold on damage, use-key release or loss of reach and applies the effect only after completion.
@@ -87,4 +91,3 @@ Added screwworm and botfly infestations, bubonic plague, anthrax, hoof rot, and 
 2026-12-18 16:38 — Add altitude-dependent background radiation
 
 The Overworld and celestial dimensions gain background radiation at high altitude. Orbit uses its own threshold and multiplier. The existing environmental exposure pass combines background and chunk radiation and applies existing radiation resistance.
-

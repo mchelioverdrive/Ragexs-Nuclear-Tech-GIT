@@ -12,6 +12,7 @@ import com.hbm.world.gen.component.RuinFeatures;
 import com.hbm.world.gen.component.SiloComponent;
 import com.hbm.world.gen.terrain.OverworldLargeTerrain;
 import com.hbm.world.gen.terrain.BedrockOilSurface;
+import com.hbm.world.gen.terrain.GlacierGenerator;
 import com.hbm.world.gen.structure.BossArenaGenerator;
 import com.hbm.world.gen.structure.LegacyStructureGenerator;
 import com.hbm.world.gen.structure.OceanTempleGenerator;
@@ -52,6 +53,7 @@ public class HbmWorld {
 		SettlementGenerator.register();
 		MinecraftForge.EVENT_BUS.register(new OverworldLargeTerrain());
 		com.hbm.compat.xenofactions.ResourceMapServer.register();
+		MinecraftForge.EVENT_BUS.register(new GlacierGenerator());
 		
 		worldGenerator = new NTMWorldGenerator();
 		registerWorldGen(worldGenerator, 1); //Ideally, move everything over from HbmWorldGen to NTMWorldGenerator

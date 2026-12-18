@@ -71,6 +71,17 @@ Each site has its own `enabled`, `oneInCandidates`, spacing, height, and biome c
 
 The bundled templates use the RTM NBT structure format. With Node.js installed, run `node tools/build_overworld_sites.mjs` to regenerate them or add `--check` to compare the checked-in templates with their source.
 
+### Glaciers
+
+Glaciers form on exposed ground in snowy Overworld biomes such as Ice Plains, Ice Mountains, and Cold Taiga. Packed ice forms the body and crevasses, with full snow blocks and varying snow layers on the ridges. The terrain pass runs before structure population and only adds blocks in air in freshly generated chunks. Previously saved chunks are skipped, including those awaiting population. Superflat and Squirrel Stapler worlds are excluded.
+
+Set these startup options under `worldgen.environment.glacier` in `config/hbm.cfg`.
+
+| Key | Default | Effect |
+| --- | ---: | --- |
+| `oneInRegions` | 6 | One chance in N per candidate region. Higher values make glaciers rarer. Zero disables generation. |
+| `radiusBlocks` | 40 | Maximum horizontal radius, from 16 to 64 blocks. Larger values also increase glacier thickness and candidate spacing. |
+
 ### Ambient mob spawning
 
 Natural spawning for Phosgene, Volatile, Gold and Flesh Creepers, Plastic Bags, and Pigeons defaults to off. Each has an `enabled` switch and `spawnWeight` under `entities.ambient`. To allow Phosgene Creepers, set `entities.ambient.phosgenecreeper.enabled=true`, leave its spawn weight above zero, and restart. These switches only affect new natural spawns. Existing creatures, eggs and commands remain available. Scripted encounters such as Gemini, Sandworms, UAPs and boss progression use their own settings.
