@@ -140,6 +140,8 @@ public class WorldConfig {
 	public static int bedrockOreOneInChunks = 3, netherBedrockOreOneInChunks = 10, celestialBedrockOreOneInChunks = 3;
 	public static int scatteredRuinOneIn = 3;
 	public static int netherGeyserAttempts = 1, smolderingNetherrackAttempts = 30, oilSandOneInChunks = 200;
+	public static int glacierOneInRegions = 6;
+	public static int glacierRadiusBlocks = 40;
 
 	public static void loadFromConfig(Configuration config) {
 		scatteredRuinOneIn = generationCount(config, "worldgen.structures.scattered", "ruinGroupOneInCandidates", 3, true);
@@ -149,6 +151,9 @@ public class WorldConfig {
 		oilSandOneInChunks = generationCount(config, "worldgen.environment.petroleum", "oilSandOneInChunks", 200, true);
 		netherGeyserAttempts = generationCount(config, "worldgen.environment.netherGeyser", "attemptsPerChunk", 1, false);
 		smolderingNetherrackAttempts = generationCount(config, "worldgen.environment.smolderingNetherrack", "attemptsPerChunk", 30, false);
+		glacierOneInRegions = generationCount(config, "worldgen.environment.glacier", "oneInRegions", 6, true);
+		glacierRadiusBlocks = config.getInt("radiusBlocks", "worldgen.environment.glacier", 40, 16, 64,
+			"Maximum horizontal radius in blocks. Larger glaciers are also thicker and use larger candidate regions.");
 
 		final String CATEGORY_OREGEN = CommonConfig.CATEGORY_ORES;
 
