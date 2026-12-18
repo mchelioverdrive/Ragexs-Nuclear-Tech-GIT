@@ -1456,6 +1456,8 @@ public class ModItems {
 
 	public static Item can_empty;
 	public static Item can_smart;
+	public static Item processed_meat;
+	public static Item animal_fat;
 	public static Item can_creature;
 	public static Item can_redbomb;
 	public static Item can_mrsugar;
@@ -4813,6 +4815,8 @@ public class ModItems {
 
 		can_empty = new Item().setUnlocalizedName("can_empty").setCreativeTab(MainRegistry.consumableTab).setTextureName(RefStrings.MODID + ":can_empty");
 		can_smart = new ItemEnergy().makeCan().setUnlocalizedName("can_smart").setTextureName(RefStrings.MODID + ":can_smart");
+		processed_meat = new ItemFood(6, 0.8F, true).setUnlocalizedName("processed_meat").setCreativeTab(MainRegistry.consumableTab).setTextureName(RefStrings.MODID + ":processed_meat");
+		animal_fat = new Item().setUnlocalizedName("animal_fat").setCreativeTab(MainRegistry.partsTab).setTextureName(RefStrings.MODID + ":animal_fat");
 		can_creature = new ItemEnergy().makeCan().setUnlocalizedName("can_creature").setTextureName(RefStrings.MODID + ":can_creature");
 		can_redbomb = new ItemEnergy().makeCan().setUnlocalizedName("can_redbomb").setTextureName(RefStrings.MODID + ":can_redbomb");
 		can_mrsugar = new ItemEnergy().makeCan().setUnlocalizedName("can_mrsugar").setTextureName(RefStrings.MODID + ":can_mrsugar");
@@ -9816,6 +9820,8 @@ public class ModItems {
 		//Energy Drinks
 		GameRegistry.registerItem(can_empty, can_empty.getUnlocalizedName());
 		GameRegistry.registerItem(can_smart, can_smart.getUnlocalizedName());
+		GameRegistry.registerItem(processed_meat, processed_meat.getUnlocalizedName());
+		GameRegistry.registerItem(animal_fat, animal_fat.getUnlocalizedName());
 		GameRegistry.registerItem(can_creature, can_creature.getUnlocalizedName());
 		GameRegistry.registerItem(can_redbomb, can_redbomb.getUnlocalizedName());
 		GameRegistry.registerItem(can_mrsugar, can_mrsugar.getUnlocalizedName());

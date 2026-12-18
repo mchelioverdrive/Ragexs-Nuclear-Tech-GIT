@@ -36,7 +36,7 @@ The category paths below appear in lower case in the generated file. Most contro
 | --- | --- |
 | Legacy surface structures | `worldgen.structures.radiostation`, `.antenna`, `.relay`, `.satellitedish`, `.factory`, `.landingcapsule`, `.lockedsafe`, `.powdercaches`, `.icespikecache` |
 | Hazardous sites | `worldgen.structures.hazardous` subcategories `powerplant`, `wastetank`, `sellafieldcrater`, `scatteredlabone`, `scatteredlabtwo`, `scatteredsilo` |
-| Scattered structures | `worldgen.structures.scattered` subcategories `ruinone` through `ruinfour`, `deserthouseone`, `deserthousetwo`, `taigaworkshop`, `ruralhouse`, `office`, `corneroffice` |
+| Scattered structures | `worldgen.structures.scattered` subcategories `ruinone` through `ruinfour`, `deserthouseone`, `deserthousetwo`, `taigaworkshop`, `ruralhouse`, `office`, `corneroffice`, `meatprocessingfacility` |
 | Dungeons | `worldgen.dungeons.library`, `.jungletemple`, `.oceantemple`, `.minotaurlabyrinth` |
 | Underground facilities | `worldgen.dungeons.underground` subcategories `arcticvault`, `ancienttomb`, `scatteredbunker`, `martianbase`, `gardenernest` |
 | Boss progression | `worldgen.dungeons.arenas` subcategories `giantghast`, `giantmagmagolem`, `giantenderman`. The arena group also has an enable setting and shared spacing. |
@@ -145,6 +145,20 @@ The `worldgen.structures.settlements` frequencies and switches support `/rntconf
 Find the six structure wands in the RNTM consumables and tools tab in Creative mode. Right-click the top of a block at the intended driveway or access entrance to queue forced placement. A building extends south at 0° and its entrance faces north. The Road Wand starts on the selected block and extends south at 0°. Sneak-right-click a block to cycle variants. Right-click in air to rotate 90° clockwise. With the Road Wand, sneak-right-click in air to cycle road types. The tooltip shows the selected settings.
 
 Wands load the required chunks, excavate and fill the footprint, and replace obstructions, including liquids and existing blocks or inventories inside the construction volume. They work with natural spawning disabled and respect spawn protection and world bounds. Use the wand once and follow the chat progress. Pending requests and unfinished construction resume from world and chunk saves.
+
+### Meat Processing Plant
+
+Build the plant in the Assembly Machine or find one in a processing facility. Its cable connection accepts RTM electricity on every face. Each batch draws 1.2 kW for 100 powered ticks. The plant pauses if power or input runs short, or if any product from the active batch cannot fit. Hoppers and RTM item transport can insert into the livestock slot and extract from the three product slots.
+
+| Batch input | Processed meat | Animal fat | Byproduct |
+| --- | ---: | ---: | --- |
+| 2 raw beef | 2 | 1 | 1 leather |
+| 2 raw porkchops | 2 | 2 | |
+| 2 raw chicken | 2 | 1 | 1 feather |
+
+The plant outputs rendered animal fat as an item. NEI lists inputs and products when installed. The standard `hbmRecipes/hbmMeatProcessing.json` override accepts an item or Ore Dictionary input and a required `meat` output, with optional `fat` and `byproduct` outputs that map to separate slots.
+
+The `worldgen.structures.scattered.meatprocessingfacility` category controls natural placement in new Overworld terrain. Set `enabled` to false or `weight` to 0 to disable it. The default weight is 1 in the common scattered structure pool. The facility also honors the structure master switch, map flag, scattered grid, height, spacing, dimension, and biome settings. Facilities contain a plant with loading and collection chests, hoppers, and an exterior cable connection for a player-supplied power source.
 
 ### Woodchipper
 

@@ -51,3 +51,7 @@ The server now suppresses Creative mode and elevated commands for players listed
 2026-12-18 04:52 — Add McDonald's cashier and food orders
 
 New restaurant builds spawn a cashier who sells existing RTM foods for five to seven emeralds. The server fills one in five orders correctly and substitutes a different menu item otherwise. Each purchase sends one randomized cashier line, with consecutive repeats excluded. Chicken nuggets, cheese quesadillas, and strawberry ice cream now have portion-based hunger and saturation values.
+
+2026-12-18 16:39 — Add industrial meat processing
+
+The Meat Processing Plant uses electricity to turn raw beef, pork, and chicken into processed meat, rendered animal fat, and applicable leather or feathers. It supports automated item handling and displays batch progress and operating status. Configurable processing facilities can generate in new Overworld terrain with hoppers, chests, and a power connection.
