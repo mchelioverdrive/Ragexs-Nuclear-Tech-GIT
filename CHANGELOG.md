@@ -83,3 +83,8 @@ The optional XenoFactions integration shows biome-specific oil and natural gas e
 2026-12-18 16:38 — Add configurable farm diseases
 
 Added screwworm and botfly infestations, bubonic plague, anthrax, hoof rot, and coccidiosis with fictional block exposures, visible symptoms, and craftable treatments. Cases recover on their own, and each primary case can pass the illness to at most one other host. Stages, contact attempts, and temporary immunity persist in the existing entity disease data.
+
+2026-12-18 16:38 — Add altitude-dependent background radiation
+
+The Overworld and celestial dimensions gain background radiation at high altitude. Orbit uses its own threshold and multiplier. The existing environmental exposure pass combines background and chunk radiation and applies existing radiation resistance.
+

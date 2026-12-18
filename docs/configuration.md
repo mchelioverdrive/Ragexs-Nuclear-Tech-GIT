@@ -865,6 +865,17 @@ Merck's description of abnormal reactivity, reduced caution, extensive roaming a
 
 Ore, structure, meteor, biome, and dimension settings affect world generation and world identity. Changing these on an existing save only affects newly generated content unless the setting controls runtime behavior. Dimension ID changes can strand players or break portals/travel if done after a world has been used.
 
+### Altitude-dependent background radiation
+
+The radiation exposure settings in `config/hbm.cfg` define two profiles. Each adds the base rate multiplied by its profile multiplier when an entity reaches the configured Y level. The added dose uses the same radiation resistance as chunk exposure.
+
+| Profile | Inclusive Y threshold | Multiplier |
+| --- | --- | --- |
+| Overworld and celestial dimensions | `AMBIENT_02_planetAltitude` (192) | `AMBIENT_03_planetMultiplier` (1) |
+| Orbit | `AMBIENT_04_spaceAltitude` (0) | `AMBIENT_05_spaceMultiplier` (5) |
+
+`AMBIENT_01_altitudeBackground` defaults to 0.01 mSv/s. Set it to zero to disable altitude exposure everywhere, or set a profile multiplier to zero to disable that profile.
+
 ## Client JSON: `config/hbmConfig/hbmClient.json`
 
 This file stores client-only visual and UI preferences. The file is generated and rewritten by the mod. It can also be edited in game with `/ntmclient`.
