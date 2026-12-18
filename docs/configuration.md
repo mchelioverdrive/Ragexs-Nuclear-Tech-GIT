@@ -685,6 +685,36 @@ It walks on supported ground and swims at 0.055 blocks per tick using bounded te
 
 The Ocean Gardener has its own spawn egg. Admitted manual eggs bypass phase, enablement, and population caps and can activate on land or in water when the surrounding chunks are loaded. Place the egg where the full-height body and wide legs have clearance. Natural admission still requires deep-ocean water clearance and places the feet above the seabed. Saved residents migrate from the old upper-body origin without resetting health, limb durability or territory; old ground-level residents are kept above the terrain, and saved natural residents can reload after moving onto land. Saved natural residents pause when their phase/configuration gate closes, in Peaceful, or when the required surrounding chunks are unavailable.
 
+### Farm diseases
+
+RTM uses fictional Minecraft exposures for farm illnesses. Eligible Overworld hosts can become ill while standing on one of these blocks.
+
+| Illness ID | Hosts | Exposure block | Symptoms | Treatment |
+| --- | --- | --- | --- | --- |
+| `screwworm` | Cattle, sheep, pigs, and living horses, donkeys, and mules | Soul sand | Slowness and critical-hit particles | Parasite Salve |
+| `botfly` | Cattle, sheep, and living horses, donkeys, and mules | Hay bale | Brief slowness and large smoke particles | Parasite Salve |
+| `bubonic_plague` | Survival players and villagers | Lit redstone lamp | Weakness, spell particles, and severe-stage slowness | Field Tonic |
+| `anthrax` | Cattle, sheep, pigs, and living horses, donkeys, and mules | Coal block | Slowness and smoke particles | Field Tonic |
+| `hoof_rot` | Cattle, sheep, and living horses, donkeys, and mules | Clay block | Slowness and splash particles | Parasite Salve |
+| `coccidiosis` | Chickens | Melon block | Slowness and cloud particles | Field Tonic |
+
+Craft **Parasite Salve** from paper, a clay ball, and a slimeball. Craft **Field Tonic** from a glass bottle, glowstone dust, and a glistering melon. Right-click an affected host to treat it, or use Field Tonic in the air to treat yourself. A successful Survival treatment takes one dose and grants temporary immunity to the same illness. Brief symptoms expire on their own.
+
+In `config/hbm.cfg`, use `entities.farmdiseases.enabled` to control the group. Set `immunitySeconds` there to change the 600-second default. Each illness has its own subsection with these settings.
+
+| Setting | Default | Effect |
+| --- | --- | --- |
+| `enabled` | `true` | Enables the illness's exposure, contact, and symptoms. |
+| `exposurePercent` | `2` | Chance per staggered 20-second check for a host standing on the matching block. Zero turns off block exposure. |
+| `contactPercent` | `20` | Chance for the primary case's one contact attempt. The nearest eligible host must be within 2.5 blocks and in line of sight. Zero turns off contact. |
+| `incubationSeconds` | `60` | Time before symptoms. |
+| `symptomaticSeconds` | `120` | Time with mild symptoms. |
+| `severeSeconds` | `60` | Time with stronger symptoms before recovery. |
+
+Each host can have one farm illness at a time. Secondary cases cannot pass it on. Cases recover automatically and have no direct damage, offspring infection, or persistent block contamination. Native breeding remains available.
+
+Restart to apply settings. Infections save their stage deadlines, contact attempt, and immunity with the entity. Existing records keep their saved durations. The Overworld game clock advances those deadlines while a chunk is unloaded and pauses while the server is stopped. Disabling an illness suspends exposure, contact, and symptoms while its saved deadlines continue to elapse. Operators can manage cases with [`/ntmdisease`](commands.md#farm-disease-commands).
+
 ### Rabies
 
 `20_rabies.enabled` defaults to `true`. Set it to `false` to disable reservoir seeding, disease behavior and transmission. Records remain saved; their timelines catch up if enabled again. Bats first encountered while disabled are marked checked and are not later rerolled.

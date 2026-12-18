@@ -157,6 +157,8 @@ public class ConsumableRecipes {
 
 		//Syringes
 		CraftingManager.addShapelessAuto(new ItemStack(ModItems.syringe_hrig), new Object[] { ModItems.syringe_empty, Items.milk_bucket, Items.pumpkin_seeds, Items.sugar });
+		CraftingManager.addShapelessAuto(new ItemStack(ModItems.parasite_salve), new Object[] { Items.paper, Items.clay_ball, Items.slime_ball });
+		CraftingManager.addShapelessAuto(new ItemStack(ModItems.field_tonic), new Object[] { Items.glass_bottle, Items.glowstone_dust, Items.speckled_melon });
 		CraftingManager.addRecipeAuto(new ItemStack(ModItems.syringe_empty, 6), new Object[] { "P", "C", "B", 'B', Item.getItemFromBlock(Blocks.iron_bars), 'C', ModItems.cell_empty, 'P', IRON.plate() });
 		CraftingManager.addRecipeAuto(new ItemStack(ModItems.syringe_antidote, 6), new Object[] { "SSS", "PMP", "SSS", 'S', ModItems.syringe_empty, 'P', Items.pumpkin_seeds, 'M', Items.milk_bucket });
 		CraftingManager.addRecipeAuto(new ItemStack(ModItems.syringe_antidote, 6), new Object[] { "SSS", "PMP", "SSS", 'S', ModItems.syringe_empty, 'P', Items.pumpkin_seeds, 'M', Items.coal });

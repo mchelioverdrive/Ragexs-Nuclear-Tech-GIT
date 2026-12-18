@@ -10,6 +10,7 @@ import java.util.Set;
 
 import com.hbm.potion.HbmPotion;
 import com.hbm.items.ModItems;
+import com.hbm.items.special.ItemFarmTreatment;
 import com.hbm.items.special.ItemHRIG;
 import com.hbm.util.InventoryUtil;
 import com.hbm.packet.PacketDispatcher;
@@ -100,6 +101,14 @@ public final class DiseaseEvents {
 	@SubscribeEvent(priority = EventPriority.LOWEST)
 	public void onInteract(EntityInteractEvent event) {
 		ItemStack held = event.entityPlayer.getCurrentEquippedItem();
+		if(held != null && held.getItem() instanceof ItemFarmTreatment && event.target instanceof EntityLivingBase
+				&& FarmDisease.isFarmHost((EntityLivingBase) event.target)) {
+			if(!event.entityPlayer.worldObj.isRemote) {
+				event.setCanceled(true);
+				((ItemFarmTreatment) held.getItem()).apply(held, (EntityLivingBase) event.target, event.entityPlayer);
+			}
+			return;
+		}
 		if(!(event.target instanceof EntityVillager) || held == null || held.getItem() != ModItems.syringe_hrig) return;
 		// EntityPlayer dispatches this before villager trading and item interaction. Own this use once.
 		// Let client-side vanilla/item dispatch return success, avoiding a second self-use packet.

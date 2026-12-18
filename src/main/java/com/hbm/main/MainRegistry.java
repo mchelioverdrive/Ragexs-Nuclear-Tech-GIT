@@ -1324,6 +1324,7 @@ public class MainRegistry {
 
 		com.hbm.config.SandwormConfig.loadFromConfig(config);
 		RabiesConfig.loadFromConfig(config);
+		com.hbm.handler.disease.FarmDisease.loadFromConfig(config);
 		StructureConfig.loadFromConfig(config);
 		com.hbm.config.SettlementConfig.settings = new com.hbm.config.SettlementConfig.Values(config);
 		SpaceConfig.loadFromConfig(config);

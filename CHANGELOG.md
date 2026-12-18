@@ -51,3 +51,7 @@ The server now suppresses Creative mode and elevated commands for players listed
 2026-12-18 04:52 — Add McDonald's cashier and food orders
 
 New restaurant builds spawn a cashier who sells existing RTM foods for five to seven emeralds. The server fills one in five orders correctly and substitutes a different menu item otherwise. Each purchase sends one randomized cashier line, with consecutive repeats excluded. Chicken nuggets, cheese quesadillas, and strawberry ice cream now have portion-based hunger and saturation values.
+
+2026-12-18 16:38 — Add configurable farm diseases
+
+Added screwworm and botfly infestations, bubonic plague, anthrax, hoof rot, and coccidiosis with fictional block exposures, visible symptoms, and craftable treatments. Cases recover on their own, and each primary case can pass the illness to at most one other host. Stages, contact attempts, and temporary immunity persist in the existing entity disease data.
