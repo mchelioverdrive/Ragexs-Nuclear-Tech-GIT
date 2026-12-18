@@ -51,3 +51,7 @@ The server now suppresses Creative mode and elevated commands for players listed
 2026-12-18 04:52 — Add McDonald's cashier and food orders
 
 New restaurant builds spawn a cashier who sells existing RTM foods for five to seven emeralds. The server fills one in five orders correctly and substitutes a different menu item otherwise. Each purchase sends one randomized cashier line, with consecutive repeats excluded. Chicken nuggets, cheese quesadillas, and strawberry ice cream now have portion-based hunger and saturation values.
+
+2026-12-18 16:38 — Add altitude-dependent background radiation
+
+The Overworld and celestial dimensions gain background radiation at high altitude. Orbit uses its own threshold and multiplier. The existing environmental exposure pass combines background and chunk radiation and applies existing radiation resistance.

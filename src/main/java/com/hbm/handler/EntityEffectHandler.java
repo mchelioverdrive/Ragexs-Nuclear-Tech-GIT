@@ -8,6 +8,8 @@ import com.hbm.config.BombConfig;
 import com.hbm.config.GeneralConfig;
 import com.hbm.config.RadiationConfig;
 import com.hbm.config.WorldConfig;
+import com.hbm.dim.WorldProviderCelestial;
+import com.hbm.dim.orbit.WorldProviderOrbit;
 import com.hbm.dim.trait.CBT_Atmosphere;
 import com.hbm.entity.missile.EntityRideableRocket;
 import com.hbm.entity.mob.EntityCyberCrab;
@@ -224,6 +226,20 @@ public class EntityEffectHandler {
 		contamination.removeAll(rem);
 	}
 
+	private static float getAltitudeBackgroundRadiation(World world, int y) {
+		double multiplier;
+		if(world.provider instanceof WorldProviderOrbit) {
+			if(y < RadiationConfig.spaceRadiationAltitude) return 0F;
+			multiplier = RadiationConfig.spaceRadiationMultiplier;
+		} else if(world.provider.dimensionId == 0 || world.provider instanceof WorldProviderCelestial) {
+			if(y < RadiationConfig.planetRadiationAltitude) return 0F;
+			multiplier = RadiationConfig.planetRadiationMultiplier;
+		} else {
+			return 0F;
+		}
+		return (float) Math.min(Float.MAX_VALUE, RadiationConfig.altitudeBackgroundRad * multiplier);
+	}
+
 	private static void handleRadiation(EntityLivingBase entity) {
 
 		World world = entity.worldObj;
@@ -249,6 +265,8 @@ public class EntityEffectHandler {
 				HbmLivingProps.setNeutronActivation(entity,0);
 			if(world.provider.isHellWorld && RadiationConfig.hellRad > 0 && rad < RadiationConfig.hellRad)
 				rad = (float) RadiationConfig.hellRad;
+
+			rad += getAltitudeBackgroundRadiation(world, iy);
 
 			if(rad > 0) {
 				ContaminationUtil.contaminate(entity, HazardType.RADIATION, ContaminationType.CREATIVE, rad / 20F);
