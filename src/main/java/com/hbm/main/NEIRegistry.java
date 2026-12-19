@@ -22,6 +22,7 @@ public class NEIRegistry {
 		handlers.add(new BlastFurnaceHandler());
 		handlers.add(new ShredderRecipeHandler());
 		handlers.add(new WoodchipperHandler());
+		handlers.add(new MeatProcessingHandler());
 		handlers.add(new PressRecipeHandler());
 		handlers.add(new CentrifugeRecipeHandler());
 		handlers.add(new GasCentrifugeRecipeHandler());

@@ -14,6 +14,7 @@ import com.hbm.world.gen.component.CivilianFeatures.NTMLab1;
 import com.hbm.world.gen.component.CivilianFeatures.NTMLab2;
 import com.hbm.world.gen.component.CivilianFeatures.NTMWorkshop1;
 import com.hbm.world.gen.component.CivilianFeatures.RuralHouse1;
+import com.hbm.world.gen.component.MeatProcessingFacility;
 import com.hbm.world.gen.component.OfficeFeatures.LargeOffice;
 import com.hbm.world.gen.component.OfficeFeatures.LargeOfficeCorner;
 import com.hbm.world.gen.component.RuinFeatures.NTMRuin1;
@@ -38,7 +39,8 @@ public class MapGenNTMFeatures extends MapGenStructure {
 	
 	private static final Feature[] RUINS = {Feature.RUIN_1, Feature.RUIN_2, Feature.RUIN_3, Feature.RUIN_4};
 	private static final Feature[] DESERT = {Feature.DESERT_HOUSE_2, Feature.DESERT_HOUSE_1};
-	private static final Feature[] COMMON = {Feature.LAB_2, Feature.LAB_1, Feature.OFFICE, Feature.CORNER_OFFICE, Feature.RURAL_HOUSE};
+	private static final Feature[] COMMON = {Feature.LAB_2, Feature.LAB_1, Feature.OFFICE, Feature.CORNER_OFFICE,
+		Feature.RURAL_HOUSE, Feature.MEAT_PROCESSING_FACILITY};
 	private Feature selected;
 
 	static boolean hasAny(World world) {
@@ -141,6 +143,7 @@ public class MapGenNTMFeatures extends MapGenStructure {
 		if(component instanceof LargeOffice) return Feature.OFFICE;
 		if(component instanceof LargeOfficeCorner) return Feature.CORNER_OFFICE;
 		if(component instanceof SiloComponent) return Feature.SILO;
+		if(component instanceof MeatProcessingFacility) return Feature.MEAT_PROCESSING_FACILITY;
 		return Feature.RURAL_HOUSE;
 	}
 
@@ -171,6 +174,7 @@ public class MapGenNTMFeatures extends MapGenStructure {
 			case OFFICE: components.add(new LargeOffice(rand, i, j)); break;
 			case CORNER_OFFICE: components.add(new LargeOfficeCorner(rand, i, j)); break;
 			case RURAL_HOUSE: components.add(new RuralHouse1(rand, i, j)); break;
+			case MEAT_PROCESSING_FACILITY: components.add(new MeatProcessingFacility(rand, i, j)); break;
 			default: throw new IllegalStateException("Unexpected scattered feature " + selected);
 			}
 			if(GeneralConfig.enableDebugMode) {
@@ -193,8 +197,10 @@ public class MapGenNTMFeatures extends MapGenStructure {
 			Feature feature = identify(component);
 			int x = (func_143019_e() << 4) + 8, z = (func_143018_f() << 4) + 8;
 			if(!feature.enabled(world) || !feature.acceptsBiome(world, x, z)) return;
-			if(!component.prepareSurface(world) || !feature.acceptsHeight(component.getSurfaceHeight())) return;
-			updateBoundingBox();
+			if(feature != Feature.MEAT_PROCESSING_FACILITY) {
+				if(!component.prepareSurface(world) || !feature.acceptsHeight(component.getSurfaceHeight())) return;
+				updateBoundingBox();
+			}
 			super.generateStructure(world, random, box);
 		}
 	}

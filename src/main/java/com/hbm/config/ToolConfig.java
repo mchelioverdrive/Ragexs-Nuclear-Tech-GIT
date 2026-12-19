@@ -22,6 +22,9 @@ public class ToolConfig {
 	public static int stapledTemplateLimit = 64;
 	public static int stapledTemplateDurability = 32;
 	public static int staplesPerTemplate = 1;
+	public static int cattleProdDurationTicks = 60;
+	public static int cattleProdCooldownTicks = 20;
+	public static float cattleProdFleeSpeed = 1.4F;
 	
 	public static void loadFromConfig(Configuration config) {
 
@@ -47,5 +50,11 @@ public class ToolConfig {
 				"Removal durability of newly stapled bundles. Existing bundles keep their original durability.");
 		staplesPerTemplate = config.getInt("11.15_staplesPerTemplate", CATEGORY_TOOLS, 1, 1, 64,
 				"Staples consumed for each added template.");
+		cattleProdDurationTicks = config.getInt("11.16_cattleProdDurationTicks", CATEGORY_TOOLS, 60, 1, 600,
+				"How long livestock try to flee after a cattle prod discharge, in ticks.");
+		cattleProdCooldownTicks = config.getInt("11.17_cattleProdCooldownTicks", CATEGORY_TOOLS, 20, 1, 600,
+				"Minimum ticks between cattle prod discharges from the same item.");
+		cattleProdFleeSpeed = config.getFloat("11.18_cattleProdFleeSpeed", CATEGORY_TOOLS, 1.4F, 0.1F, 3F,
+				"Navigation speed multiplier for livestock fleeing the cattle prod.");
 	}
 }

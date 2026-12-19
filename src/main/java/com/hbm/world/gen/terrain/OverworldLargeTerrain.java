@@ -1,5 +1,9 @@
 package com.hbm.world.gen.terrain;
 
+import java.util.Collections;
+import java.util.Set;
+import java.util.WeakHashMap;
+
 import com.hbm.blocks.ModBlocks;
 import com.hbm.config.GeneralConfig;
 import com.hbm.config.WorldConfig;
@@ -12,6 +16,8 @@ import net.minecraft.world.World;
 import net.minecraft.world.WorldProviderEnd;
 import net.minecraft.world.WorldProviderHell;
 import net.minecraft.world.chunk.Chunk;
+import net.minecraft.world.chunk.EmptyChunk;
+import net.minecraftforge.event.world.ChunkDataEvent;
 import net.minecraftforge.event.world.ChunkEvent;
 
 /** Deposits large blobs in the generated chunk before ordinary population. */
@@ -21,6 +27,7 @@ public class OverworldLargeTerrain {
 	private final MapGenBubble oilSand = new MapGenBubble(WorldConfig.oilSandOneInChunks);
 	private final MapGenSellafield sellafield = new MapGenSellafield();
 	private final MapGenBedrockOil bedrockOil = new MapGenBedrockOil();
+	private final Set<Chunk> seenTerrain = Collections.newSetFromMap(new WeakHashMap<Chunk, Boolean>());
 
 	public OverworldLargeTerrain() {
 		oil.block = ModBlocks.ore_oil;
@@ -36,12 +43,20 @@ public class OverworldLargeTerrain {
 	}
 
 	@SubscribeEvent
+	public void onReadSavedTerrain(ChunkDataEvent.Load event) {
+		// Forge posts this before ChunkEvent.Load, including for saved unpopulated chunks.
+		if(!event.world.isRemote) seenTerrain.add(event.getChunk());
+	}
+
+	@SubscribeEvent
 	public void onChunkLoad(ChunkEvent.Load event) {
 		World world = event.world;
 		Chunk chunk = event.getChunk();
-		if(world.isRemote || chunk.isTerrainPopulated || world.provider instanceof WorldProviderHell || world.provider instanceof WorldProviderEnd) return;
+		if(world.isRemote || chunk.isTerrainPopulated || chunk instanceof EmptyChunk
+			|| world.provider instanceof WorldProviderHell || world.provider instanceof WorldProviderEnd) return;
 		boolean celestial = world.provider instanceof WorldProviderCelestial;
 		if(!celestial && world.provider.dimensionId != 0 && !GeneralConfig.enableMDOres) return;
+		if(!seenTerrain.add(chunk)) return;
 
 		bedrockOil.generate(world.getChunkProvider(), world, chunk);
 		if(celestial) return;

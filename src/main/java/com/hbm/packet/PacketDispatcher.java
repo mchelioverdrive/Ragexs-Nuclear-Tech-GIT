@@ -1,5 +1,6 @@
 package com.hbm.packet;
 
+import com.hbm.compat.xenofactions.ResourceMapPacket;
 import com.hbm.lib.RefStrings;
 import com.hbm.packet.toclient.*;
 import com.hbm.packet.toserver.*;
@@ -109,6 +110,9 @@ public class PacketDispatcher {
         wrapper.registerMessage(ExecutionEffectPacket.Handler.class, ExecutionEffectPacket.class, i++, Side.CLIENT);
         wrapper.registerMessage(StaplerStatePacket.Handler.class, StaplerStatePacket.class, i++, Side.CLIENT);
         wrapper.registerMessage(UnderworldTitlePacket.Handler.class, UnderworldTitlePacket.class, i++, Side.CLIENT);
+        wrapper.registerMessage(ResourceMapPacket.Handler.class, ResourceMapPacket.class, i++, Side.SERVER);
+        wrapper.registerMessage(ResourceMapPacket.ResultHandler.class, ResourceMapPacket.Result.class, i++, Side.CLIENT);
+        wrapper.registerMessage(RestraintInputPacket.Handler.class, RestraintInputPacket.class, i++, Side.SERVER);
 	}
 	
 }

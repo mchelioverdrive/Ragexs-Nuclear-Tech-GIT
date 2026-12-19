@@ -9,6 +9,7 @@ import cpw.mods.fml.common.network.simpleimpl.MessageContext;
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
 import io.netty.buffer.ByteBuf;
+import net.minecraft.client.Minecraft;
 import net.minecraft.util.IChatComponent;
 
 public class PlayerInformPacket implements IMessage {
@@ -77,14 +78,13 @@ public class PlayerInformPacket implements IMessage {
 		@Override
 		@SideOnly(Side.CLIENT)
 		public IMessage onMessage(PlayerInformPacket m, MessageContext ctx) {
-			try {
-				
-				if(m.millis == 0)
-					MainRegistry.proxy.displayTooltip(m.fancy ? m.component.getFormattedText() : m.dmesg, m.id);
-				else
-					MainRegistry.proxy.displayTooltip(m.fancy ? m.component.getFormattedText() : m.dmesg, m.millis, m.id);
-				
-			} catch (Exception x) { }
+			Minecraft client = Minecraft.getMinecraft();
+			client.func_152344_a(() -> {
+				if(client.getNetHandler() != ctx.getClientHandler() || m.fancy && m.component == null) return;
+				String text = m.fancy ? m.component.getFormattedText() : m.dmesg;
+				if(m.millis == 0) MainRegistry.proxy.displayTooltip(text, m.id);
+				else MainRegistry.proxy.displayTooltip(text, m.millis, m.id);
+			});
 			return null;
 		}
 	}

@@ -30,6 +30,7 @@ import com.hbm.world.feature.BedrockOre.BedrockOreDefinition;
 import com.hbm.world.feature.DepthDeposit;
 import com.hbm.world.feature.Geyser;
 import com.hbm.world.feature.GeyserLarge;
+import com.hbm.world.gen.terrain.PetroleumDistribution;
 //import com.hbm.world.feature.GlyphidHive;
 import com.hbm.world.generator.DungeonToolbox;
 import com.hbm.world.gen.structure.StructureSiteTerrain;
@@ -123,8 +124,14 @@ public class HbmWorldGen implements IWorldGenerator {
 		if(WorldConfig.oilcoalSpawn > 0 && rand.nextInt(WorldConfig.oilcoalSpawn) == 0)
 			DungeonToolbox.generateOre(world, rand, i, j, 1, 64, 32, 32, ModBlocks.ore_coal_oil);
 
-		if(WorldConfig.gasbubbleSpawn > 0 && rand.nextInt(WorldConfig.gasbubbleSpawn) == 0)
-			DungeonToolbox.generateOre(world, rand, i, j, 1, 32, 30, 10, ModBlocks.gas_flammable, 1);
+		if(WorldConfig.gasbubbleSpawn > 0) {
+			Random gasRandom = new Random(PetroleumDistribution.chunkSeed(world, i >> 4, j >> 4, 0x676173427562626CL));
+			if(gasRandom.nextInt(WorldConfig.gasbubbleSpawn) == 0) {
+				double multiplier = PetroleumDistribution.multiplier(world, i >> 4, j >> 4);
+				int size = (int)Math.round((24 + gasRandom.nextInt(17)) * Math.cbrt(multiplier));
+				if(size > 0) DungeonToolbox.generateOre(world, gasRandom, i, j, 1, size, 30, 10, ModBlocks.gas_flammable, 1);
+			}
+		}
 
 		if(WorldConfig.explosivebubbleSpawn > 0 && rand.nextInt(WorldConfig.explosivebubbleSpawn) == 0)
 			DungeonToolbox.generateOre(world, rand, i, j, 1, 32, 30, 10, ModBlocks.gas_explosive, 1);

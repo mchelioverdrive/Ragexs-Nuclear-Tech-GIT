@@ -324,6 +324,7 @@ public class MainRegistry {
 		proxy.registerPreRenderInfo();
 		ModBlocks.mainRegistry();
 		ModItems.mainRegistry();
+		MinecraftForge.EVENT_BUS.register(ModItems.cattle_prod);
 		com.hbm.items.MythologyItems.register();
 		com.hbm.world.squirrelstapler.StaplerMode.registerItems();
 		ModBiomes.init();
@@ -1082,6 +1083,9 @@ public class MainRegistry {
 		ModEventHandler commonHandler = new ModEventHandler();
 		FMLCommonHandler.instance().bus().register(commonHandler);
 		MinecraftForge.EVENT_BUS.register(commonHandler);
+		com.hbm.handler.FoodAftereffects foodAftereffects = new com.hbm.handler.FoodAftereffects();
+		FMLCommonHandler.instance().bus().register(foodAftereffects);
+		MinecraftForge.EVENT_BUS.register(foodAftereffects);
 		com.hbm.world.gemini.GeminiInvasionManager geminiInvasion = new com.hbm.world.gemini.GeminiInvasionManager();
 		FMLCommonHandler.instance().bus().register(geminiInvasion);
 		MinecraftForge.EVENT_BUS.register(geminiInvasion);
@@ -1306,6 +1310,7 @@ public class MainRegistry {
 		BombConfig.loadFromConfig(config);
 		RadiationConfig.loadFromConfig(config);
 		PotionConfig.loadFromConfig(config);
+		com.hbm.config.FoodAftereffectConfig.loadFromConfig(config);
 		ToolConfig.loadFromConfig(config);
 		WeaponConfig.loadFromConfig(config);
 		MobConfig.loadFromConfig(config);
@@ -1324,6 +1329,7 @@ public class MainRegistry {
 
 		com.hbm.config.SandwormConfig.loadFromConfig(config);
 		RabiesConfig.loadFromConfig(config);
+		com.hbm.handler.disease.FarmDisease.loadFromConfig(config);
 		StructureConfig.loadFromConfig(config);
 		com.hbm.config.SettlementConfig.settings = new com.hbm.config.SettlementConfig.Values(config);
 		SpaceConfig.loadFromConfig(config);

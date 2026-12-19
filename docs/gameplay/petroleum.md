@@ -8,6 +8,14 @@ Oil wells and pumpjacks extract crude and geological gas; stimulation supports h
 
 Heat crude before atmospheric separation. The Refinery separates hot feed into heavy oil, naphtha, light oil and petroleum gas. It accepts up to 24 L/min and supplies its additional separation/vaporization duty electrically. Only the upstream heating boiler needs its own heat supply. Preheating prepares the feed for separation rather than increasing its chemical fuel energy.
 
+## XenoFactions map surveys
+
+With XenoFactions installed, hover over its Earth Map to survey the point under the cursor. Use its Territory Map to see a survey of your current location in chat on Earth or ordinary worlds.
+
+Surveys count oil, oil sand, dedicated natural gas and renewable bedrock columns in the biome under the cursor or player, within that Minecraft chunk. Oil deposits can also supply natural gas. Counts reflect the RTM blocks in the terrain and exclude exhausted deposits. Extraction rates depend on equipment and settings.
+
+Map inspection never loads or generates terrain. It surveys loaded sections and can show the last observation of an unloaded chunk while that observation stays in the cache. Areas without an observation show no survey. Cubic Earth surveys cover the loaded vertical sections of each column.
+
 ## Follow the products
 
 | Stage | Purpose | Supporting equipment |

@@ -854,6 +854,13 @@ public class AssemblerRecipes extends SerializableRecipe {
 					   new OreDictStack(CMB.ingot(),
 										32)},
 				   300);
+		makeRecipe(new ComparableStack(ModBlocks.machine_meat_processing), new AStack[] {
+			new OreDictStack(STEEL.plateCast(), 6),
+			new OreDictStack(STEEL.bolt(), 8),
+			new ComparableStack(ModItems.motor, 2),
+			new ComparableStack(Blocks.iron_bars, 2),
+			new ComparableStack(ModItems.circuit, 1, EnumCircuitType.BASIC)
+		}, 200);
 		makeRecipe(new ComparableStack(ModBlocks.machine_shredder,
 									   1),
 				   new AStack[]{

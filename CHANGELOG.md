@@ -44,6 +44,10 @@ Opened the blocked eastern passage of Dis and persisted the Angel's portcullis s
 
 Nessus, Geryon, and Antaeus use improved passenger handling, and the Giants' Well has clearer dialogue, giant proportions, restraints, and a lowering animation. Eternal fire uses the registered vanilla fire animation. Underworld food and saturation stay full without vanilla natural regeneration or starvation, while the player's saved food state returns on departure.
 
+2026-12-18 04:51 — Add delayed food and energy drink aftereffects
+
+Fast foods and energy drinks can cause individually configurable nausea, weakness, hunger, and mining fatigue. Pending effects persist in player saves and take hold after about 30 real-world minutes or completed bed sleep. Repeated consumption keeps a single pending dose per potion type.
+
 2026-12-18 03:30 — Enforce Underworld confinement for listed UUIDs
 
 The server now suppresses Creative mode and elevated commands for players listed in `specialJudgmentUUIDs` inside the Underworld. It blocks unauthorized teleportation and dimension transfers while keeping checkpoints, progression, and operator release available. Players who enter in Creative return to that mode on authorized departure.
@@ -63,3 +67,39 @@ Breached drills and tanks burn their stored crude oil. Ruptured ducts burn crude
 2026-12-18 20:34 — Correct land and maritime structure placement
 
 Land sites use surveyed dry foundations, and ocean temples verify open water across their footprint. Scattered and legacy structures align before their first slice. Added controls for fixed landmarks, neighborhood selection, and Gemini structure intervals. Raised the default frequency of several rare structures while honoring existing numeric settings.
+
+2026-12-18 16:39 — Add six Overworld structure sites
+
+Added Great Pyramids, the Alder County Tax Office, the Dry Basin Field Annex, residential suburbs with paved roads, the abandoned Lark Freight Storage Yard, and the underground Pine Ridge research facility. The sites use original NBT templates, biome and terrain rules, and existing RTM loot pools. Each site has its own world generation controls and can appear during new exploration.
+
+2026-12-18 16:39 — Generate glaciers in snowy Overworld biomes
+
+New cold terrain can form packed-ice glaciers with uneven snow cover and winding crevasses. Glacier radius and frequency are configurable. The terrain pass writes only to air in newly generated chunks before structure population and skips previously saved chunks.
+
+2026-12-18 16:38 — Require a hold for direct restraint interactions
+
+Handcuffs, straight jackets, syringes, tasers, equipment removal and escorting now use a configurable hold with HUD progress. The server cancels the hold on damage, use-key release or loss of reach and applies the effect only after completion.
+
+2026-12-18 16:39 — Add industrial meat processing
+
+The Meat Processing Plant uses electricity to turn raw beef, pork, and chicken into processed meat, rendered animal fat, and applicable leather or feathers. It supports automated item handling and displays batch progress and operating status. Configurable processing facilities can generate in new Overworld terrain with hoppers, chests, and a power connection.
+
+2026-12-18 16:33 — Add the electric cattle prod
+
+The craftable cattle prod charges in existing RTM chargers. A server-side discharge consumes stored energy and briefly sends livestock fleeing without damage, with a spark effect and sound. Tool configuration controls the flee duration, speed and per-item cooldown.
+
+2026-12-18 04:52 — Distribute oil and natural gas by biome
+
+New deposits use the world seed and source chunk to vary their size or frequency. Deserts produce more oil and gas on average, and both biome multipliers are configurable. Saved terrain skips the petroleum terrain pass on reload. Existing extraction rates and fluid storage continue to use the same rules.
+
+2026-12-18 03:32 — Show petroleum estimates on XenoFactions maps
+
+The optional XenoFactions integration shows biome-specific oil and natural gas estimates on the Earth Map and reports the current location when using the Territory Map. Surveys read RTM resource blocks in loaded terrain, cache recent observations and never load or generate chunks.
+
+2026-12-18 16:38 — Add configurable farm diseases
+
+Added screwworm and botfly infestations, bubonic plague, anthrax, hoof rot, and coccidiosis with fictional block exposures, visible symptoms, and craftable treatments. Cases recover on their own, and each primary case can pass the illness to at most one other host. Stages, contact attempts, and temporary immunity persist in the existing entity disease data.
+
+2026-12-18 16:38 — Add altitude-dependent background radiation
+
+The Overworld and celestial dimensions gain background radiation at high altitude. Orbit uses its own threshold and multiplier. The existing environmental exposure pass combines background and chunk radiation and applies existing radiation resistance.

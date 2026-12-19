@@ -11,6 +11,7 @@ import net.minecraftforge.common.config.Configuration;
 public final class RestraintConfig {
     static final String CATEGORY = "27_restraints";
     public static boolean enabled = true, players = false, devices = true;
+    public static int interactionTicks = 40;
     public static int sedationTicks = 1200, onsetTicks = 60, recoveryTicks = 200;
     public static int injectionTicks = 200, bullMaxTemperature = 600, bullSafeTemperature = 60;
     public static float bladeDamage = 10000F, electricDamage = 12F, bullDamage = 2F, injectionDamage = 4F;
@@ -37,6 +38,8 @@ public final class RestraintConfig {
         enabled = c.get(category, "enabled", true).getBoolean(true);
         players = c.get(category, "allowPlayerRestraint", false, "Explicitly opt in to player restraint, sedation and device captivity.").getBoolean(false);
         devices = c.get(category, "enableDevices", true).getBoolean(true);
+        interactionTicks = c.getInt("interactionTicks", category, 40, 1, 1200,
+                "Continuous use time for direct entity restraint interactions.");
         for(Kind kind : Kind.values()) {
             if(!kind.isExpansion() && kind != Kind.BULL) continue;
             String id = kind == Kind.BULL ? "brazen_bull" : kind.registryName;

@@ -1408,6 +1408,8 @@ public class ModItems {
 	public static Item syringe_antidote;
 	public static Item syringe_hrig;
 	public static Item syringe_rabies;
+	public static Item parasite_salve;
+	public static Item field_tonic;
 	public static Item syringe_poison;
 	public static Item syringe_awesome;
 	public static Item syringe_metal_empty;
@@ -1456,6 +1458,8 @@ public class ModItems {
 
 	public static Item can_empty;
 	public static Item can_smart;
+	public static Item processed_meat;
+	public static Item animal_fat;
 	public static Item can_creature;
 	public static Item can_redbomb;
 	public static Item can_mrsugar;
@@ -2893,6 +2897,7 @@ public class ModItems {
 	public static Item bomb_caller;
 	//public static Item meteor_remote;
 	public static Item anchor_remote;
+	public static Item cattle_prod;
 	public static Item remote;
 	//public static Item turret_control;
 	public static Item turret_chip;
@@ -4485,6 +4490,8 @@ public class ModItems {
 		syringe_antidote = new ItemSyringe().setUnlocalizedName("syringe_antidote").setFull3D().setCreativeTab(MainRegistry.consumableTab).setTextureName(RefStrings.MODID + ":syringe_antidote");
 		syringe_hrig = new ItemHRIG().setUnlocalizedName("syringe_hrig").setFull3D().setCreativeTab(MainRegistry.consumableTab).setTextureName(RefStrings.MODID + ":syringe_antidote");
 		syringe_rabies = new ItemSyringeRabies().setUnlocalizedName("syringe_rabies").setFull3D().setCreativeTab(MainRegistry.consumableTab).setTextureName(RefStrings.MODID + ":syringe_poison");
+		parasite_salve = new ItemFarmTreatment(com.hbm.handler.disease.FarmDisease.Care.SALVE).setUnlocalizedName("parasite_salve").setCreativeTab(MainRegistry.consumableTab).setTextureName(RefStrings.MODID + ":bandaid");
+		field_tonic = new ItemFarmTreatment(com.hbm.handler.disease.FarmDisease.Care.TONIC).setUnlocalizedName("field_tonic").setCreativeTab(MainRegistry.consumableTab).setTextureName(RefStrings.MODID + ":bottle_sparkle");
 		syringe_poison = new ItemSyringe().setUnlocalizedName("syringe_poison").setFull3D().setCreativeTab(MainRegistry.consumableTab).setTextureName(RefStrings.MODID + ":syringe_poison");
 		//syringe_awesome = new ItemSyringe().setUnlocalizedName("syringe_awesome").setFull3D().setCreativeTab(MainRegistry.consumableTab).setTextureName(RefStrings.MODID + ":syringe_awesome");
 		syringe_metal_empty = new Item().setUnlocalizedName("syringe_metal_empty").setFull3D().setCreativeTab(MainRegistry.consumableTab).setTextureName(RefStrings.MODID + ":syringe_metal_empty");
@@ -4813,6 +4820,8 @@ public class ModItems {
 
 		can_empty = new Item().setUnlocalizedName("can_empty").setCreativeTab(MainRegistry.consumableTab).setTextureName(RefStrings.MODID + ":can_empty");
 		can_smart = new ItemEnergy().makeCan().setUnlocalizedName("can_smart").setTextureName(RefStrings.MODID + ":can_smart");
+		processed_meat = new ItemFood(6, 0.8F, true).setUnlocalizedName("processed_meat").setCreativeTab(MainRegistry.consumableTab).setTextureName(RefStrings.MODID + ":processed_meat");
+		animal_fat = new Item().setUnlocalizedName("animal_fat").setCreativeTab(MainRegistry.partsTab).setTextureName(RefStrings.MODID + ":animal_fat");
 		can_creature = new ItemEnergy().makeCan().setUnlocalizedName("can_creature").setTextureName(RefStrings.MODID + ":can_creature");
 		can_redbomb = new ItemEnergy().makeCan().setUnlocalizedName("can_redbomb").setTextureName(RefStrings.MODID + ":can_redbomb");
 		can_mrsugar = new ItemEnergy().makeCan().setUnlocalizedName("can_mrsugar").setTextureName(RefStrings.MODID + ":can_mrsugar");
@@ -6350,6 +6359,7 @@ public class ModItems {
 		bomb_caller = new ItemBombCaller().setUnlocalizedName("bomb_caller").setMaxStackSize(1).setFull3D().setCreativeTab(MainRegistry.consumableTab).setTextureName(RefStrings.MODID + ":bomb_caller");
 		//meteor_remote = new ItemMeteorRemote().setUnlocalizedName("meteor_remote").setMaxStackSize(1).setFull3D().setCreativeTab(MainRegistry.consumableTab).setTextureName(RefStrings.MODID + ":meteor_remote");
 		anchor_remote = new ItemAnchorRemote().setUnlocalizedName("anchor_remote").setMaxStackSize(1).setFull3D().setCreativeTab(MainRegistry.consumableTab).setTextureName(RefStrings.MODID + ":anchor_remote");
+		cattle_prod = new ItemCattleProd().setUnlocalizedName("cattle_prod").setCreativeTab(MainRegistry.consumableTab).setTextureName(RefStrings.MODID + ":cattle_prod");
 		//spawn_chopper = new ItemChopper().setUnlocalizedName("chopper").setMaxStackSize(1).setCreativeTab(MainRegistry.consumableTab).setTextureName(RefStrings.MODID + ":chopper");
 		spawn_worm = new ItemChopper().setUnlocalizedName("spawn_worm").setMaxStackSize(1).setCreativeTab(MainRegistry.consumableTab).setTextureName(RefStrings.MODID + ":spawn_worm");
 		//spawn_ufo = new ItemChopper().setUnlocalizedName("spawn_ufo").setMaxStackSize(1).setCreativeTab(MainRegistry.consumableTab).setTextureName(RefStrings.MODID + ":spawn_ufo");
@@ -9730,6 +9740,8 @@ public class ModItems {
 		GameRegistry.registerItem(syringe_antidote, syringe_antidote.getUnlocalizedName());
 		GameRegistry.registerItem(syringe_hrig, syringe_hrig.getUnlocalizedName());
 		GameRegistry.registerItem(syringe_rabies, syringe_rabies.getUnlocalizedName());
+		GameRegistry.registerItem(parasite_salve, parasite_salve.getUnlocalizedName());
+		GameRegistry.registerItem(field_tonic, field_tonic.getUnlocalizedName());
 		GameRegistry.registerItem(syringe_poison, syringe_poison.getUnlocalizedName());
 		//GameRegistry.registerItem(syringe_awesome, syringe_awesome.getUnlocalizedName());
 		GameRegistry.registerItem(syringe_metal_empty, syringe_metal_empty.getUnlocalizedName());
@@ -9816,6 +9828,8 @@ public class ModItems {
 		//Energy Drinks
 		GameRegistry.registerItem(can_empty, can_empty.getUnlocalizedName());
 		GameRegistry.registerItem(can_smart, can_smart.getUnlocalizedName());
+		GameRegistry.registerItem(processed_meat, processed_meat.getUnlocalizedName());
+		GameRegistry.registerItem(animal_fat, animal_fat.getUnlocalizedName());
 		GameRegistry.registerItem(can_creature, can_creature.getUnlocalizedName());
 		GameRegistry.registerItem(can_redbomb, can_redbomb.getUnlocalizedName());
 		GameRegistry.registerItem(can_mrsugar, can_mrsugar.getUnlocalizedName());
@@ -10119,6 +10133,7 @@ public class ModItems {
 		GameRegistry.registerItem(bomb_caller, bomb_caller.getUnlocalizedName());
 		//GameRegistry.registerItem(meteor_remote, meteor_remote.getUnlocalizedName());
 		GameRegistry.registerItem(anchor_remote, anchor_remote.getUnlocalizedName());
+		GameRegistry.registerItem(cattle_prod, cattle_prod.getUnlocalizedName());
 		GameRegistry.registerItem(defuser, defuser.getUnlocalizedName());
 		GameRegistry.registerItem(reacher, reacher.getUnlocalizedName());
 		GameRegistry.registerItem(bismuth_tool, bismuth_tool.getUnlocalizedName());

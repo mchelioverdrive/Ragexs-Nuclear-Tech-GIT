@@ -66,6 +66,7 @@ public abstract class SerializableRecipe {
 		recipeHandlers.add(new IndustrialBlastFurnaceRecipes());
 		recipeHandlers.add(new ShredderRecipes());
 		recipeHandlers.add(new WoodchipperRecipes());
+		recipeHandlers.add(new MeatProcessingRecipes());
 		recipeHandlers.add(new SolderingRecipes());
 		recipeHandlers.add(new ChemplantRecipes());
 		recipeHandlers.add(new CombinationRecipes());

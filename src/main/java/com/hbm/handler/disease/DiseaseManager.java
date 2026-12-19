@@ -1,6 +1,9 @@
 package com.hbm.handler.disease;
 
+import java.util.ArrayList;
+import java.util.Iterator;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 import net.minecraft.entity.EntityLivingBase;
@@ -11,15 +14,18 @@ import net.minecraftforge.common.DimensionManager;
 
 public final class DiseaseManager {
 	private static final Map<String, Pathogen> PATHOGENS = new LinkedHashMap<String, Pathogen>();
+	private static final List<Pathogen> HOST_TICK_PATHOGENS = new ArrayList<Pathogen>();
 	static {
 		register(new Rabies());
 		register(new DeepRootDisease());
 		register(new com.hbm.world.underworld.UnderworldAffliction());
+		FarmDisease.registerAll();
 	}
 
 	public static void register(Pathogen pathogen) {
 		if(PATHOGENS.containsKey(pathogen.id())) throw new IllegalArgumentException("Duplicate pathogen " + pathogen.id());
 		PATHOGENS.put(pathogen.id(), pathogen);
+		if(pathogen.needsHostTicks()) HOST_TICK_PATHOGENS.add(pathogen);
 	}
 
 	/** Overworld total ticks: no /time or sleep jumps, no chunk loads, no wall-clock/offline-server progression. */
@@ -41,14 +47,18 @@ public final class DiseaseManager {
 	public static void tick(EntityLivingBase host) {
 		if(host.worldObj.isRemote || !host.isEntityAlive()) return;
 		DiseaseHost data = DiseaseHost.get(host);
-		for(Pathogen pathogen : PATHOGENS.values()) {
+		for(Pathogen pathogen : HOST_TICK_PATHOGENS) {
 			pathogen.onHostTick(host, data);
 			if(!host.isEntityAlive()) return;
 		}
 		// Stagger symptom updates; each pathogen owns its clock (rabies deadlines, Deep Root loaded ticks).
-		if(data.infections.isEmpty() || (host.ticksExisted + host.getEntityId()) % 20 != 0) return;
+		int phase = host.ticksExisted + host.getEntityId();
+		if(phase % 20 != 0) return;
+		if(phase % FarmDisease.EXPOSURE_INTERVAL == 0) FarmDisease.checkSurface(host);
+		if(data.infections.isEmpty()) return;
 		long now = now(host);
-		for(Infection infection : data.infections.values()) {
+		for(Iterator<Infection> records = data.infections.values().iterator(); records.hasNext();) {
+			Infection infection = records.next();
 			Pathogen pathogen = pathogen(infection.pathogen);
 			if(pathogen == null) continue; // Preserve records for unavailable future integrations.
 			if(!pathogen.enabled() || !pathogen.supports(host)) {
@@ -56,7 +66,10 @@ public final class DiseaseManager {
 				continue;
 			}
 			pathogen.progress(host, infection, now);
-			pathogen.update(host, infection, now);
+			if(pathogen.finished(infection, now)) {
+				pathogen.removeEffects(host);
+				records.remove();
+			} else pathogen.update(host, infection, now);
 		}
 	}
 

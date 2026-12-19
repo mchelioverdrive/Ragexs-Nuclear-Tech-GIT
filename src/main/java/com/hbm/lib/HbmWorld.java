@@ -6,15 +6,18 @@ import com.hbm.world.gen.NTMWorldGenerator;
 import com.hbm.world.gen.component.BunkerComponents;
 import com.hbm.world.gen.component.BunkerComponents.BunkerStart;
 import com.hbm.world.gen.component.CivilianFeatures;
+import com.hbm.world.gen.component.MeatProcessingFacility;
 import com.hbm.world.gen.component.OfficeFeatures;
 import com.hbm.world.gen.component.RuinFeatures;
 import com.hbm.world.gen.component.SiloComponent;
 import com.hbm.world.gen.terrain.OverworldLargeTerrain;
 import com.hbm.world.gen.terrain.BedrockOilSurface;
+import com.hbm.world.gen.terrain.GlacierGenerator;
 import com.hbm.world.gen.structure.BossArenaGenerator;
 import com.hbm.world.gen.structure.LegacyStructureGenerator;
 import com.hbm.world.gen.structure.OceanTempleGenerator;
 import com.hbm.world.gen.structure.OilSiteGenerator;
+import com.hbm.world.gen.structure.OverworldSiteGenerator;
 import com.hbm.world.gen.structure.SettlementGenerator;
 
 import cpw.mods.fml.common.IWorldGenerator;
@@ -48,8 +51,11 @@ public class HbmWorld {
 		registerWorldGen(new OceanTempleGenerator(), 3);
 		registerWorldGen(new BossArenaGenerator(), 4);
 		registerWorldGen(new OilSiteGenerator(), 5);
+		registerWorldGen(new OverworldSiteGenerator(), 2);
 		SettlementGenerator.register();
 		MinecraftForge.EVENT_BUS.register(new OverworldLargeTerrain());
+		com.hbm.compat.xenofactions.ResourceMapServer.register();
+		MinecraftForge.EVENT_BUS.register(new GlacierGenerator());
 		
 		worldGenerator = new NTMWorldGenerator();
 		registerWorldGen(worldGenerator, 1); //Ideally, move everything over from HbmWorldGen to NTMWorldGenerator
@@ -68,5 +74,6 @@ public class HbmWorld {
 		RuinFeatures.registerComponents();
 		BunkerComponents.registerComponents();
 		MapGenStructureIO.func_143031_a(SiloComponent.class, "NTMSiloComponent");
+		MapGenStructureIO.func_143031_a(MeatProcessingFacility.class, "NTMMeatProcessing");
 	}
 }

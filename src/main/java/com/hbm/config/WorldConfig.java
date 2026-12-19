@@ -40,6 +40,9 @@ public class WorldConfig {
 	public static int celestiteSpawn = 4;
 	public static int oilSpawn = 100;
 	public static int bedrockOilSpawn = 200;
+	public static final int MAX_PETROLEUM_MULTIPLIER = 4;
+	public static double desertPetroleumMultiplier = 2.0D;
+	public static double ordinaryPetroleumMultiplier = 0.5D;
 	public static int meteoriteSpawn = 500;
 
 	public static int dunaOilSpawn = 100;
@@ -140,15 +143,24 @@ public class WorldConfig {
 	public static int bedrockOreOneInChunks = 3, netherBedrockOreOneInChunks = 10, celestialBedrockOreOneInChunks = 3;
 	public static int scatteredRuinOneIn = 3;
 	public static int netherGeyserAttempts = 1, smolderingNetherrackAttempts = 30, oilSandOneInChunks = 200;
+	public static int glacierOneInRegions = 6;
+	public static int glacierRadiusBlocks = 40;
 
 	public static void loadFromConfig(Configuration config) {
 		scatteredRuinOneIn = generationCount(config, "worldgen.structures.scattered", "ruinGroupOneInCandidates", 3, true);
 		bedrockOreOneInChunks = generationCount(config, "worldgen.ores.bedrock.overworld", "oneInChunks", 3, true);
 		netherBedrockOreOneInChunks = generationCount(config, "worldgen.ores.bedrock.nether", "oneInChunks", 10, true);
 		celestialBedrockOreOneInChunks = generationCount(config, "worldgen.ores.bedrock.celestial", "oneInChunks", 3, true);
-		oilSandOneInChunks = generationCount(config, "worldgen.environment.petroleum", "oilSandOneInChunks", 200, true);
+		String petroleum = "worldgen.environment.petroleum";
+		oilSandOneInChunks = generationCount(config, petroleum, "oilSandOneInChunks", 200, true);
+		String multiplierComment = "Scales generated oil and gas abundance. One is the base rate, and zero disables sources in this biome group.";
+		desertPetroleumMultiplier = config.get(petroleum, "desertMultiplier", 2.0D, multiplierComment, 0.0D, MAX_PETROLEUM_MULTIPLIER).getDouble();
+		ordinaryPetroleumMultiplier = config.get(petroleum, "ordinaryMultiplier", 0.5D, multiplierComment, 0.0D, MAX_PETROLEUM_MULTIPLIER).getDouble();
 		netherGeyserAttempts = generationCount(config, "worldgen.environment.netherGeyser", "attemptsPerChunk", 1, false);
 		smolderingNetherrackAttempts = generationCount(config, "worldgen.environment.smolderingNetherrack", "attemptsPerChunk", 30, false);
+		glacierOneInRegions = generationCount(config, "worldgen.environment.glacier", "oneInRegions", 6, true);
+		glacierRadiusBlocks = config.getInt("radiusBlocks", "worldgen.environment.glacier", 40, 16, 64,
+			"Maximum horizontal radius in blocks. Larger glaciers are also thicker and use larger candidate regions.");
 
 		final String CATEGORY_OREGEN = CommonConfig.CATEGORY_ORES;
 

@@ -157,6 +157,8 @@ public class ClientProxy extends ServerProxy {
 	public void registerRenderInfo() {
 
 		registerClientEventHandler(new ModEventHandlerClient());
+		if (cpw.mods.fml.common.Loader.isModLoaded(com.hbm.compat.xenofactions.ResourceMapServer.MOD_ID))
+			registerClientEventHandler(com.hbm.compat.xenofactions.ResourceMapClient.INSTANCE);
 		registerClientEventHandler(new com.hbm.handler.disease.RabiesFrothClient());
 		registerClientEventHandler(new com.hbm.handler.disease.DeepRootClient());
 		registerClientEventHandler(new ModEventHandlerRenderer());
@@ -2263,7 +2265,9 @@ public class ClientProxy extends ServerProxy {
 	@Override
 	public void displayTooltip(String msg, int time, int id) {
 
-		if(id != 0)
+		if(time < 0)
+			this.theInfoSystem.clear(id);
+		else if(id != 0)
 			this.theInfoSystem.push(new InfoEntry(msg, time), id);
 		else
 			this.theInfoSystem.push(new InfoEntry(msg, time));
