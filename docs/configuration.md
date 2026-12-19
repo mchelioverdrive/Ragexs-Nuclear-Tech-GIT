@@ -8,6 +8,22 @@ RNTM has three main configuration styles:
 
 Always stop the server before editing startup configuration unless a command explicitly supports runtime reloads.
 
+## Seasons
+
+Set `seasons.enabled=true` in `config/hbm.cfg` and restart to turn on seasons. The feature is off by default. Each enabled dimension starts in spring on first use and saves its own season and progress. The calendar runs while that dimension ticks. Sleep, time commands, and time spent offline do not advance it.
+
+| Setting | Default | Effect |
+| --- | --- | --- |
+| `springDays`, `summerDays`, `autumnDays`, `winterDays` | 7 each | Length of each season in Minecraft days of 24,000 ticks. Fractional days are allowed. |
+| `dimensionStrengths` | `0=1.0` | List of dimension ID and strength pairs. Unlisted dimensions and entries set to zero have no seasons. |
+| `biomeStrengths` | Empty | List of optional biome ID and strength pairs. Zero keeps native conditions in that biome. Unlisted biomes use strengths based on their native climate. |
+
+List entries use `id=strength`, for example `0=1.0` for the Overworld or `2=0` under `biomeStrengths` for the vanilla desert. Strengths range from 0 to 2. Dimension and biome strengths multiply. Temperate biomes have the strongest default changes, while arid, tropical, and permanently snowy biomes have milder changes. The Squirrel Stapler world type keeps its campaign climate.
+
+Spring and summer speed up natural growth. Autumn and winter slow it down. This applies to vanilla wheat, carrots, potatoes, melon and pumpkin stems, cocoa, and RTM strawberries, coffee, and tea. Bonemeal and other growth systems keep their native rates.
+
+Seasons change the temperature used for live precipitation. Winter storms can bring snow to temperate areas. Dry biomes stay dry, and dimension weather settings still apply. Native ice formation and snow melting rules remain in effect. Grass, ferns, vines, and deciduous foliage change tint as the server advances the season. Seasons work in existing worlds without regenerating terrain or swapping vegetation blocks.
+
 ## World generation and migration
 
 The Forge file is `config/hbm.cfg`. The generated file records schema version 1. Start RTM once to migrate an existing file. RTM copies recognized legacy values into their new categories, including explicit false and zero values. A setting already present at its new key takes precedence. RTM writes an exact copy of the original alongside it as `hbm.cfg.legacy-*.bak` before removing recognized legacy keys or correcting invalid values. Unknown entries are retained. The backup allows an older RTM version to read the original layout. A malformed file with unfinished categories or lists must be repaired before startup.

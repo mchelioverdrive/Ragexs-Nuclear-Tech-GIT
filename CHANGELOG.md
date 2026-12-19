@@ -103,3 +103,7 @@ Added screwworm and botfly infestations, bubonic plague, anthrax, hoof rot, and 
 2026-12-18 16:38 — Add altitude-dependent background radiation
 
 The Overworld and celestial dimensions gain background radiation at high altitude. Orbit uses its own threshold and multiplier. The existing environmental exposure pass combines background and chunk radiation and applies existing radiation resistance.
+
+2026-12-18 20:54 — Add configurable seasons
+
+Worlds can cycle through spring, summer, autumn, and winter. Each enabled dimension saves its own calendar. Seasons affect natural growth for supported crops, rain and snowfall, and client vegetation colors. Server owners can configure season lengths and biome and dimension strengths. Existing worlds can opt in without regenerating chunks.

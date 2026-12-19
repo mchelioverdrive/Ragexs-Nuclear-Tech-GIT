@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.Random;
 
 import com.hbm.items.ModItems;
+import com.hbm.world.season.Seasons;
 
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
@@ -104,13 +105,11 @@ public class BlockCrop extends BlockBush implements IGrowable {
 	@Override
 	public void updateTick(World world, int x, int y, int z, Random rand) {
 		super.updateTick(world, x, y, z, rand);
-		int growStage = world.getBlockMetadata(x, y, z) + 1;
-
-		if(growStage > 7) {
-			growStage = 7;
-		}
-
-		world.setBlockMetadataWithNotify(x, y, z, growStage, 2);
+		if(world.getBlock(x, y, z) != this) return;
+		int growStage = world.getBlockMetadata(x, y, z);
+		if(growStage >= maxGrowthStage) return;
+		int stages = Seasons.cropStages(rand, world, x, z);
+		if(stages > 0) world.setBlockMetadataWithNotify(x, y, z, Math.min(growStage + stages, maxGrowthStage), 2);
 	}
 	
 	// checks if finished growing (a grow stage of 7 is final stage)

@@ -56,6 +56,7 @@ import com.hbm.world.feature.OreCave;
 import com.hbm.world.feature.OreLayer3D;
 import com.hbm.world.feature.SchistStratum;
 import com.hbm.world.generator.CellularDungeonFactory;
+import com.hbm.world.season.Seasons;
 import cpw.mods.fml.common.*;
 import cpw.mods.fml.common.Mod.EventHandler;
 import cpw.mods.fml.common.Mod.Instance;
@@ -1083,6 +1084,9 @@ public class MainRegistry {
 		ModEventHandler commonHandler = new ModEventHandler();
 		FMLCommonHandler.instance().bus().register(commonHandler);
 		MinecraftForge.EVENT_BUS.register(commonHandler);
+		Seasons seasons = new Seasons();
+		FMLCommonHandler.instance().bus().register(seasons);
+		MinecraftForge.EVENT_BUS.register(seasons);
 		com.hbm.handler.FoodAftereffects foodAftereffects = new com.hbm.handler.FoodAftereffects();
 		FMLCommonHandler.instance().bus().register(foodAftereffects);
 		MinecraftForge.EVENT_BUS.register(foodAftereffects);
@@ -1306,6 +1310,7 @@ public class MainRegistry {
 		WoodchipperConfig.settings = new WoodchipperConfig.Values(config);
 		ExecutionEffectsConfig.settings = new ExecutionEffectsConfig.Values(config);
 		WorldConfig.loadFromConfig(config);
+		SeasonConfig.loadFromConfig(config);
 		MachineConfig.loadFromConfig(config);
 		BombConfig.loadFromConfig(config);
 		RadiationConfig.loadFromConfig(config);
