@@ -103,3 +103,7 @@ Added screwworm and botfly infestations, bubonic plague, anthrax, hoof rot, and 
 2026-12-18 16:38 — Add altitude-dependent background radiation
 
 The Overworld and celestial dimensions gain background radiation at high altitude. Orbit uses its own threshold and multiplier. The existing environmental exposure pass combines background and chunk radiation and applies existing radiation resistance.
+
+2026-12-18 20:52 — Add native celestial wildlife
+
+Prism Grazers flee on Laythe's Europa Plains, Rillbacks defend home patches in Duna's lowlands, and Cinder Skitters hunt on Eve's seismic plains. Each species has an original animated model and texture. Natural spawning checks local atmosphere and loaded surface habitat, with separate spawn chances under `space.wildlife`.

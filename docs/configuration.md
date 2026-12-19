@@ -105,6 +105,18 @@ Set these startup options under `worldgen.environment.glacier` in `config/hbm.cf
 
 Natural spawning for Phosgene, Volatile, Gold and Flesh Creepers, Plastic Bags, and Pigeons defaults to off. Each has an `enabled` switch and `spawnWeight` under `entities.ambient`. To allow Phosgene Creepers, set `entities.ambient.phosgenecreeper.enabled=true`, leave its spawn weight above zero, and restart. These switches only affect new natural spawns. Existing creatures, eggs and commands remain available. Scripted encounters such as Gemini, Sandworms, UAPs and boss progression use their own settings.
 
+### Celestial wildlife
+
+Set spawn chances in `space.wildlife` in `config/hbm.cfg` and restart. Each value is a percentage from 0 to 100 for a roll every 200 ticks in the species' loaded home dimension. Zero disables new natural spawns of that species. Successful rolls still need an eligible surface in loaded chunks near a player, the right local gas and pressure, and room under the local population cap. These checks also apply in explored terrain. The `doMobSpawning` gamerule controls all three species.
+
+| Setting | Default | Species and habitat |
+| --- | --- | --- |
+| `prismGrazerSpawnChance` | 35 | Prism Grazers retreat from approaching players on Europa Plains in Laythe's thin, air-bearing atmosphere. |
+| `rillbackSpawnChance` | 25 | Rillbacks guard their home patches and shove intruders in Duna's lowlands and thin Dunaian air. |
+| `cinderSkitterSpawnChance` | 40 | Cinder Skitters hunt players and deliver burning bites on Eve's seismic plains in dense Eve air. |
+
+Only Prism Grazers spawn naturally on Peaceful. Gemini-only mode also suppresses automatic Cinder Skitter spawns.
+
 ### Greek mythological creatures
 
 The startup categories under `entities.mythology` are `minotaur`, `goldenram`, `cetus`, `charybdis`, and `chimera`. Each has `naturalSpawning`, `spawnWeight`, `health`, `attackDamage`, `specialAbilities`, and `specialCooldownTicks`. Each creature has a Creative spawn egg. A zero weight or disabled natural spawning leaves existing creatures and eggs available.

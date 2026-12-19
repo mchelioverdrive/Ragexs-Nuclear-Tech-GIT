@@ -15,6 +15,7 @@ import com.hbm.entity.missile.EntityRideableRocket;
 import com.hbm.entity.mob.EntityCyberCrab;
 import com.hbm.entity.mob.EntityFRIEND;
 import com.hbm.entity.mob.EntityMoonCow;
+import com.hbm.entity.mob.alien.EntityAlien;
 import com.hbm.explosion.ExplosionNukeSmall;
 import com.hbm.extprop.HbmLivingProps;
 import com.hbm.extprop.HbmPlayerProps;
@@ -134,8 +135,9 @@ public class EntityEffectHandler {
 
 			CBT_Atmosphere atmosphere = getAtmosphereCached(entity);
 
-			handleOxy(entity, atmosphere);
-			handleCorrosion(entity, atmosphere);
+			boolean adapted = entity instanceof EntityAlien && ((EntityAlien) entity).isAdaptedTo(atmosphere);
+			handleOxy(entity, atmosphere, adapted);
+			if (!adapted) handleCorrosion(entity, atmosphere);
 		}
 
 		handleContamination(entity);
@@ -392,14 +394,14 @@ public class EntityEffectHandler {
 		}
 	}
 
-	private static void handleOxy(EntityLivingBase entity, CBT_Atmosphere atmosphere) {
+	private static void handleOxy(EntityLivingBase entity, CBT_Atmosphere atmosphere, boolean adapted) {
 		if(entity.worldObj.isRemote) return;
 		if(entity instanceof EntityCyberCrab) return; // machines
 		if(entity instanceof EntityMoonCow) return; // MOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOO
 		if(entity instanceof EntityFRIEND) return;
 		if(entity.ridingEntity != null && entity.ridingEntity instanceof EntityRideableRocket) return; // breathe easy in your ship
 
-		if (!ArmorUtil.checkForOxy(entity, atmosphere)) {
+		if (!adapted && !ArmorUtil.checkForOxy(entity, atmosphere)) {
 			HbmLivingProps.setOxy(entity, HbmLivingProps.getOxy(entity) - 1);
 		} else {
 			HbmLivingProps.setOxy(entity, 100); // 5 seconds until vacuum damage
