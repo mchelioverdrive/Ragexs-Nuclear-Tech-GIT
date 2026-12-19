@@ -1108,6 +1108,7 @@ public class MainRegistry {
 		GameRegistry.registerWorldGenerator(new com.hbm.world.gen.MinotaurLabyrinth(), 110);
 		com.hbm.entity.mob.mythology.MythologySpawning.registerBiomeSpawns();
 		FMLCommonHandler.instance().bus().register(new com.hbm.entity.mob.mythology.MythologySpawning());
+		FMLCommonHandler.instance().bus().register(new com.hbm.entity.mob.alien.AlienSpawning());
 		com.hbm.world.gemini.GeminiPopulation geminiPopulation = new com.hbm.world.gemini.GeminiPopulation();
 		MinecraftForge.EVENT_BUS.register(geminiPopulation);
 		FMLCommonHandler.instance().bus().register(geminiPopulation);

@@ -83,7 +83,16 @@ public class SpaceConfig {
 
 	public static int maxProbeDistance = 32_000;
 
+	public static int prismGrazerSpawnChance = 35;
+	public static int rillbackSpawnChance = 25;
+	public static int cinderSkitterSpawnChance = 40;
+
 	public static void loadFromConfig(Configuration config) {
+		String habitatCategory = "space.wildlife";
+		String spawnComment = "Percent chance per 200-tick natural spawn roll in the native dimension. 0 disables natural spawning.";
+		prismGrazerSpawnChance = config.getInt("prismGrazerSpawnChance", habitatCategory, 35, 0, 100, spawnComment);
+		rillbackSpawnChance = config.getInt("rillbackSpawnChance", habitatCategory, 25, 0, 100, spawnComment);
+		cinderSkitterSpawnChance = config.getInt("cinderSkitterSpawnChance", habitatCategory, 40, 0, 100, spawnComment);
 
 		final String CATEGORY_DIM = CommonConfig.CATEGORY_DIMS;
 		allowNetherPortals = CommonConfig.createConfigBool(config, CATEGORY_DIM, "17.00_allowNetherPortals", "Should Nether portals function on other celestial bodies?", false);

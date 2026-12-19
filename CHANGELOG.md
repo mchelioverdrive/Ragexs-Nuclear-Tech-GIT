@@ -108,6 +108,10 @@ The Overworld and celestial dimensions gain background radiation at high altitud
 
 Optional Bible mode adds crop-eating locust swarms, villager-to-salt transformations, ground fissures, and supernatural destruction around vanilla villages. Each event has its own interval, and servers can restrict events to selected dimensions and coordinate bounds. Events use loaded chunks and share a block-processing limit. Bible mode defaults to off.
 
+2026-12-18 20:52 — Add native celestial wildlife
+
+Prism Grazers flee on Laythe's Europa Plains, Rillbacks defend home patches in Duna's lowlands, and Cinder Skitters hunt on Eve's seismic plains. Each species has an original animated model and texture. Natural spawning checks local atmosphere and loaded surface habitat, with separate spawn chances under `space.wildlife`.
+
 2026-12-18 20:54 — Localize nuclear black rain and add skeletal remains
 
 Large fallout jobs can leave black rain in their existing footprint for a configurable duration. The rain replaces the old global fallout thunderstorm, deposits radiation in loaded chunks, and resumes for its remaining duration after reload. Nuclear casualties can leave a configurable number of decorative skull blocks after the terrain work.
