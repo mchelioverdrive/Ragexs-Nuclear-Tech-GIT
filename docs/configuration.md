@@ -8,6 +8,21 @@ RNTM has three main configuration styles:
 
 Always stop the server before editing startup configuration unless a command explicitly supports runtime reloads.
 
+## Bible mode
+
+Set `biblemode.enabled` in `config/hbm.cfg` and restart to enable automatic supernatural events. It defaults to false. Events are scheduled per dimension near connected players. `allowedDimensions` defaults to Overworld dimension 0, and an empty list disables events. The inclusive `minX`, `maxX`, `minZ` and `maxZ` bounds apply to event locations and every block change. A reversed bound disables events.
+
+| Setting | Default | Event |
+| --- | --- | --- |
+| `locustIntervalSeconds` | 900 | A passing locust swarm eats patches of crops. |
+| `saltIntervalSeconds` | 1800 | An eligible nearby adult villager becomes a two-block salt pillar. Named villagers and players are excluded. |
+| `fissureIntervalSeconds` | 3600 | A narrow fissure opens in nearby surface terrain. |
+| `cityIntervalSeconds` | 7200 | A supernatural event partly destroys the buildings around a nearby vanilla village center. |
+
+Intervals use 20 ticks per second and start when a populated dimension can schedule that event. Set an interval to zero to disable its event. If no suitable target is found, the scheduler retries after up to ten seconds while players are present. Only one event runs at a time per dimension.
+
+`blocksPerTick` defaults to 24 and accepts 0 to 64. It limits block candidates processed per dimension per tick. Zero or `mobGriefing=false` prevents block changes and leaves locusts as a visual effect. Salt pillars require a budget of at least two. Events only edit loaded chunks, respect Forge block protection, and leave blocks with tile entities intact. Swarms use short-lived client particles. Terrain edits and completed salt transformations persist in the save. In-progress events are discarded on world unload.
+
 ## World generation and migration
 
 The Forge file is `config/hbm.cfg`. The generated file records schema version 1. Start RTM once to migrate an existing file. RTM copies recognized legacy values into their new categories, including explicit false and zero values. A setting already present at its new key takes precedence. RTM writes an exact copy of the original alongside it as `hbm.cfg.legacy-*.bak` before removing recognized legacy keys or correcting invalid values. Unknown entries are retained. The backup allows an older RTM version to read the original layout. A malformed file with unfinished categories or lists must be repaired before startup.
