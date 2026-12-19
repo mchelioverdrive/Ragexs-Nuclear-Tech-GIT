@@ -184,7 +184,7 @@ public class RocketStruct {
 	}
 
 	public boolean hasSufficientFuel(CelestialBody from, CelestialBody to, boolean fromOrbit, boolean toOrbit) {
-		if(from == null || to == null) return false;
+		if(from == null || to == null || (!toOrbit && !to.canLand)) return false;
 		if(from.getStar() != to.getStar()) {
 			if(!SolarSystem.isSiroccoRoute(from, to, fromOrbit, toOrbit) || capsule == null
 					|| capsule.part != ModItems.rp_capsule_20 || stages.isEmpty()) return false;

@@ -1,10 +1,12 @@
 package com.hbm.render.entity.effect;
 
+import java.util.List;
 import java.util.Random;
 
 import org.lwjgl.opengl.GL11;
 
 import com.hbm.entity.effect.EntityFalloutRain;
+import com.hbm.explosion.nuclear.BlackRain.Area;
 import com.hbm.lib.RefStrings;
 
 import net.minecraft.client.Minecraft;
@@ -21,10 +23,56 @@ import net.minecraft.util.Vec3;
 public class RenderFallout extends Render {
 
 	private static final ResourceLocation falloutTexture = new ResourceLocation(RefStrings.MODID, "textures/entity/fallout.png");
+	private static final RenderFallout blackRainRenderer = new RenderFallout();
+	private static WorldClient rainWorld;
+	private static List<Area> rainAreas;
+	private static long rainReceivedAt;
 	private Random random = new Random();
 	float[] rainXCoords;
 	float[] rainYCoords;
 	long lastTime = System.nanoTime();
+
+	public static void acceptBlackRain(WorldClient world, List<Area> areas) {
+		rainWorld = world;
+		rainAreas = areas;
+		rainReceivedAt = world.getTotalWorldTime();
+	}
+
+	public static void renderBlackRain(float partialTicks) {
+		Minecraft mc = Minecraft.getMinecraft();
+		if(rainAreas == null) return;
+		if(mc.theWorld != rainWorld || rainWorld.getTotalWorldTime() - rainReceivedAt > 25) {
+			rainWorld = null;
+			rainAreas = null;
+			return;
+		}
+		if(mc.renderViewEntity == null) return;
+		long elapsed = rainWorld.getTotalWorldTime() - rainReceivedAt;
+		boolean nearby = false;
+		for(Area area : rainAreas) {
+			if(area.end > elapsed && area.contains(mc.renderViewEntity.posX, mc.renderViewEntity.posZ, 16)) {
+				nearby = true;
+				break;
+			}
+		}
+		if(!nearby) return;
+
+		GL11.glPushAttrib(GL11.GL_ENABLE_BIT | GL11.GL_COLOR_BUFFER_BIT | GL11.GL_CURRENT_BIT
+				| GL11.GL_DEPTH_BUFFER_BIT | GL11.GL_TEXTURE_BIT);
+		try {
+			GL11.glDepthMask(false);
+			blackRainRenderer.renderRainSnow(partialTicks, rainAreas, elapsed);
+		} finally {
+			GL11.glPopAttrib();
+		}
+	}
+
+	private static boolean containsRain(List<Area> areas, long elapsed, int x, int z) {
+		for(Area area : areas) {
+			if(area.end > elapsed && area.contains(x + .5D, z + .5D, 0)) return true;
+		}
+		return false;
+	}
 
 	@Override
 	public void doRender(Entity entity, double x, double y, double z, float f0, float f1) {
@@ -59,6 +107,10 @@ public class RenderFallout extends Render {
 	}
 
 	protected void renderRainSnow(float interp) {
+		renderRainSnow(interp, null, 0L);
+	}
+
+	private void renderRainSnow(float interp, List<Area> areas, long elapsed) {
 
 		Minecraft mc = Minecraft.getMinecraft();
 		int timer = mc.thePlayer.ticksExisted;
@@ -76,8 +128,8 @@ public class RenderFallout extends Render {
 						float f2 = j - 16;
 						float f3 = i - 16;
 						float f4 = MathHelper.sqrt_float(f2 * f2 + f3 * f3);
-						this.rainXCoords[i << 5 | j] = -f3 / f4;
-						this.rainYCoords[i << 5 | j] = f2 / f4;
+						this.rainXCoords[i << 5 | j] = f4 == 0F ? 0F : -f3 / f4;
+						this.rainYCoords[i << 5 | j] = f4 == 0F ? 1F : f2 / f4;
 					}
 				}
 			}
@@ -109,6 +161,8 @@ public class RenderFallout extends Render {
 
 			for(int layerZ = playerZ - renderLayerCount; layerZ <= playerZ + renderLayerCount; ++layerZ) {
 				for(int layerX = playerX - renderLayerCount; layerX <= playerX + renderLayerCount; ++layerX) {
+					if(areas != null && (!containsRain(areas, elapsed, layerX, layerZ)
+							|| !worldclient.getChunkProvider().chunkExists(layerX >> 4, layerZ >> 4))) continue;
 					int rainCoord = (layerZ - playerZ + 16) * 32 + layerX - playerX + 16;
 					float rainCoordX = this.rainXCoords[rainCoord] * 0.5F;
 					float rainCoordY = this.rainYCoords[rainCoord] * 0.5F;
@@ -143,7 +197,7 @@ public class RenderFallout extends Render {
 						double distX = layerX + 0.5F - camera.posX;
 						double distZ = layerZ + 0.5F - camera.posZ;
 						float intensityMod = MathHelper.sqrt_double(distX * distX + distZ * distZ) / renderLayerCount;
-						float colorMod = 1.0F;
+						float colorMod = areas == null ? 1.0F : 0.24F;
 						
 						tessellator.setBrightness((worldclient.getLightBrightnessForSkyBlocks(layerX, layerY, layerZ, 0) * 3 + 15728880) / 4);
 						tessellator.setColorRGBA_F(colorMod, colorMod, colorMod, ((1.0F - intensityMod * intensityMod) * 0.3F + 0.5F) * intensity);

@@ -84,6 +84,9 @@ public class BlockOrbitalStationComputer extends BlockDummyable implements ILook
 				if(destination.body == SolarSystem.Body.ORBIT)
 					return false;
 
+				if(!destination.body.getBody().canLand && !ItemVOTVdrive.getProcessed(heldStack))
+					return false;
+
 				if(computer.travelTo(destination.body.getBody(), heldStack.copy())) {
 					heldStack.stackSize = 0;
 					world.playSoundEffect(x, y, z, "hbm:item.upgradePlug", 1.0F, 1.0F);

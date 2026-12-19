@@ -34,6 +34,13 @@ public class SpaceConfig {
 	public static int uranusDimension = 107;
 	public static int neptuneDimension = 108;
 	public static int siroccoDimension = 109;
+	public static int plutoDimension = 110;
+	public static int charonDimension = 111;
+	public static int ganymedeDimension = 112;
+	public static int callistoDimension = 113;
+	public static int enceladusDimension = 114;
+	public static int titaniaDimension = 115;
+	public static int tritonDimension = 116;
 
 
 	//BIOME:
@@ -62,6 +69,7 @@ public class SpaceConfig {
 	public static int saturnBiome = 106;
 	public static int uranusBiome = 108;
 	public static int neptuneBiome = 109;
+	public static int outerSystemBiomeBase = 44;
 	//public static int laytheFractureBiome = 106;
 
 
@@ -83,7 +91,16 @@ public class SpaceConfig {
 
 	public static int maxProbeDistance = 32_000;
 
+	public static int prismGrazerSpawnChance = 35;
+	public static int rillbackSpawnChance = 25;
+	public static int cinderSkitterSpawnChance = 40;
+
 	public static void loadFromConfig(Configuration config) {
+		String habitatCategory = "space.wildlife";
+		String spawnComment = "Percent chance per 200-tick natural spawn roll in the native dimension. 0 disables natural spawning.";
+		prismGrazerSpawnChance = config.getInt("prismGrazerSpawnChance", habitatCategory, 35, 0, 100, spawnComment);
+		rillbackSpawnChance = config.getInt("rillbackSpawnChance", habitatCategory, 25, 0, 100, spawnComment);
+		cinderSkitterSpawnChance = config.getInt("cinderSkitterSpawnChance", habitatCategory, 40, 0, 100, spawnComment);
 
 		final String CATEGORY_DIM = CommonConfig.CATEGORY_DIMS;
 		allowNetherPortals = CommonConfig.createConfigBool(config, CATEGORY_DIM, "17.00_allowNetherPortals", "Should Nether portals function on other celestial bodies?", false);
@@ -137,6 +154,14 @@ public class SpaceConfig {
 			"Sirocco dimension ID. Choose an unused ID before creating a save.", 109);
 		if(siroccoDimension < -4096 || siroccoDimension > 4096 || siroccoDimension == -1 || siroccoDimension == 0 || siroccoDimension == 1)
 			throw new IllegalArgumentException("17.16_siroccoDimension must be in -4096..4096 and cannot replace a vanilla dimension");
+
+		plutoDimension = loadOuterDimension(config, "17.17_plutoDimension", 110);
+		charonDimension = loadOuterDimension(config, "17.18_charonDimension", 111);
+		ganymedeDimension = loadOuterDimension(config, "17.19_ganymedeDimension", 112);
+		callistoDimension = loadOuterDimension(config, "17.20_callistoDimension", 113);
+		enceladusDimension = loadOuterDimension(config, "17.21_enceladusDimension", 114);
+		titaniaDimension = loadOuterDimension(config, "17.22_titaniaDimension", 115);
+		tritonDimension = loadOuterDimension(config, "17.23_tritonDimension", 116);
 
 		final String CATEGORY_GENERAL = CommonConfig.CATEGORY_GENERAL;
 		maxProbeDistance = config.get(CATEGORY_GENERAL, "1.90_maxProbeDistance", 32000, "Maximum coordinate magnitude in blocks for probe landing and station placement. Must be positive.", 256, 29999984).getInt();
@@ -201,6 +226,9 @@ public class SpaceConfig {
 			"Neptune Biome ID",
 			neptuneBiome
 		);
+		outerSystemBiomeBase = config.getInt("16.30_outerSystemBiomeBase", CATEGORY_BIOME, 44, 40, 120,
+			"First of eight consecutive unused biome IDs for the outer solar system. Keep these IDs fixed in existing saves.");
+		validateOuterBiomeRange();
 		//laytheFractureBiome = CommonConfig.createConfigInt(
 		//	config,
 		//	CATEGORY_BIOME,
@@ -296,6 +324,38 @@ public class SpaceConfig {
 				used
 			);
 
+		used.add(siroccoDimension);
+		used.add(SandwormConfig.dimension);
+		if(UnderworldConfig.enabled) used.add(UnderworldConfig.dimension);
+		for(int id : new int[] {plutoDimension, charonDimension, ganymedeDimension, callistoDimension,
+				enceladusDimension, titaniaDimension, tritonDimension}) {
+			if(!used.add(id) || net.minecraftforge.common.DimensionManager.isDimensionRegistered(id))
+				throw new IllegalArgumentException("Outer solar system dimension ID " + id + " is occupied. Set an unused ID in 17.17 through 17.23.");
+		}
+
+	}
+
+	private static int loadOuterDimension(Configuration config, String key, int defaultId) {
+		int id = CommonConfig.createConfigInt(config, CommonConfig.CATEGORY_DIMS, key,
+			"Outer solar system dimension ID. Use the same unused ID on the server and clients, and keep it fixed for existing saves.", defaultId);
+		if(id < -4096 || id > 4096 || (id >= -1 && id <= 1))
+			throw new IllegalArgumentException(key + " must be in -4096..4096 and cannot replace a vanilla dimension");
+		return id;
+	}
+
+	private static void validateOuterBiomeRange() {
+		// Some legacy biomes are only created when their dimension first loads.
+		for(int id : new int[] {orbitBiome, moonBiome, dunaBiome, dunaLowlandsBiome, dunaPolarBiome,
+				dunaHillsBiome, dunaPolarHillsBiome, eveBiome, eveMountainsBiome, eveOceanBiome, eveSeismicBiome,
+				eveRiverBiome, dresBiome, dresBasins, mohoBiome, mohoBasaltBiome, laytheBiome, laytheOceanBiome,
+				laythePolarBiome, ikeBiome, sunBiome, jupiterBiome, saturnBiome, uranusBiome, neptuneBiome}) {
+			if(id >= outerSystemBiomeBase && id < outerSystemBiomeBase + 8)
+				throw new IllegalArgumentException("Outer solar system biome range includes legacy biome ID " + id
+					+ ". Set 16.30_outerSystemBiomeBase to a free eight-ID range.");
+		}
+		if(UnderworldConfig.enabled && outerSystemBiomeBase < UnderworldConfig.biomeBaseID + 10
+				&& UnderworldConfig.biomeBaseID < outerSystemBiomeBase + 8)
+			throw new IllegalArgumentException("Outer solar system biome range overlaps the Underworld. Set 16.30_outerSystemBiomeBase to a free eight-ID range.");
 	}
 
 	public static int findFreeDimensionId(

@@ -938,6 +938,7 @@ public class ClientProxy extends ServerProxy {
 		RenderingRegistry.registerEntityRenderingHandler(EntityMoonCow.class, new RenderMoonCow(new ModelMoonCow(), 0.7F));
 		RenderingRegistry.registerEntityRenderingHandler(EntityScutterfish.class, new RenderScutter(new ModelScutter(), 0.3F));
 		com.hbm.render.entity.mob.RenderMythology.register();
+		com.hbm.render.entity.mob.RenderAlien.register();
 		com.hbm.world.underworld.UnderworldClient.register();
 
 	    //"particles"
@@ -1117,6 +1118,8 @@ public class ClientProxy extends ServerProxy {
 
 	static {
 		particleCreators.put("explosionLarge", new ExplosionCreator());
+		particleCreators.put("bibleLocusts", (world, player, textures, random, x, y, z, data) ->
+				com.hbm.particle.ParticleLocust.spawnSwarm(world, x, y, z, data));
 	}
 
 	//mk3, only use this one

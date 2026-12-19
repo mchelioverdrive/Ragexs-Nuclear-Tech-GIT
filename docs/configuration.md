@@ -24,6 +24,21 @@ Spring and summer speed up natural growth. Autumn and winter slow it down. This 
 
 Seasons change the temperature used for live precipitation. Winter storms can bring snow to temperate areas. Dry biomes stay dry, and dimension weather settings still apply. Native ice formation and snow melting rules remain in effect. Grass, ferns, vines, and deciduous foliage change tint as the server advances the season. Seasons work in existing worlds without regenerating terrain or swapping vegetation blocks.
 
+## Bible mode
+
+Set `biblemode.enabled` in `config/hbm.cfg` and restart to enable automatic supernatural events. It defaults to false. Events are scheduled per dimension near connected players. `allowedDimensions` defaults to Overworld dimension 0, and an empty list disables events. The inclusive `minX`, `maxX`, `minZ` and `maxZ` bounds apply to event locations and every block change. A reversed bound disables events.
+
+| Setting | Default | Event |
+| --- | --- | --- |
+| `locustIntervalSeconds` | 900 | A passing locust swarm eats patches of crops. |
+| `saltIntervalSeconds` | 1800 | An eligible nearby adult villager becomes a two-block salt pillar. Named villagers and players are excluded. |
+| `fissureIntervalSeconds` | 3600 | A narrow fissure opens in nearby surface terrain. |
+| `cityIntervalSeconds` | 7200 | A supernatural event partly destroys the buildings around a nearby vanilla village center. |
+
+Intervals use 20 ticks per second and start when a populated dimension can schedule that event. Set an interval to zero to disable its event. If no suitable target is found, the scheduler retries after up to ten seconds while players are present. Only one event runs at a time per dimension.
+
+`blocksPerTick` defaults to 24 and accepts 0 to 64. It limits block candidates processed per dimension per tick. Zero or `mobGriefing=false` prevents block changes and leaves locusts as a visual effect. Salt pillars require a budget of at least two. Events only edit loaded chunks, respect Forge block protection, and leave blocks with tile entities intact. Swarms use short-lived client particles. Terrain edits and completed salt transformations persist in the save. In-progress events are discarded on world unload.
+
 ## World generation and migration
 
 The Forge file is `config/hbm.cfg`. The generated file records schema version 1. Start RTM once to migrate an existing file. RTM copies recognized legacy values into their new categories, including explicit false and zero values. A setting already present at its new key takes precedence. RTM writes an exact copy of the original alongside it as `hbm.cfg.legacy-*.bak` before removing recognized legacy keys or correcting invalid values. Unknown entries are retained. The backup allows an older RTM version to read the original layout. A malformed file with unfinished categories or lists must be repaired before startup.
@@ -120,6 +135,18 @@ Set these startup options under `worldgen.environment.glacier` in `config/hbm.cf
 ### Ambient mob spawning
 
 Natural spawning for Phosgene, Volatile, Gold and Flesh Creepers, Plastic Bags, and Pigeons defaults to off. Each has an `enabled` switch and `spawnWeight` under `entities.ambient`. To allow Phosgene Creepers, set `entities.ambient.phosgenecreeper.enabled=true`, leave its spawn weight above zero, and restart. These switches only affect new natural spawns. Existing creatures, eggs and commands remain available. Scripted encounters such as Gemini, Sandworms, UAPs and boss progression use their own settings.
+
+### Celestial wildlife
+
+Set spawn chances in `space.wildlife` in `config/hbm.cfg` and restart. Each value is a percentage from 0 to 100 for a roll every 200 ticks in the species' loaded home dimension. Zero disables new natural spawns of that species. Successful rolls still need an eligible surface in loaded chunks near a player, the right local gas and pressure, and room under the local population cap. These checks also apply in explored terrain. The `doMobSpawning` gamerule controls all three species.
+
+| Setting | Default | Species and habitat |
+| --- | --- | --- |
+| `prismGrazerSpawnChance` | 35 | Prism Grazers retreat from approaching players on Europa Plains in Laythe's thin, air-bearing atmosphere. |
+| `rillbackSpawnChance` | 25 | Rillbacks guard their home patches and shove intruders in Duna's lowlands and thin Dunaian air. |
+| `cinderSkitterSpawnChance` | 40 | Cinder Skitters hunt players and deliver burning bites on Eve's seismic plains in dense Eve air. |
+
+Only Prism Grazers spawn naturally on Peaceful. Gemini-only mode also suppresses automatic Cinder Skitter spawns.
 
 ### Greek mythological creatures
 
@@ -471,6 +498,14 @@ For most properties RTM strips the numeric key prefix and retains the descriptiv
 | `1.43_serverSafety` | `false` | Enables automated entity culling behavior described by the config comment. |
 | `1.99_enableExpensiveMode` | `false` | Enables expensive-mode balance. |
 | `6.XX_enableChunkLoading` | `true` | Allows procedural explosions to keep the central chunk loaded. |
+
+### Nuclear aftermath
+
+In `gameplay.explosions`, use `6.05_falloutRainDuration` to set the black rain duration in world ticks. It defaults to zero, which disables the effect. Black rain starts when a fallout job with a radius greater than 150 blocks finishes in a dimension with a sky and sufficient atmosphere. It uses that job's center and radius and leaves vanilla weather settings alone.
+
+`6.06_falloutRainRadiation` sets the deposit in hundredths of a RAD per second for one sky-exposed column per loaded chunk in the rain footprint. It defaults to zero for visual-only rain. Deposits use the configured chunk radiation system. The rain region survives chunk unloads and server restarts for its remaining world ticks. Chunks that load during the rain can receive deposits on subsequent ticks.
+
+`6.13_nuclearRemainsLimit` defaults to eight and accepts values from zero to sixteen. It limits decorative skull blocks from eligible humanoid casualties per nuclear detonation. Zero disables new markers. Placement uses suitable space in loaded chunks after explosion terrain work, and the markers yield no items.
 
 ### Missile production and existing saves
 

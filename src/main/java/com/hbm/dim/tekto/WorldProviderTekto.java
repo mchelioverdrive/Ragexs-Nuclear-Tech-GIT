@@ -1,126 +1,47 @@
 package com.hbm.dim.tekto;
 
-import com.hbm.blocks.ModBlocks;
-import com.hbm.dim.WorldChunkManagerCelestial;
-import com.hbm.dim.WorldProviderCelestial;
-import com.hbm.dim.WorldChunkManagerCelestial.BiomeGenLayers;
-import com.hbm.dim.eve.GenLayerEve.GenLayerEveBiomes;
-import com.hbm.dim.eve.GenLayerEve.GenLayerEveRiverMix;
-import com.hbm.dim.tekto.GenLayerTekto.GenLayerTektoRiverMix;
-import com.hbm.dim.tekto.GenLayerTekto.GenlayerTektoBiomes;
+import com.hbm.dim.CelestialBody;
+import com.hbm.dim.WorldProviderOuterSystem;
+import com.hbm.dim.trait.CBT_Atmosphere;
+import com.hbm.inventory.fluid.Fluids;
 
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
-import io.netty.buffer.ByteBuf;
-import net.minecraft.block.Block;
-import net.minecraft.client.Minecraft;
 import net.minecraft.entity.Entity;
-import net.minecraft.init.Blocks;
-import net.minecraft.item.ItemStack;
-import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.util.MathHelper;
 import net.minecraft.util.Vec3;
-import net.minecraft.util.WeightedRandomFishable;
-import net.minecraft.world.chunk.IChunkProvider;
-import net.minecraft.world.gen.layer.GenLayer;
-import net.minecraft.world.gen.layer.GenLayerRiver;
-import net.minecraft.world.gen.layer.GenLayerSmooth;
-import net.minecraft.world.gen.layer.GenLayerVoronoiZoom;
-import net.minecraft.world.gen.layer.GenLayerZoom;
+import net.minecraft.world.chunk.Chunk;
 
-import java.util.ArrayList;
-
-public class WorldProviderTekto extends WorldProviderCelestial {
+public class WorldProviderTekto extends WorldProviderOuterSystem {
 
 	@Override
-	public void registerWorldChunkManager() {
-		this.worldChunkMgr = new WorldChunkManagerCelestial(createBiomeGenerators(worldObj.getSeed()));
+	public boolean canDoLightning(Chunk chunk) {
+		return false;
 	}
 
 	@Override
-	public String getDimensionName() {
-		return "Tekto";
+	public boolean canDoRainSnowIce(Chunk chunk) {
+		return false;
 	}
-
-	@Override
-	public IChunkProvider createChunkGenerator() {
-		return new ChunkProviderTekto(this.worldObj, this.getSeed(), false);
-	}
-
-
-	@Override
-	public void updateWeather() {
-		super.updateWeather();
-	}
-
 
 	@Override
 	@SideOnly(Side.CLIENT)
 	public Vec3 getSkyColor(Entity camera, float partialTicks) {
-		Vec3 ohshit = super.getSkyColor(camera, partialTicks);
-
-		return Vec3.createVectorHelper(ohshit.xCoord , ohshit.yCoord, ohshit.zCoord);
-
+		return tintHaze(super.getSkyColor(camera, partialTicks));
 	}
 
 	@Override
 	@SideOnly(Side.CLIENT)
-	public float getSunBrightness(float par1) {
-		float imsuper = super.getSunBrightness(par1);
-
-		return imsuper * 0.7F;
+	public Vec3 getFogColor(float celestialAngle, float partialTicks) {
+		return tintHaze(super.getFogColor(celestialAngle, partialTicks));
 	}
 
-	@Override
-	public Block getStone() {
-		return ModBlocks.basalt; //temp
+	@SideOnly(Side.CLIENT)
+	private Vec3 tintHaze(Vec3 color) {
+		CBT_Atmosphere atmosphere = CelestialBody.getTrait(worldObj, CBT_Atmosphere.class);
+		if(atmosphere == null) return color;
+
+		double haze = MathHelper.clamp_double(atmosphere.getPressure(Fluids.GAS) / 0.075D, 0D, 1D);
+		return Vec3.createVectorHelper(color.xCoord, color.yCoord * (1D - 0.30D * haze), color.zCoord * (1D - 0.68D * haze));
 	}
-
-	private static BiomeGenLayers createBiomeGenerators(long seed) {
-		GenLayer genlayerBiomes = new GenlayerTektoBiomes(seed); // Your custom biome layer
-
-		genlayerBiomes = new GenLayerZoom(1000L, genlayerBiomes);
-		genlayerBiomes = new GenLayerZoom(1001L, genlayerBiomes);
-		genlayerBiomes = new GenLayerZoom(1002L, genlayerBiomes);
-		genlayerBiomes = new GenLayerZoom(1003L, genlayerBiomes);
-		genlayerBiomes = new GenLayerZoom(1004L, genlayerBiomes);
-		genlayerBiomes = new GenLayerZoom(1005L, genlayerBiomes);
-
-		GenLayer genlayerRiverZoom = new GenLayerZoom(1000L, genlayerBiomes);
-		GenLayer genlayerRiver = new GenLayerRiver(1001L, genlayerRiverZoom); // Your custom river layer
-		GenLayerSmooth genlayersmooth = new GenLayerSmooth(1000L, genlayerRiver);
-
-		GenLayerSmooth genlayersmooth1 = new GenLayerSmooth(1000L, genlayerBiomes);
-		GenLayerTektoRiverMix genlayerrivermix = new GenLayerTektoRiverMix(100L, genlayersmooth1, genlayersmooth);
-		GenLayerVoronoiZoom genlayervoronoizoom = new GenLayerVoronoiZoom(10L, genlayerrivermix);
-
-		return new BiomeGenLayers(genlayerrivermix, genlayervoronoizoom, seed);
-	}
-
-	private static ArrayList<WeightedRandomFishable> plushie;
-
-	private ArrayList<WeightedRandomFishable> getPlushie() {
-		if(plushie == null) {
-			plushie = new ArrayList<>();
-			plushie.add(new WeightedRandomFishable(new ItemStack(Blocks.air, 1, 1), 100));
-			//DIE
-		}
-//
-		return plushie;
-	}
-
-	/// FISH ///
-	public ArrayList<WeightedRandomFishable> getFish() {
-		return getPlushie();
-	}
-	//
-	public ArrayList<WeightedRandomFishable> getJunk() {
-		return getPlushie();
-	}
-	//
-	public ArrayList<WeightedRandomFishable> getTreasure() {
-		return getPlushie();
-	}
-
-
-
 }

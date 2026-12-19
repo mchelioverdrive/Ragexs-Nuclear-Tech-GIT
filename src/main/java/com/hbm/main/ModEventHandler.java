@@ -83,7 +83,7 @@ import com.hbm.packet.PacketDispatcher;
 import com.hbm.packet.toclient.PermaSyncPacket;
 import com.hbm.packet.toclient.PlayerInformPacket;
 import com.hbm.potion.HbmPotion;
-import com.hbm.saveddata.AuxSavedData;
+import com.hbm.explosion.nuclear.BlackRain;
 import com.hbm.tileentity.machine.TileEntityMachineRadarNT;
 import com.hbm.tileentity.network.RTTYSystem;
 import com.hbm.tileentity.network.RequestNetwork;
@@ -982,6 +982,7 @@ public class ModEventHandler {
 	public void worldTick(WorldTickEvent event) {
 		if(event.phase == Phase.END && !event.world.isRemote) {
 			com.hbm.explosion.NuclearDropSuppression.tick(event.world);
+			if(event.world instanceof WorldServer) BlackRain.tick((WorldServer)event.world);
 			com.hbm.world.progression.UAPEncounters.tick(event.world);
 			com.hbm.world.progression.EuropaLankEncounters.tick(event.world);
 		}
@@ -1007,11 +1008,6 @@ public class ModEventHandler {
 					try { reference.setFloat(null, (float) (rand.nextGaussian() * 0.1 + Math.PI)); } catch(Throwable e) { }
 				}
 			}
-
-			int thunder = AuxSavedData.getThunder(event.world);
-
-			if(thunder > 0)
-				AuxSavedData.setThunder(event.world, thunder - 1);
 
 			if(!event.world.loadedEntityList.isEmpty()) {
 				List<Object> oList = this.loadedEntityScratch.get(event.world);

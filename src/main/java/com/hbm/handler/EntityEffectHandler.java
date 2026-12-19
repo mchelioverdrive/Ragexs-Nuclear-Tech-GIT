@@ -4,10 +4,10 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
 
-import com.hbm.config.BombConfig;
 import com.hbm.config.GeneralConfig;
 import com.hbm.config.RadiationConfig;
 import com.hbm.config.WorldConfig;
+import com.hbm.dim.CelestialBody;
 import com.hbm.dim.WorldProviderCelestial;
 import com.hbm.dim.orbit.WorldProviderOrbit;
 import com.hbm.dim.trait.CBT_Atmosphere;
@@ -15,6 +15,7 @@ import com.hbm.entity.missile.EntityRideableRocket;
 import com.hbm.entity.mob.EntityCyberCrab;
 import com.hbm.entity.mob.EntityFRIEND;
 import com.hbm.entity.mob.EntityMoonCow;
+import com.hbm.entity.mob.alien.EntityAlien;
 import com.hbm.explosion.ExplosionNukeSmall;
 import com.hbm.extprop.HbmLivingProps;
 import com.hbm.extprop.HbmPlayerProps;
@@ -33,7 +34,6 @@ import com.hbm.packet.toclient.AuxParticlePacketNT;
 import com.hbm.packet.toclient.ExtPropPacket;
 import com.hbm.particle.helper.FlameCreator;
 import com.hbm.potion.HbmPotion;
-import com.hbm.saveddata.AuxSavedData;
 import com.hbm.util.ArmorRegistry;
 import com.hbm.util.ArmorUtil;
 import com.hbm.util.ContaminationUtil;
@@ -134,8 +134,9 @@ public class EntityEffectHandler {
 
 			CBT_Atmosphere atmosphere = getAtmosphereCached(entity);
 
-			handleOxy(entity, atmosphere);
-			handleCorrosion(entity, atmosphere);
+			boolean adapted = entity instanceof EntityAlien && ((EntityAlien) entity).isAdaptedTo(atmosphere);
+			handleOxy(entity, atmosphere, adapted);
+			if (!adapted) handleCorrosion(entity, atmosphere);
 		}
 
 		handleContamination(entity);
@@ -267,13 +268,13 @@ public class EntityEffectHandler {
 				rad = (float) RadiationConfig.hellRad;
 
 			rad += getAltitudeBackgroundRadiation(world, iy);
+			if(world.provider instanceof WorldProviderCelestial && !(world.provider instanceof WorldProviderOrbit)) {
+				float surfaceRad = CelestialBody.getBody(world).surfaceRadiation;
+				if(surfaceRad > 0F && world.canBlockSeeTheSky(ix, iy, iz)) rad += surfaceRad;
+			}
 
 			if(rad > 0) {
 				ContaminationUtil.contaminate(entity, HazardType.RADIATION, ContaminationType.CREATIVE, rad / 20F);
-			}
-
-			if(entity.worldObj.isRaining() && BombConfig.cont > 0 && AuxSavedData.getThunder(entity.worldObj) > 0 && entity.worldObj.canBlockSeeTheSky(ix, iy, iz)) {
-				ContaminationUtil.contaminate(entity, HazardType.RADIATION, ContaminationType.CREATIVE, BombConfig.cont * 0.0005F);
 			}
 
 			if(entity instanceof EntityPlayer && ((EntityPlayer)entity).capabilities.isCreativeMode)
@@ -392,14 +393,14 @@ public class EntityEffectHandler {
 		}
 	}
 
-	private static void handleOxy(EntityLivingBase entity, CBT_Atmosphere atmosphere) {
+	private static void handleOxy(EntityLivingBase entity, CBT_Atmosphere atmosphere, boolean adapted) {
 		if(entity.worldObj.isRemote) return;
 		if(entity instanceof EntityCyberCrab) return; // machines
 		if(entity instanceof EntityMoonCow) return; // MOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOO
 		if(entity instanceof EntityFRIEND) return;
 		if(entity.ridingEntity != null && entity.ridingEntity instanceof EntityRideableRocket) return; // breathe easy in your ship
 
-		if (!ArmorUtil.checkForOxy(entity, atmosphere)) {
+		if (!adapted && !ArmorUtil.checkForOxy(entity, atmosphere)) {
 			HbmLivingProps.setOxy(entity, HbmLivingProps.getOxy(entity) - 1);
 		} else {
 			HbmLivingProps.setOxy(entity, 100); // 5 seconds until vacuum damage

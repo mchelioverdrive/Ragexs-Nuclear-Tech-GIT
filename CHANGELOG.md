@@ -104,6 +104,22 @@ Added screwworm and botfly infestations, bubonic plague, anthrax, hoof rot, and 
 
 The Overworld and celestial dimensions gain background radiation at high altitude. Orbit uses its own threshold and multiplier. The existing environmental exposure pass combines background and chunk radiation and applies existing radiation resistance.
 
+2026-12-18 20:48 — Add configurable Bible mode events
+
+Optional Bible mode adds crop-eating locust swarms, villager-to-salt transformations, ground fissures, and supernatural destruction around vanilla villages. Each event has its own interval, and servers can restrict events to selected dimensions and coordinate bounds. Events use loaded chunks and share a block-processing limit. Bible mode defaults to off.
+
+2026-12-18 20:49 — Expand the outer solar system
+
+Added playable surfaces for Pluto, Charon, Ganymede, Callisto, Enceladus, Titan, Titania, and Triton with individual terrain and environmental profiles. The Stardar programs landing drives for these surfaces and station transfer drives for the four giants. New IDs are configurable and existing drive metadata and giant dimension IDs remain valid. Titan uses the existing Tekto dimension.
+
+2026-12-18 20:52 — Add native celestial wildlife
+
+Prism Grazers flee on Laythe's Europa Plains, Rillbacks defend home patches in Duna's lowlands, and Cinder Skitters hunt on Eve's seismic plains. Each species has an original animated model and texture. Natural spawning checks local atmosphere and loaded surface habitat, with separate spawn chances under `space.wildlife`.
+
+2026-12-18 20:54 — Localize nuclear black rain and add skeletal remains
+
+Large fallout jobs can leave black rain in their existing footprint for a configurable duration. The rain replaces the old global fallout thunderstorm, deposits radiation in loaded chunks, and resumes for its remaining duration after reload. Nuclear casualties can leave a configurable number of decorative skull blocks after the terrain work.
+
 2026-12-18 20:54 — Add configurable seasons
 
 Worlds can cycle through spring, summer, autumn, and winter. Each enabled dimension saves its own calendar. Seasons affect natural growth for supported crops, rain and snowfall, and client vegetation colors. Server owners can configure season lengths and biome and dimension strengths. Existing worlds can opt in without regenerating chunks.

@@ -1112,6 +1112,7 @@ public class MainRegistry {
 		GameRegistry.registerWorldGenerator(new com.hbm.world.gen.MinotaurLabyrinth(), 110);
 		com.hbm.entity.mob.mythology.MythologySpawning.registerBiomeSpawns();
 		FMLCommonHandler.instance().bus().register(new com.hbm.entity.mob.mythology.MythologySpawning());
+		FMLCommonHandler.instance().bus().register(new com.hbm.entity.mob.alien.AlienSpawning());
 		com.hbm.world.gemini.GeminiPopulation geminiPopulation = new com.hbm.world.gemini.GeminiPopulation();
 		MinecraftForge.EVENT_BUS.register(geminiPopulation);
 		FMLCommonHandler.instance().bus().register(geminiPopulation);
@@ -1127,6 +1128,7 @@ public class MainRegistry {
 		com.hbm.world.underworld.UnderworldEvents underworldEvents = new com.hbm.world.underworld.UnderworldEvents();
 		MinecraftForge.EVENT_BUS.register(underworldEvents);
 		FMLCommonHandler.instance().bus().register(underworldEvents);
+		com.hbm.world.bible.BibleEvents.register();
 		com.hbm.world.underworld.UnderworldHunger underworldHunger = new com.hbm.world.underworld.UnderworldHunger();
 		MinecraftForge.EVENT_BUS.register(underworldHunger);
 		FMLCommonHandler.instance().bus().register(underworldHunger);
@@ -1311,6 +1313,7 @@ public class MainRegistry {
 		ExecutionEffectsConfig.settings = new ExecutionEffectsConfig.Values(config);
 		WorldConfig.loadFromConfig(config);
 		SeasonConfig.loadFromConfig(config);
+		BibleConfig.loadFromConfig(config);
 		MachineConfig.loadFromConfig(config);
 		BombConfig.loadFromConfig(config);
 		RadiationConfig.loadFromConfig(config);

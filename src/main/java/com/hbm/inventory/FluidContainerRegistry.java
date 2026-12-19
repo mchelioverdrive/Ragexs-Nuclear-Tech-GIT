@@ -83,7 +83,7 @@ public class FluidContainerRegistry {
 
 		FluidContainerRegistry.registerContainer(new FluidContainer(new ItemStack(ModBlocks.ore_gneiss_gas), null, Fluids.PETROLEUM, GeneralConfig.enable528 ? 50 : 250));
 
-		for(int i = 0; i < SolarSystem.Body.values().length; i++) {
+		for(int i = 0; i < SolarSystem.Body.ORE_VARIANTS; i++) {
 			FluidContainerRegistry.registerContainer(new FluidContainer(new ItemStack(ModBlocks.ore_oil, 1, i), null, Fluids.OIL, 250));
 			FluidContainerRegistry.registerContainer(new FluidContainer(new ItemStack(ModBlocks.ore_gas, 1, i), null, Fluids.GAS, 100));
 			FluidContainerRegistry.registerContainer(new FluidContainer(new ItemStack(ModBlocks.ore_shale, 1, i), null, Fluids.GAS, GeneralConfig.enable528 ? 50 : 250));
