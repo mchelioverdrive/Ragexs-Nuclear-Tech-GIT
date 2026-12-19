@@ -6128,6 +6128,7 @@ tile.duna_sands.name=Martian Sand
 tile.duna_rock.name=Martian Rock
 tile.dry_ice.name=Dry Ice
 tile.salted_fallout.name=Salted Fallout
+tile.salt_pillar.name=Salt Pillar
 tile.dfc_core.name=Dark Fusion Core
 tile.dfc_emitter.name=DFC Emitter
 tile.dfc_injector.name=DFC Fuel Injector

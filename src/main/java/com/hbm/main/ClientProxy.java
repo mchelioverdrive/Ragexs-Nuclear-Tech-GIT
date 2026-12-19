@@ -1117,6 +1117,8 @@ public class ClientProxy extends ServerProxy {
 
 	static {
 		particleCreators.put("explosionLarge", new ExplosionCreator());
+		particleCreators.put("bibleLocusts", (world, player, textures, random, x, y, z, data) ->
+				com.hbm.particle.ParticleLocust.spawnSwarm(world, x, y, z, data));
 	}
 
 	//mk3, only use this one

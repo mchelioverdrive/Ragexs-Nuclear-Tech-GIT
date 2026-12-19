@@ -103,3 +103,7 @@ Added screwworm and botfly infestations, bubonic plague, anthrax, hoof rot, and 
 2026-12-18 16:38 — Add altitude-dependent background radiation
 
 The Overworld and celestial dimensions gain background radiation at high altitude. Orbit uses its own threshold and multiplier. The existing environmental exposure pass combines background and chunk radiation and applies existing radiation resistance.
+
+2026-12-18 20:48 — Add configurable Bible mode events
+
+Optional Bible mode adds crop-eating locust swarms, villager-to-salt transformations, ground fissures, and supernatural destruction around vanilla villages. Each event has its own interval, and servers can restrict events to selected dimensions and coordinate bounds. Events use loaded chunks and share a block-processing limit. Bible mode defaults to off.

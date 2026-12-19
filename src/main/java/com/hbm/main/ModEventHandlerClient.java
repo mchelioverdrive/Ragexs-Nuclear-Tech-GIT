@@ -1426,6 +1426,7 @@ public class ModEventHandlerClient {
 
 	public static IIcon particleBase;
 	public static IIcon particleLeaf;
+	public static IIcon locustWingsUp, locustWingsDown;
 	public static IIcon particleSwen;
 	public static IIcon particleLen;
 
@@ -1439,6 +1440,8 @@ public class ModEventHandlerClient {
 		if(event.map.getTextureType() == 0) {
 			particleBase = event.map.registerIcon(RefStrings.MODID + ":particle/particle_base");
 			particleLeaf = event.map.registerIcon(RefStrings.MODID + ":particle/dead_leaf");
+			locustWingsUp = event.map.registerIcon(RefStrings.MODID + ":particle/locust_up");
+			locustWingsDown = event.map.registerIcon(RefStrings.MODID + ":particle/locust_down");
 			particleSwen = event.map.registerIcon(RefStrings.MODID + ":particle/particlenote2");
 			particleLen = event.map.registerIcon(RefStrings.MODID + ":particle/particlenote1");
 

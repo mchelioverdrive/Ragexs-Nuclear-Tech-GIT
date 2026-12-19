@@ -1123,6 +1123,7 @@ public class MainRegistry {
 		com.hbm.world.underworld.UnderworldEvents underworldEvents = new com.hbm.world.underworld.UnderworldEvents();
 		MinecraftForge.EVENT_BUS.register(underworldEvents);
 		FMLCommonHandler.instance().bus().register(underworldEvents);
+		com.hbm.world.bible.BibleEvents.register();
 		com.hbm.world.underworld.UnderworldHunger underworldHunger = new com.hbm.world.underworld.UnderworldHunger();
 		MinecraftForge.EVENT_BUS.register(underworldHunger);
 		FMLCommonHandler.instance().bus().register(underworldHunger);
@@ -1306,6 +1307,7 @@ public class MainRegistry {
 		WoodchipperConfig.settings = new WoodchipperConfig.Values(config);
 		ExecutionEffectsConfig.settings = new ExecutionEffectsConfig.Values(config);
 		WorldConfig.loadFromConfig(config);
+		BibleConfig.loadFromConfig(config);
 		MachineConfig.loadFromConfig(config);
 		BombConfig.loadFromConfig(config);
 		RadiationConfig.loadFromConfig(config);
