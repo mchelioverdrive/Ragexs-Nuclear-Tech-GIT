@@ -2,8 +2,13 @@ package com.hbm.tileentity.machine.oil;
 
 import api.hbm.energymk2.EnergyUnits;
 import java.util.HashSet;
+import java.util.Collections;
+import java.util.List;
 
 import com.hbm.blocks.ModBlocks;
+import com.hbm.inventory.OreDictManager;
+import com.hbm.inventory.RecipesCommon.AStack;
+import com.hbm.inventory.RecipesCommon.OreDictStack;
 import com.hbm.inventory.UpgradeManagerNT;
 import com.hbm.inventory.fluid.Fluids;
 import com.hbm.inventory.fluid.FluidType;
@@ -32,17 +37,30 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.AxisAlignedBB;
+import net.minecraft.world.Explosion;
+import net.minecraft.world.World;
 import net.minecraftforge.common.util.ForgeDirection;
 
-public abstract class TileEntityOilDrillBase extends TileEntityMachineBase implements IEnergyReceiverMK2, IFluidStandardTransceiver, IConfigurableMachine, IPersistentNBT, IGUIProvider, IUpgradeInfoProvider, IFluidCopiable, com.hbm.realsim.IMachineInfo {
+public abstract class TileEntityOilDrillBase extends TileEntityMachineBase implements IEnergyReceiverMK2, IFluidStandardTransceiver, IConfigurableMachine, IPersistentNBT, IGUIProvider, IUpgradeInfoProvider, IFluidCopiable, IRepairable, com.hbm.realsim.IMachineInfo {
 	private static final int TASK_DRILL = 1;
+	private static final int TASK_OIL_FIRE = 2;
+	private boolean oilBreach;
+	private boolean oilFire;
+	private Explosion lastOilExplosion;
 	private boolean runtimeInitialized;
 	private boolean runtimeEnergyMutation;
 	private DirPos[] runtimeConnections;
 	private int observedOrientation = Integer.MIN_VALUE;
 	private int runtimeAfterburn;
+	private int casedOilDepth = -1;
 	private final UpgradeManagerNT upgradeManager = new UpgradeManagerNT();
 
+	/** World-generated bores stop at their surveyed oil seam. */
+	public void setCasedOilDepth(int y) {
+		if(y < 1 || y >= yCoord) throw new IllegalArgumentException("Invalid oil bore depth: " + y);
+		casedOilDepth = y;
+		markDirty();
+	}
 
 	private final com.hbm.realsim.FuelCredit afterburnCredit = new com.hbm.realsim.FuelCredit();
     private long lastExtractionTick = Long.MIN_VALUE;
@@ -76,6 +94,12 @@ public abstract class TileEntityOilDrillBase extends TileEntityMachineBase imple
 		this.refreshConnections();
 		for(FluidTank tank : tanks) this.trackMachineFluidTank(tank);
 		if((causes & (MachineDirtyCause.INVENTORY | MachineDirtyCause.UPGRADE | MachineDirtyCause.LIFECYCLE)) != 0) this.refreshUpgrades();
+		if(oilBreach) {
+			indicator = 2;
+			if(oilFire && OilInfrastructureFire.hasFuel(tanks[0])) scheduleOilFire();
+			this.sendUpdate();
+			return;
+		}
 		this.beginMachineFluidMutation();
 		try { this.unloadOutputContainers(); }
 		finally { this.endMachineFluidMutation(); }
@@ -86,13 +110,22 @@ public abstract class TileEntityOilDrillBase extends TileEntityMachineBase imple
 
 	@Override public void onMachineCoarsePoll(int cadence) {
 		if(cadence != 20 || worldObj == null || worldObj.isRemote || !runtimeInitialized) return;
-		this.refreshConnections();
-		this.updateConnections();
+		if(!oilBreach) {
+			this.refreshConnections();
+			this.updateConnections();
+		}
 		this.sendUpdate();
 	}
 
 	@Override public void onMachineScheduledTransition(int taskType, int taskSlot, long dueTick) {
-		if(taskType != TASK_DRILL || taskSlot != 0 || worldObj == null || worldObj.isRemote || !runtimeInitialized) return;
+		if(taskSlot != 0 || worldObj == null || worldObj.isRemote || !runtimeInitialized) return;
+		if(taskType == TASK_OIL_FIRE && oilBreach && oilFire) {
+			OilInfrastructureFire.burn(this, tanks[0]);
+			if(OilInfrastructureFire.hasFuel(tanks[0])) scheduleOilFire();
+			else stopOilFire();
+			return;
+		}
+		if(taskType != TASK_DRILL || oilBreach) return;
 		this.beginMachineFluidMutation();
 		runtimeEnergyMutation = true;
 		try { this.runDrillStep(); }
@@ -103,6 +136,53 @@ public abstract class TileEntityOilDrillBase extends TileEntityMachineBase imple
 		this.markDirty();
 		this.evaluateAndSchedule(worldObj.getTotalWorldTime());
 		this.sendUpdate();
+	}
+
+	public boolean damageOilSystem(Explosion explosion) {
+		if(worldObj.isRemote || tanks[0].getTankType() != Fluids.OIL) return false;
+		if(oilBreach) {
+			if(lastOilExplosion != explosion) worldObj.setBlockToAir(xCoord, yCoord, zCoord);
+			return true;
+		}
+		lastOilExplosion = explosion;
+		oilBreach = true;
+		oilFire = OilInfrastructureFire.hasFuel(tanks[0]);
+		cancelMachineTransition(TASK_DRILL, 0);
+		oilDamageChanged();
+		return true;
+	}
+
+	private void scheduleOilFire() {
+		scheduleMachineTransition(worldObj.getTotalWorldTime() + OilInfrastructureFire.INTERVAL, TASK_OIL_FIRE, 0);
+	}
+
+	private void oilDamageChanged() {
+		markChanged();
+		markMachineDirty(MachineDirtyCause.CONFIGURATION);
+	}
+
+	public void stopOilFire() {
+		if(!oilFire || worldObj.isRemote) return;
+		oilFire = false;
+		cancelMachineTransition(TASK_OIL_FIRE, 0);
+		oilDamageChanged();
+	}
+
+	@Override public boolean isDamaged() { return oilBreach; }
+
+	@Override public List<AStack> getRepairMaterials() {
+		return Collections.singletonList(new OreDictStack(OreDictManager.STEEL.plate(), 4));
+	}
+
+	@Override public void repair() {
+		if(worldObj.isRemote || !oilBreach) return;
+		stopOilFire();
+		oilBreach = false;
+		oilDamageChanged();
+	}
+
+	@Override public void tryExtinguish(World world, int x, int y, int z, EnumExtinguishType type) {
+		if(OilInfrastructureFire.isSuppressant(type)) stopOilFire();
 	}
 
 	private void refreshConnections() {
@@ -147,6 +227,9 @@ public abstract class TileEntityOilDrillBase extends TileEntityMachineBase imple
         afterburnCredit.read(nbt);
         lastExtractionTick = nbt.hasKey("realSimExtractionTick") ? nbt.getLong("realSimExtractionTick") : Long.MIN_VALUE;
 		super.readFromNBT(nbt);
+		casedOilDepth = nbt.hasKey("casedOilDepth") ? nbt.getInteger("casedOilDepth") : -1;
+		oilBreach = nbt.getBoolean("oilBreach");
+		oilFire = oilBreach && nbt.getBoolean("oilFire");
 
 		this.energyQuanta = EnergyUnits.readEnergyQuanta(nbt, "power");
 		for(int i = 0; i < this.tanks.length; i++)
@@ -158,6 +241,9 @@ public abstract class TileEntityOilDrillBase extends TileEntityMachineBase imple
         afterburnCredit.write(nbt);
         nbt.setLong("realSimExtractionTick", lastExtractionTick);
 		super.writeToNBT(nbt);
+		if(casedOilDepth >= 0) nbt.setInteger("casedOilDepth", casedOilDepth);
+		nbt.setBoolean("oilBreach", oilBreach);
+		nbt.setBoolean("oilFire", oilFire);
 
 		EnergyUnits.writeEnergyQuanta(nbt, energyQuanta);
 		for(int i = 0; i < this.tanks.length; i++)
@@ -220,9 +306,23 @@ public abstract class TileEntityOilDrillBase extends TileEntityMachineBase imple
 				if(worldObj.getTotalWorldTime() % getDelayEff() == 0) {
 					this.indicator = 0;
 
-					for(int y = yCoord - 1; y >= getDrillDepth(); y--) {
+					int depth = casedOilDepth >= 0 ? casedOilDepth : getDrillDepth();
+					for(int y = yCoord - 1; y >= depth; y--) {
+
+						if(casedOilDepth >= 0 && y == depth) {
+							if(!trySuck(y)) this.indicator = 1;
+							break;
+						}
 
 						if(worldObj.getBlock(xCoord, y, zCoord) != ModBlocks.oil_pipe) {
+
+							if(casedOilDepth >= 0) {
+								// A missing section can be redrilled without tapping an unsurveyed source.
+								if(worldObj.getTileEntity(xCoord, y, zCoord) == null && !canSuckBlock(worldObj.getBlock(xCoord, y, zCoord)))
+									tryDrill(y);
+								else this.indicator = 1;
+								break;
+							}
 
 							if(trySuck(y)) {
 								break;
@@ -232,7 +332,7 @@ public abstract class TileEntityOilDrillBase extends TileEntityMachineBase imple
 							}
 						}
 
-						if(y == getDrillDepth())
+						if(y == depth)
 							this.indicator = 1;
 					}
 				}
@@ -247,6 +347,7 @@ public abstract class TileEntityOilDrillBase extends TileEntityMachineBase imple
 		NBTTagCompound data = new NBTTagCompound();
 		EnergyUnits.writeEnergyQuanta(data, energyQuanta);
 		data.setInteger("indicator", this.indicator);
+		data.setBoolean("oilBreach", oilBreach);
 		for(int i = 0; i < tanks.length; i++) tanks[i].writeToNBT(data, "t" + i);
 		this.networkPack(data, 25);
 	}
@@ -256,6 +357,7 @@ public abstract class TileEntityOilDrillBase extends TileEntityMachineBase imple
 
 		this.energyQuanta = EnergyUnits.readEnergyQuanta(nbt, "power");
 		this.indicator = nbt.getInteger("indicator");
+		this.oilBreach = nbt.getBoolean("oilBreach");
 		for(int i = 0; i < tanks.length; i++) tanks[i].readFromNBT(nbt, "t" + i);
 	}
 
@@ -346,6 +448,8 @@ public abstract class TileEntityOilDrillBase extends TileEntityMachineBase imple
 
 	public boolean suckRec(int x, int y, int z, int layer) {
 
+		if(casedOilDepth >= 0 && !worldObj.blockExists(x, y, z)) return false;
+
 		Triplet<Integer, Integer, Integer> pos = new Triplet(x, y, z);
 
 		if(trace.contains(pos))
@@ -357,6 +461,8 @@ public abstract class TileEntityOilDrillBase extends TileEntityMachineBase imple
 			return false;
 
 		Block b = worldObj.getBlock(x, y, z);
+		if(casedOilDepth >= 0 && ((b != ModBlocks.ore_oil && b != ModBlocks.ore_oil_empty)
+				|| worldObj.getBlockMetadata(x, y, z) != 0)) return false;
 
 		if(b == ModBlocks.ore_oil || b == Blocks.bedrock || b == ModBlocks.ore_gas) {
 			doSuck(x, y, z);

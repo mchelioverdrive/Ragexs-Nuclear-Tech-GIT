@@ -902,6 +902,7 @@ public class ModBlocks {
 	public static Block fluid_duct_gauge;
 	public static Block fluid_duct_exhaust;
 	public static Block fluid_valve;
+	public static Block ruptured_oil_duct;
 	public static Block fluid_switch;
 	public static Block machine_drain;
 	public static Block radio_torch_sender;
@@ -2228,6 +2229,7 @@ public class ModBlocks {
 		fluid_duct_paintable = new FluidDuctPaintable().setBlockName("fluid_duct_paintable").setHardness(5.0F).setResistance(10.0F).setCreativeTab(MainRegistry.machineTab);
 		fluid_duct_gauge = new FluidDuctGauge().setBlockName("fluid_duct_gauge").setHardness(5.0F).setResistance(10.0F).setCreativeTab(MainRegistry.machineTab);
 		fluid_valve = new FluidValve(Material.iron).setBlockName("fluid_valve").setHardness(5.0F).setResistance(10.0F).setCreativeTab(MainRegistry.machineTab);
+		ruptured_oil_duct = new RupturedOilDuct().setBlockName("ruptured_oil_duct").setHardness(3.0F).setResistance(5.0F).setBlockTextureName(RefStrings.MODID + ":pipe_side_rusty");
 		fluid_switch = new FluidSwitch(Material.iron).setBlockName("fluid_switch").setHardness(5.0F).setResistance(10.0F).setCreativeTab(MainRegistry.machineTab);
 		machine_drain = new MachineDrain(Material.iron).setBlockName("machine_drain").setHardness(5.0F).setResistance(10.0F).setCreativeTab(MainRegistry.machineTab).setBlockTextureName(RefStrings.MODID + ":concrete");
 		radio_torch_sender = new RadioTorchSender().setBlockName("radio_torch_sender").setHardness(0.1F).setResistance(10.0F).setCreativeTab(MainRegistry.machineTab);
@@ -3690,6 +3692,7 @@ public class ModBlocks {
 		register(fluid_duct_paintable);
 		register(fluid_duct_gauge);
 		register(fluid_valve);
+		register(ruptured_oil_duct);
 		register(fluid_switch);
 		register(machine_drain);
 		register(radio_torch_sender);

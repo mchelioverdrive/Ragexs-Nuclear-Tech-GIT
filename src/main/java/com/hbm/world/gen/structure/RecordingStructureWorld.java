@@ -200,6 +200,24 @@ public class RecordingStructureWorld extends World {
 		if(selected != null) placeSlice(world, slice, selected);
 	}
 
+	static void placeSurfaceSlice(World world, StructureBoundingBox slice, Map<Long, List<Placement>> blocks, int groundY) {
+		long key = ((long)((slice.minX - 8) >> 4) << 32) ^ (((slice.minZ - 8) >> 4) & 0xFFFFFFFFL);
+		List<Placement> selected = blocks.get(key);
+		if(selected == null) return;
+		Placement[] base = new Placement[256];
+		for(Placement record : selected) {
+			if(record.y > groundY || !slice.isVecInside(record.x, record.y, record.z)) continue;
+			int column = (record.x & 15) * 16 + (record.z & 15);
+			if(base[column] == null || record.y < base[column].y) base[column] = record;
+		}
+		for(Placement record : base) {
+			if(record == null || record.tile != null || !record.block.getMaterial().blocksMovement()) continue;
+			for(int y = record.y - 1; y > 0 && world.isAirBlock(record.x, y, record.z); y--)
+				world.setBlock(record.x, y, record.z, Blocks.stone, 0, 2);
+		}
+		placeSlice(world, slice, selected);
+	}
+
 	public static class Placement {
 		final int x;
 		final int y;

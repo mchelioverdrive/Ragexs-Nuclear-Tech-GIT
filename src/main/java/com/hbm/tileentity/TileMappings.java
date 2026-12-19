@@ -211,6 +211,7 @@ public class TileMappings {
 		put(TileEntityCablePaintable.class, "tileentity_cable_paintable");
 		put(TileEntityCableGauge.class, "tileentity_cable_gauge");
 		put(TileEntityPipeBaseNT.class, "tileentity_pipe_base");
+		put(TileEntityRupturedOilDuct.class, "tileentity_ruptured_oil_duct");
 		put(TileEntityPipePaintable.class, "tileentity_pipe_paintable");
 		put(TileEntityPipeGauge.class, "tileentity_pipe_gauge");
 		put(TileEntityPipeExhaust.class, "tileentity_pipe_exhaust");

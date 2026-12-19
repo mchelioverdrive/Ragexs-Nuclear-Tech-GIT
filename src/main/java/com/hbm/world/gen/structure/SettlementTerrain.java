@@ -39,6 +39,7 @@ final class SettlementTerrain {
             top = forcedCeiling(world, chunk, column, clearanceTop);
             ground = top;
         } else {
+            if(StructureSiteTerrain.drySurface(chunk, column.x, column.z) < 0) return "water or missing surface support";
             for(int y = top(world, chunk); y >= 0; y--) {
                 Block block = chunk.getBlock(x, y, z);
                 if(block == Blocks.air) continue;
@@ -130,7 +131,7 @@ final class SettlementTerrain {
     }
 
     private static boolean replaceable(World world, Block block, int x, int y, int z) {
-        return block == Blocks.air || soil(block) || block.getMaterial() == Material.water || vegetation(world, block, x, y, z);
+        return block == Blocks.air || soil(block) || vegetation(world, block, x, y, z);
     }
 
     static boolean naturallyChanged(World world, Block before, Block current, int x, int y, int z) {

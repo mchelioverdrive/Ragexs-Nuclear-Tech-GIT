@@ -10,6 +10,7 @@ import com.hbm.itempool.ItemPoolsLegacy;
 import com.hbm.world.gen.ProceduralStructureStart;
 import com.hbm.world.gen.ProceduralStructureStart.ProceduralComponent;
 import com.hbm.world.gen.component.Component.ConcreteBricks;
+import com.hbm.world.gen.structure.StructureSiteTerrain;
 
 import net.minecraft.init.Blocks;
 import net.minecraft.nbt.NBTTagCompound;
@@ -27,7 +28,8 @@ public class BunkerComponents {
 		@Override public void generateStructure(World world, Random rand, StructureBoundingBox box) {
 			com.hbm.config.StructureConfig.Feature bunker = com.hbm.config.StructureConfig.Feature.BUNKER;
 			if(bunker.enabled(world) && bunker.acceptsHeight(getBoundingBox().minY)
-					&& bunker.acceptsBiome(world, (func_143019_e() << 4) + 8, (func_143018_f() << 4) + 8))
+					&& bunker.acceptsBiome(world, (func_143019_e() << 4) + 8, (func_143018_f() << 4) + 8)
+					&& !components.isEmpty() && ((StartingHub) components.getFirst()).prepareEntrance(world))
 				super.generateStructure(world, rand, box);
 		}
 		
@@ -87,6 +89,14 @@ public class BunkerComponents {
 			this.boundingBox = box;
 			this.coordBaseMode = coordMode;
 		}
+
+		boolean prepareEntrance(World world) {
+			if(hpos == -1) {
+				int height = StructureSiteTerrain.dryAverage(world, boundingBox);
+				hpos = height > boundingBox.maxY ? height : -2;
+			}
+			return hpos >= 0;
+		}
 		
 		/** write to nbt */
 		@Override
@@ -113,6 +123,7 @@ public class BunkerComponents {
 		
 		@Override
 		public boolean addComponentParts(World world, Random rand, StructureBoundingBox box) {
+			if(!prepareEntrance(world)) return false;
 			
 			fillWithAir(world, box, 1, 1, 1, 6, 3, 6);
 			//floor
@@ -128,7 +139,7 @@ public class BunkerComponents {
 			fillWithRandomizedBlocks(world, box, 7, 0, 0, 7, 4, 7, rand, ConcreteBricks);
 			fillWithRandomizedBlocks(world, box, 1, 0, 0, 6, 4, 0, rand, ConcreteBricks);
 			//meh, fix the area later
-			final int hpos = Component.getAverageHeight(world, boundingBox, box, boundingBox.maxY) - boundingBox.minY; 
+			final int hpos = this.hpos - boundingBox.minY;
 			//top hatch
 			placeBlockAtCurrentPosition(world, ModBlocks.concrete_slab, 1, 0, hpos, 5, box);
 			fillWithMetadataBlocks(world, box, 1, hpos, 4, 1, hpos, 6, ModBlocks.concrete_smooth_stairs, getStairMeta(0));

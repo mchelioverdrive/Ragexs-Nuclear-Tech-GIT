@@ -30,7 +30,7 @@ public class WorldGeneratorDuna implements IWorldGenerator {
 	@Override
 	public void generate(Random random, int chunkX, int chunkZ, World world, IChunkProvider chunkGenerator, IChunkProvider chunkProvider) {
 		if(world.provider.dimensionId == SpaceConfig.dunaDimension) {
-			if(Feature.MARTIAN_BASE.enabled(world) && world.getWorldInfo().getTerrainType() == WorldTypeTeleport.martian) {
+			if(Feature.MARTIAN_BASE.selectedInWorld(world) && world.getWorldInfo().getTerrainType() == WorldTypeTeleport.martian) {
 				if(martianBase == null || martianWorld.get() != world) {
 					Definition definition = new Definition("RTMMartianBase", new ResourceLocation(RefStrings.MODID, "structures/martian-base.nbt"),
 						SpaceConfig.dunaDimension, 1, 0, 0, HeightStrategy.AVERAGE_SURFACE, 0, null,

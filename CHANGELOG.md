@@ -51,3 +51,15 @@ The server now suppresses Creative mode and elevated commands for players listed
 2026-12-18 04:52 — Add McDonald's cashier and food orders
 
 New restaurant builds spawn a cashier who sells existing RTM foods for five to seven emeralds. The server fills one in five orders correctly and substitutes a different menu item otherwise. Each purchase sends one randomized cashier line, with consecutive repeats excluded. Chicken nuggets, cheese quesadillas, and strawberry ice cream now have portion-based hunger and saturation values.
+
+2026-12-18 16:26 — Generate land oil wells and offshore rigs
+
+New Overworld terrain can generate pumpjack yards and seabed-supported derrick platforms above existing oil seams. Both use native drills, separate crude oil and raw natural gas lines, on-site storage, and maintenance shelters. Generated bores stop producing when their reachable oil is depleted. Each site has independent generation settings.
+
+2026-12-18 16:39 — Add persistent oil infrastructure fires
+
+Breached drills and tanks burn their stored crude oil. Ruptured ducts burn crude supplied by adjacent fluid lines. Fires produce local flames, smoke and soot, and their fuel and shutoff state survive chunk reloads. Players can use emergency shutoff controls and restore damaged machinery with existing repair tools.
+
+2026-12-18 20:34 — Correct land and maritime structure placement
+
+Land sites use surveyed dry foundations, and ocean temples verify open water across their footprint. Scattered and legacy structures align before their first slice. Added controls for fixed landmarks, neighborhood selection, and Gemini structure intervals. Raised the default frequency of several rare structures while honoring existing numeric settings.

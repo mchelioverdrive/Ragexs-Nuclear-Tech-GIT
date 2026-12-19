@@ -16,6 +16,7 @@ import net.minecraft.block.Block;
 import net.minecraft.init.Blocks;
 import net.minecraft.world.World;
 import net.minecraft.world.chunk.IChunkProvider;
+import net.minecraft.world.gen.structure.StructureBoundingBox;
 
 /** Each arena is built in sixteen non-overlapping vanilla population windows. */
 public final class BossArenaGenerator implements IWorldGenerator {
@@ -51,7 +52,7 @@ public final class BossArenaGenerator implements IWorldGenerator {
             if(inWindow(chunkX - cx) && inWindow(chunkZ - cz) && candidate.boss.isEnabled()
                 && world.getActualHeight() > roof(candidate.boss) + 4 && data.hasSeparation(candidate.boss, candidate.x, candidate.z)
                 && (dimension != 0 || !OceanTempleGenerator.intersectsArena(world, candidate.x, candidate.z))
-                && StructurePopulation.untouched(world, cx, cz, chunkX, chunkZ)) {
+                && StructurePopulation.untouched(world, cx, cz, chunkX, chunkZ) && hasFoundation(world, candidate)) {
                 arena = data.reserve(candidate.boss, candidate.x, candidate.z);
             }
         }
@@ -144,6 +145,18 @@ public final class BossArenaGenerator implements IWorldGenerator {
             case GIANT_MAGMA_GOLEM: return 46;
             default: return 144;
         }
+    }
+
+    private static boolean hasFoundation(World world, Arena candidate) {
+        int x = candidate.x, z = candidate.z;
+        if(candidate.boss == Boss.GIANT_ENDERMAN)
+            return StructureSiteTerrain.supports(world, new StructureBoundingBox(x - 30, 0, z - 30, x + 30, 255, z + 30), 55);
+        if(candidate.boss == Boss.GIANT_MAGMA_GOLEM) {
+            x += SHAFT_X;
+            z += SHAFT_Z;
+            return StructureSiteTerrain.supports(world, new StructureBoundingBox(x - 2, 0, z - 2, x + 2, 255, z + 2), roof(candidate.boss));
+        }
+        return true;
     }
 
     public static boolean isLoaded(World world, Arena arena) {

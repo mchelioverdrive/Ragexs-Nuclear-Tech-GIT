@@ -52,6 +52,7 @@ public class RecordingStructureWorldTest {
     @Test public void constructionAndStorageAreServerSafe() throws Throwable { runOnServer("construction"); }
     @Test public void recordingRetainsTilesMetadataAndQueuedJobs() throws Throwable { runOnServer("recording"); }
     @Test public void legacyComponentMatchesBuilderAndClipsSlices() throws Throwable { runOnServer("component"); }
+    @Test public void surfaceSurveyRejectsWaterAndKeepsDryTerrainHeight() throws Throwable { runOnServer("surfaceSurvey"); }
     @Test public void groundwaterBoundariesAndNativeTransactionsAreServerSafe() throws Throwable { runOnServer("groundwater"); }
 
     private static void runOnServer(String method) throws Throwable {
@@ -291,6 +292,11 @@ public class RecordingStructureWorldTest {
             assertNotNull(expected.getTileEntity(21, 31, 25));
             for(int repetition = 0; repetition < 2; repetition++) {
                 LegacyStructureGenerator.Component component = new LegacyStructureGenerator.Component(LegacyStructureGenerator.Kind.LIBRARY, 20, 20, seed, 30);
+                NBTTagCompound saved = new NBTTagCompound();
+                component.func_143012_a(saved);
+                saved.setBoolean("heightSet", true);
+                saved.setInteger("groundY", 64);
+                component.func_143011_b(saved);
                 RecordingStructureWorld target = new RecordingStructureWorld(source, seed, 64, Blocks.grass, true);
                 for(int x = 8; x <= 24; x += 16) for(int z = 8; z <= 24; z += 16) {
                     StructureBoundingBox slice = new StructureBoundingBox(x, 0, z, x + 15, 255, z + 15);
@@ -313,6 +319,26 @@ public class RecordingStructureWorldTest {
                     }
                 }
             }
+        }
+
+        public static void surfaceSurvey() {
+            bootstrap();
+            Chunk chunk = new Chunk(new SourceWorld(), 0, 0);
+            net.minecraft.world.chunk.storage.ExtendedBlockStorage section =
+                new net.minecraft.world.chunk.storage.ExtendedBlockStorage(48, true);
+            chunk.getBlockStorageArray()[3] = section;
+            section.func_150818_a(0, 10, 0, Blocks.stone);
+            section.func_150818_a(0, 11, 0, Blocks.water);
+            section.func_150818_a(1, 9, 0, Blocks.grass);
+            section.func_150818_a(1, 10, 0, Blocks.leaves);
+            section.func_150818_a(2, 11, 0, Blocks.water);
+            section.func_150818_a(2, 12, 0, Blocks.ice);
+            chunk.heightMap[0] = 60;
+            chunk.heightMap[1] = 59;
+            chunk.heightMap[2] = 61;
+            assertEquals(-1, StructureSiteTerrain.drySurface(chunk, 0, 0));
+            assertEquals(58, StructureSiteTerrain.drySurface(chunk, 1, 0));
+            assertEquals(-1, StructureSiteTerrain.drySurface(chunk, 2, 0));
         }
     }
 

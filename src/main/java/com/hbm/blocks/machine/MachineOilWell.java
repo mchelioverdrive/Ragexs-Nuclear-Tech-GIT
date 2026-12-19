@@ -5,7 +5,6 @@ import api.hbm.energymk2.EnergyUnits;
 import java.util.ArrayList;
 import java.util.List;
 
-import com.hbm.blocks.BlockDummyable;
 import com.hbm.blocks.IPersistentInfoProvider;
 import com.hbm.explosion.vanillant.ExplosionVNT;
 import com.hbm.explosion.vanillant.standard.BlockAllocatorStandard;
@@ -22,7 +21,6 @@ import com.hbm.tileentity.machine.oil.TileEntityMachineOilWell;
 
 import com.hbm.util.BobMathUtil;
 import cpw.mods.fml.common.network.internal.FMLNetworkHandler;
-import net.minecraft.block.material.Material;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
@@ -32,11 +30,7 @@ import net.minecraft.world.Explosion;
 import net.minecraft.world.World;
 import net.minecraftforge.common.util.ForgeDirection;
 
-public class MachineOilWell extends BlockDummyable implements IPersistentInfoProvider {
-
-	public MachineOilWell() {
-		super(Material.iron);
-	}
+public class MachineOilWell extends BlockOilDrill implements IPersistentInfoProvider {
 
 	@Override
 	public TileEntity createNewTileEntity(World world, int meta) {
@@ -89,6 +83,7 @@ public class MachineOilWell extends BlockDummyable implements IPersistentInfoPro
 			FMLNetworkHandler.openGui(player, MainRegistry.instance, 0, world, pos[0], pos[1], pos[2]);
 			return true;
 		} else {
+			tryEmergencyShutoff(world, x, y, z, player, side);
 			return true;
 		}
 	}
@@ -110,6 +105,7 @@ public class MachineOilWell extends BlockDummyable implements IPersistentInfoPro
 
 	@Override
 	public void onBlockExploded(World world, int x, int y, int z, Explosion explosion) {
+		if(breachOilSystem(world, x, y, z, explosion)) return;
 
 		int[] pos = this.findCore(world, x, y, z);
 		if(pos == null) return;

@@ -280,7 +280,7 @@ public final class WretchCamps extends WorldSavedData {
             if(!GeminiStructureSchedule.footprint(world, x, z, camp.size / 2 + 2))
                 camp.size = 80; // Still village-sized; fit the loaded area without requesting chunks.
             plans++; schedule.plan();
-            String reason = place(world, camp, StructurePlacementMode.NATURAL, WretchCampSettlement.plan(world, camp));
+            String reason = place(world, camp, StructurePlacementMode.NATURAL, WretchCampSettlement.plan(world, camp, true));
             if(reason == null) {
                 return null;
             }

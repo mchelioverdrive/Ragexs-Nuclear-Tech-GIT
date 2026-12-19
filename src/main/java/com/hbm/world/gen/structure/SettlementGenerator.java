@@ -65,8 +65,6 @@ import net.minecraft.world.chunk.EmptyChunk;
 import net.minecraft.world.chunk.IChunkProvider;
 import net.minecraft.world.chunk.storage.AnvilChunkLoader;
 import net.minecraft.world.gen.ChunkProviderServer;
-import net.minecraftforge.common.BiomeDictionary;
-import net.minecraftforge.common.BiomeDictionary.Type;
 import net.minecraftforge.common.IPlantable;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.common.util.BlockSnapshot;
@@ -120,15 +118,10 @@ public final class SettlementGenerator implements IWorldGenerator {
             int x = (cx << 4) + 8, z = (cz << 4) + 8;
             if(Math.abs(x) >= 29999600 || Math.abs(z) >= 29999600) return;
             BiomeGenBase biome = world.getWorldChunkManager().getBiomeGenAt(x, z);
-            int y = chunk.getHeightValue(x & 15, z & 15) - 1;
-            if(!kind.feature().acceptsBiome(biome) || !kind.feature().acceptsHeight(y)) continue;
+            int y = StructureSiteTerrain.drySurface(chunk, x, z) - 1;
+            if(y < 0 || !kind.feature().acceptsBiome(biome) || !kind.feature().acceptsHeight(y)) continue;
             Candidate candidate = new Candidate(SettlementDistrict.alternatives(world, kind, x, z, random.nextLong(), config),
                     y, world.getTotalWorldTime());
-            if(!BiomeDictionary.isBiomeOfType(biome, Type.PLAINS) && !BiomeDictionary.isBiomeOfType(biome, Type.SAVANNA)
-                    && !BiomeDictionary.isBiomeOfType(biome, Type.SPARSE)) {
-                diagnostic(world, "rejected", candidate.description(), "biome " + biome.biomeName);
-                continue;
-            }
             if(session.candidates.size() >= 16) {
                 diagnostic(world, "rejected", candidate.description(), "natural candidate queue is full");
                 return;

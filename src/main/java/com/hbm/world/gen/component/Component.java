@@ -9,6 +9,7 @@ import com.hbm.blocks.generic.BlockBobble.TileEntityBobble;
 import com.hbm.config.StructureConfig;
 import com.hbm.handler.MultiblockHandlerXR;
 import com.hbm.tileentity.machine.TileEntityLockableBase;
+import com.hbm.world.gen.structure.StructureSiteTerrain;
 
 import net.minecraft.block.Block;
 import net.minecraft.block.material.Material;
@@ -70,26 +71,25 @@ abstract public class Component extends StructureComponent {
 	}
 	
 	protected boolean setAverageHeight(World world, StructureBoundingBox box, int y) {
-		
-		int total = 0;
-		int iterations = 0;
-		
-		for(int z = this.boundingBox.minZ; z <= this.boundingBox.maxZ; z++) {
-			for(int x = this.boundingBox.minX; x <= this.boundingBox.maxX; x++) {
-				if(box.isVecInside(x, y, z)) {
-					total += Math.max(world.getTopSolidOrLiquidBlock(x, z), world.provider.getAverageGroundLevel());
-					iterations++;
-				}
-			}
-		}
-		
-		if(iterations == 0)
+		return prepareSurface(world);
+	}
+
+	public boolean prepareSurface(World world) {
+		if(hpos != -1) return hpos >= 0;
+		int height = StructureSiteTerrain.dryAverage(world, boundingBox);
+		if(height < 0 || boundingBox.minY + height - surfaceAnchorY() < 1
+				|| boundingBox.maxY + height - surfaceAnchorY() >= world.getActualHeight()) {
+			hpos = -2;
 			return false;
-		
-		this.hpos = total / iterations; //finds mean of every block in bounding box
-		this.boundingBox.offset(0, this.hpos - this.boundingBox.minY, 0);
+		}
+		hpos = height;
+		boundingBox.offset(0, height - surfaceAnchorY(), 0);
 		return true;
 	}
+
+	protected int surfaceAnchorY() { return boundingBox.minY; }
+
+	public int getSurfaceHeight() { return hpos; }
 	
 	protected static int getAverageHeight(World world, StructureBoundingBox area, StructureBoundingBox box, int y) {
 		

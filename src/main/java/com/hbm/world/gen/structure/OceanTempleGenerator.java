@@ -96,7 +96,7 @@ public final class OceanTempleGenerator implements IWorldGenerator {
                 if(chunk == null) continue;
                 int cx = center(chunk[0]), cz = center(chunk[1]);
                 long offX = (long)cx - x, offZ = (long)cz - z, distance = offX * offX + offZ * offZ;
-                if(distance >= best || Math.abs(cx) >= 29999968 || Math.abs(cz) >= 29999968 || !deepOcean(world, cx, cz)
+                if(distance >= best || Math.abs(cx) >= 29999968 || Math.abs(cz) >= 29999968 || !oceanBiome(world, cx, cz)
                     || intersectsGiantArena(world, cx, cz)
                     || !StructurePopulation.untouched(world, chunk[0], chunk[1], Integer.MIN_VALUE, Integer.MIN_VALUE)) continue;
                 boolean separated = true;
@@ -161,12 +161,12 @@ public final class OceanTempleGenerator implements IWorldGenerator {
         return choice.nextInt(ColossusConfig.oceanTempleRarity) == 0 ? new int[] {x, z} : null;
     }
 
-    private static boolean deepOcean(World world, int x, int z) {
+    private static boolean oceanBiome(World world, int x, int z) {
         if(!Feature.OCEAN_TEMPLE.acceptsBiome(world, x, z)) return false;
         for(int dx = -EXTENT; dx <= EXTENT; dx += EXTENT) {
             for(int dz = -EXTENT; dz <= EXTENT; dz += EXTENT) {
                 BiomeGenBase biome = world.getWorldChunkManager().getBiomeGenAt(x + dx, z + dz);
-                if(!BiomeDictionary.isBiomeOfType(biome, BiomeDictionary.Type.OCEAN) || biome.rootHeight > -0.5F) return false;
+                if(!BiomeDictionary.isBiomeOfType(biome, BiomeDictionary.Type.OCEAN)) return false;
             }
         }
         return true;
@@ -205,7 +205,7 @@ public final class OceanTempleGenerator implements IWorldGenerator {
 
             int x = center(chunkX), z = center(chunkZ);
             if(Math.abs(x) >= 29999968 || Math.abs(z) >= 29999968
-                || !deepOcean(worldObj, x, z) || intersectsGiantArena(worldObj, x, z)) return false;
+                || !oceanBiome(worldObj, x, z) || intersectsGiantArena(worldObj, x, z)) return false;
             // A grid change must respect already reserved sites as well as the new grid.
             long separation = ColossusConfig.oceanTempleMinSeparation;
             for(Object value : structureMap.values()) {
@@ -213,7 +213,9 @@ public final class OceanTempleGenerator implements IWorldGenerator {
                 long dx = x - (long)center(start.func_143019_e()), dz = z - (long)center(start.func_143018_f());
                 if(dx * dx + dz * dz < separation * separation) return false;
             }
-            return StructurePopulation.untouched(worldObj, chunkX, chunkZ, populationX, populationZ);
+            return StructurePopulation.untouched(worldObj, chunkX, chunkZ, populationX, populationZ)
+                && StructureSiteTerrain.openWater(worldObj,
+                    new StructureBoundingBox(x - EXTENT, FLOOR, z - EXTENT, x + EXTENT, WATER_SURFACE, z + EXTENT), WATER_SURFACE);
         }
 
         @Override

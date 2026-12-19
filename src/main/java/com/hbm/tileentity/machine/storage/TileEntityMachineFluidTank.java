@@ -23,6 +23,7 @@ import com.hbm.machine.MachineDirtyCause;
 import com.hbm.machine.MachineExecutionStrategy;
 import com.hbm.packet.PacketDispatcher;
 import com.hbm.tileentity.*;
+import com.hbm.tileentity.machine.oil.OilInfrastructureFire;
 import com.hbm.packet.toclient.AuxParticlePacketNT;
 import com.hbm.util.ParticleUtil;
 import com.hbm.util.fauxpointtwelve.DirPos;
@@ -185,7 +186,14 @@ public class TileEntityMachineFluidTank extends TileEntityMachineBase implements
 						leaking = Math.min(tank.getFill(), tank.getMaxFill() / 10000);
 					}
 					
-					updateLeak(leaking);
+					if(tank.getTankType() == Fluids.OIL) {
+						if(onFire && Math.floorMod(worldObj.getTotalWorldTime() + xCoord + zCoord, OilInfrastructureFire.INTERVAL) == 0) {
+							OilInfrastructureFire.burn(this, tank);
+							if(tank.getFill() == 0) stopCrudeOilFire();
+						}
+					} else {
+						updateLeak(leaking);
+					}
 				}
 			}
 			
@@ -232,8 +240,17 @@ public class TileEntityMachineFluidTank extends TileEntityMachineBase implements
 	/** called when the tank breaks due to hazardous materials or external force, can be used to quickly void part of the tank or spawn a mushroom cloud */
 	public void explode() {
 		this.hasExploded = true;
-		this.onFire = tank.getTankType().hasTrait(FT_Flammable.class);
+		this.onFire = tank.getTankType() == Fluids.OIL ? OilInfrastructureFire.hasFuel(tank) : tank.getTankType().hasTrait(FT_Flammable.class);
 		this.markChanged();
+	}
+
+	public boolean stopCrudeOilFire() {
+		if(worldObj.isRemote || !hasExploded || tank.getTankType() != Fluids.OIL) return false;
+		if(onFire) {
+			onFire = false;
+			markChanged();
+		}
+		return true;
 	}
 	
 	/** called every tick post explosion, used for leaking fluid and spawning particles */
@@ -280,11 +297,7 @@ public class TileEntityMachineFluidTank extends TileEntityMachineBase implements
 
 	@Override
 	public void explode(World world, int x, int y, int z) {
-		
-		if(this.hasExploded) return;
-		this.onFire = tank.getTankType().hasTrait(FT_Flammable.class);
-		this.hasExploded = true;
-		this.markChanged();
+		if(!hasExploded) explode();
 	}
 
 	@Override
@@ -383,6 +396,7 @@ public class TileEntityMachineFluidTank extends TileEntityMachineBase implements
 	@Override
 	public long getDemand(FluidType type, int pressure) {
 		
+		if(hasExploded && type == Fluids.OIL) return 0;
 		if(this.mode == 2 || this.mode == 3 || this.sendingBrake)
 			return 0;
 		
@@ -468,6 +482,7 @@ public class TileEntityMachineFluidTank extends TileEntityMachineBase implements
 	@Override
 	public void repair() {
 		this.hasExploded = false;
+		if(tank.getTankType() == Fluids.OIL) this.onFire = false;
 		this.markChanged();
 	}
 

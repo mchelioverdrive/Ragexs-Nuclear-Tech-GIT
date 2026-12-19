@@ -31,12 +31,12 @@ public class NTMWorldGenerator implements IWorldGenerator {
     }
 
     @SubscribeEvent
-    public void generateStructures(PopulateChunkEvent.Pre event) {
+    public void generateStructures(PopulateChunkEvent.Post event) {
         if(!enabled(event.world)) return;
         Population state = state(event.world);
         // A provider can dispatch the event without running Forge's IWorldGenerator list.
-        if(state.pre.size() >= 256) state.pre.remove(state.pre.iterator().next());
-        state.pre.add(ChunkCoordIntPair.chunkXZ2Int(event.chunkX, event.chunkZ));
+        if(state.populated.size() >= 256) state.populated.remove(state.populated.iterator().next());
+        state.populated.add(ChunkCoordIntPair.chunkXZ2Int(event.chunkX, event.chunkZ));
         generateOverworldStructures(event.world, event.chunkProvider, event.chunkX, event.chunkZ);
     }
 
@@ -44,7 +44,7 @@ public class NTMWorldGenerator implements IWorldGenerator {
     public void generate(Random ignored, int chunkX, int chunkZ, World world, IChunkProvider generator, IChunkProvider chunks) {
         if(!enabled(world)) return;
         Population state = state(world);
-        if(!state.pre.remove(ChunkCoordIntPair.chunkXZ2Int(chunkX, chunkZ)))
+        if(!state.populated.remove(ChunkCoordIntPair.chunkXZ2Int(chunkX, chunkZ)))
             generateOverworldStructures(world, generator, chunkX, chunkZ);
     }
 
@@ -70,7 +70,7 @@ public class NTMWorldGenerator implements IWorldGenerator {
 
     private static final class Population {
         final MapGenNTMFeatures generator = (MapGenNTMFeatures) TerrainGen.getModdedMapGen(new MapGenNTMFeatures(), EventType.CUSTOM);
-        final Set<Long> pre = new LinkedHashSet<>();
+        final Set<Long> populated = new LinkedHashSet<>();
     }
 
     public static boolean isBiomeOfTypes(BiomeGenBase biome, Type... types) {

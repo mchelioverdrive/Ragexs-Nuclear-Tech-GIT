@@ -299,6 +299,13 @@ public abstract class BlockDummyable extends BlockContainer implements ICustomBl
 		MultiblockHandlerXR.fillSpace(world, x + dir.offsetX * o, y + dir.offsetY * o, z + dir.offsetZ * o, getDimensions(), this, dir);
 	}
 
+	/** Assemble a generated machine around its core after the caller checks the footprint. */
+	public void placeGenerated(World world, int x, int y, int z, ForgeDirection dir) {
+		world.setBlock(x, y, z, this, dir.ordinal() + offset, 2);
+		int distance = getOffset();
+		fillSpace(world, x + dir.offsetX * distance, y, z + dir.offsetZ * distance, dir, -distance);
+	}
+
 	// "upgrades" regular dummy blocks to ones with the extra flag
 	public void makeExtra(World world, int x, int y, int z) {
 

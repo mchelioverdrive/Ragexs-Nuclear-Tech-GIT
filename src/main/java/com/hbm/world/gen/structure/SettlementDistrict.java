@@ -67,7 +67,10 @@ final class SettlementDistrict {
         district.add(kind, variant, 0, true, lotSeed);
 
         int count = 1;
-        if(kind == SettlementKind.HOUSE && config.neighborhoods && com.hbm.config.StructureConfig.Feature.NEIGHBORHOOD.enabled(world) && config.neighborhoodSize > 1 && random.nextInt(4) != 0)
+        com.hbm.config.StructureConfig.Feature neighborhood = com.hbm.config.StructureConfig.Feature.NEIGHBORHOOD;
+        if(kind == SettlementKind.HOUSE && config.neighborhoods && config.neighborhoodSize > 1
+                && neighborhood.enabled(world) && neighborhood.acceptsBiome(world, x, z)
+                && random.nextInt(100) < neighborhood.frequency())
             count = 2 + random.nextInt(config.neighborhoodSize - 1);
         if(kind == SettlementKind.STORE && SettlementKind.RESTAURANT.frequency(world, config) > 0) count = 2;
         if(kind == SettlementKind.RESTAURANT && SettlementKind.HOUSE.frequency(world, config) > 0 && random.nextInt(3) == 0) count = 2;

@@ -32,6 +32,7 @@ import com.hbm.world.feature.Geyser;
 import com.hbm.world.feature.GeyserLarge;
 //import com.hbm.world.feature.GlyphidHive;
 import com.hbm.world.generator.DungeonToolbox;
+import com.hbm.world.gen.structure.StructureSiteTerrain;
 
 import net.minecraft.block.Block;
 import net.minecraft.init.Blocks;
@@ -51,6 +52,7 @@ import net.minecraft.world.biome.BiomeGenRiver;
 import net.minecraft.world.chunk.IChunkProvider;
 import net.minecraft.world.gen.feature.WorldGenMinable;
 import net.minecraftforge.common.util.ForgeDirection;
+import net.minecraftforge.common.BiomeDictionary;
 import cpw.mods.fml.common.IWorldGenerator;
 
 public class HbmWorldGen implements IWorldGenerator {
@@ -275,11 +277,14 @@ public class HbmWorldGen implements IWorldGenerator {
 						new GeyserLarge().generate(world, rand, x, y, z);
 				}
 			}
-			if(biome == BiomeGenBase.beach && Feature.CAPSULE.acceptsBiome(biome)
-					&& Feature.CAPSULE.roll(world, rand, cx, cz, WorldConfig.capsuleStructure)) {
+			if(Feature.CAPSULE.roll(world, rand, cx, cz, WorldConfig.capsuleStructure)) {
 				for(int attempt = 0; attempt < Feature.CAPSULE.attempts(); attempt++) {
-					int x = i + rand.nextInt(16), z = j + rand.nextInt(16), y = world.getHeightValue(x, z) - 4;
-					if(!Feature.CAPSULE.acceptsHeight(y) || !world.getBlock(x, y + 1, z).canPlaceTorchOnTop(world, x, y + 1, z)) continue;
+					int x = i + rand.nextInt(16), z = j + rand.nextInt(16);
+					BiomeGenBase siteBiome = world.getWorldChunkManager().getBiomeGenAt(x, z);
+					if(!Feature.CAPSULE.acceptsBiome(siteBiome) || !Feature.CAPSULE.hasBiomeRestrictions()
+							&& !BiomeDictionary.isBiomeOfType(siteBiome, BiomeDictionary.Type.BEACH)) continue;
+					int y = StructureSiteTerrain.drySurface(world, x, z) - 4;
+					if(!Feature.CAPSULE.acceptsHeight(y) || !world.getBlock(x, y + 1, z).getMaterial().blocksMovement()) continue;
 					world.setBlock(x, y, z, ModBlocks.soyuz_capsule, 3, 2);
 					TileEntitySoyuzCapsule cap = (TileEntitySoyuzCapsule) world.getTileEntity(x, y, z);
 					if(cap != null) cap.setInventorySlotContents(rand.nextInt(cap.getSizeInventory()), new ItemStack(ModItems.record_glass));
@@ -302,16 +307,15 @@ public class HbmWorldGen implements IWorldGenerator {
 					}
 				}
 			}
-			if(GeneralConfig.enableVaults && Feature.SAFE.acceptsBiome(biome)
-					&& Feature.SAFE.roll(world, rand, cx, cz, WorldConfig.vaultfreq)) {
+			if(GeneralConfig.enableVaults && Feature.SAFE.roll(world, rand, cx, cz, WorldConfig.vaultfreq)) {
 				for(int attempt = 0; attempt < Feature.SAFE.attempts(); attempt++) generateSafe(world, rand, i, j);
 			}
 		}
-		if(GeneralConfig.enableNITAN && Feature.POWDER_CACHES.enabled(world)
+		if(GeneralConfig.enableNITAN && Feature.POWDER_CACHES.selectedInWorld(world)
 				&& !com.hbm.world.squirrelstapler.StaplerWorldType.suppressStructures(world)
 				&& Feature.POWDER_CACHES.acceptsHeight(250)) {
 			for(int x = -10000; x <= 10000; x += 10000) for(int z = -10000; z <= 10000; z += 10000) {
-				if((x != 0 || z != 0) && x >> 4 == cx && z >> 4 == cz && Feature.POWDER_CACHES.acceptsBiome(biome)
+				if((x != 0 || z != 0) && x >> 4 == cx && z >> 4 == cz && Feature.POWDER_CACHES.acceptsBiome(world, x, z)
 						&& world.getBlock(x, 250, z) == Blocks.air && world.setBlock(x, 250, z, Blocks.chest)) {
 					TileEntityChest chest = (TileEntityChest) world.getTileEntity(x, 250, z);
 					if(chest != null) WeightedRandomChestContent.generateChestContents(rand, ItemPool.getPool(ItemPoolsSingle.POOL_POWDER), chest, 29);
@@ -328,8 +332,9 @@ public class HbmWorldGen implements IWorldGenerator {
 	}
 
 	private static void generateSafe(World world, Random rand, int i, int j) {
-		int x = i + rand.nextInt(16), z = j + rand.nextInt(16), y = world.getHeightValue(x, z);
-		if(!Feature.SAFE.acceptsHeight(y) || !world.getBlock(x, y - 1, z).canPlaceTorchOnTop(world, x, y - 1, z)) return;
+		int x = i + rand.nextInt(16), z = j + rand.nextInt(16), y = StructureSiteTerrain.drySurface(world, x, z);
+		if(!Feature.SAFE.acceptsBiome(world, x, z) || !Feature.SAFE.acceptsHeight(y)
+				|| !world.getBlock(x, y - 1, z).isSideSolid(world, x, y - 1, z, ForgeDirection.UP)) return;
 		world.setBlock(x, y, z, ModBlocks.safe, rand.nextInt(4) + 2, 2);
 		TileEntitySafe safe = (TileEntitySafe) world.getTileEntity(x, y, z);
 		if(safe == null) return;

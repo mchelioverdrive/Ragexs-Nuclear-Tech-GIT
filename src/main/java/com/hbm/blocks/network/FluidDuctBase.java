@@ -4,9 +4,11 @@ import java.util.ArrayList;
 import java.util.List;
 
 import com.hbm.blocks.IAnalyzable;
+import com.hbm.blocks.ModBlocks;
 import com.hbm.extprop.HbmPlayerProps;
 import com.hbm.handler.HbmKeybinds;
 import com.hbm.inventory.fluid.FluidType;
+import com.hbm.inventory.fluid.Fluids;
 import com.hbm.items.machine.IItemFluidIdentifier;
 import com.hbm.items.machine.ItemFluidIDMulti;
 import com.hbm.tileentity.network.TileEntityPipeBaseNT;
@@ -17,6 +19,7 @@ import net.minecraft.block.material.Material;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.world.World;
+import net.minecraft.world.Explosion;
 import net.minecraftforge.common.util.ForgeDirection;
 
 public class FluidDuctBase extends BlockContainer implements IBlockFluidDuct, IAnalyzable {
@@ -28,6 +31,16 @@ public class FluidDuctBase extends BlockContainer implements IBlockFluidDuct, IA
 	@Override
 	public TileEntity createNewTileEntity(World world, int meta) {
 		return new TileEntityPipeBaseNT();
+	}
+
+	@Override
+	public void onBlockExploded(World world, int x, int y, int z, Explosion explosion) {
+		TileEntity tile = world.getTileEntity(x, y, z);
+		if(!world.isRemote && tile instanceof TileEntityPipeBaseNT && ((TileEntityPipeBaseNT) tile).carries(Fluids.OIL)) {
+			world.setBlock(x, y, z, ModBlocks.ruptured_oil_duct, 0, 3);
+		} else {
+			super.onBlockExploded(world, x, y, z, explosion);
+		}
 	}
 
     @Override public boolean onBlockActivated(World world, int x, int y, int z, EntityPlayer player, int side, float fx, float fy, float fz) {

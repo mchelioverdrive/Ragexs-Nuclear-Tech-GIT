@@ -20,7 +20,9 @@ Most structures accept additional `allowedDimensions` and `allowedBiomes` allowl
 
 | Setting | Units and zero behavior |
 | --- | --- |
-| `oneInChunks`, `oneInCandidates`, `oneInRegions` | One chance in N at the named sampling step. A larger denominator is rarer. Zero prevents attempts. |
+| `oneInChunks`, `oneInCandidates`, `oneInRegions`, `oneInWorlds` | One chance in N at the named sampling step. A larger denominator is rarer. Zero prevents attempts. Fixed sites use the world seed. |
+| `selectionPercent` | Percent chance that an eligible suburban house candidate also attempts a neighborhood. Zero disables neighborhoods. |
+| `intervalSeconds` | Active-time spacing between successful automatic Gemini camps or nests. |
 | `weight`, bedrock ore weights, ambient mob `spawnWeight` | A relative share of the eligible selection pool. Larger weights increase the share. Zero excludes the entry. An empty pool yields no selection. |
 | `attemptsPerChunk`, ore deposit attempts | Number of placement candidates. Higher values increase work and can add more placements. Zero skips the feature before placement work. |
 | `scatteredRegionSizeChunks` | Side length of a region with one scattered anchor candidate. Larger regions spread out candidates. Zero disables the entire scattered pool. |
@@ -35,18 +37,35 @@ The category paths below appear in lower case in the generated file. Most contro
 | Family | Feature categories |
 | --- | --- |
 | Legacy surface structures | `worldgen.structures.radiostation`, `.antenna`, `.relay`, `.satellitedish`, `.factory`, `.landingcapsule`, `.lockedsafe`, `.powdercaches`, `.icespikecache` |
+| Oil extraction sites | `worldgen.structures.landoilwell` and `worldgen.structures.offshoreoilrig` |
 | Hazardous sites | `worldgen.structures.hazardous` subcategories `powerplant`, `wastetank`, `sellafieldcrater`, `scatteredlabone`, `scatteredlabtwo`, `scatteredsilo` |
 | Scattered structures | `worldgen.structures.scattered` subcategories `ruinone` through `ruinfour`, `deserthouseone`, `deserthousetwo`, `taigaworkshop`, `ruralhouse`, `office`, `corneroffice` |
 | Dungeons | `worldgen.dungeons.library`, `.jungletemple`, `.oceantemple`, `.minotaurlabyrinth` |
 | Underground facilities | `worldgen.dungeons.underground` subcategories `arcticvault`, `ancienttomb`, `scatteredbunker`, `martianbase`, `gardenernest` |
 | Boss progression | `worldgen.dungeons.arenas` subcategories `giantghast`, `giantmagmagolem`, `giantenderman`. The arena group also has an enable setting and shared spacing. |
 | Settlements | `worldgen.structures.settlements` subcategories `restaurant`, `store`, `datacenter`, `farm`, `house`, `neighborhood`. Roads share the parent settings. |
-| Gemini | `worldgen.structures.wretchcamp` and `worldgen.dungeons.underground.gardenernest`. Their frequency, spacing and population limits also depend on `entities.gemini.wretch` and `entities.gemini.gardener`. |
+| Gemini | `worldgen.structures.wretchcamp` and `worldgen.dungeons.underground.gardenernest` expose `intervalSeconds`. Species, spacing, and population gates remain under `entities.gemini.wretch` and `entities.gemini.gardener`. |
 | Sirocco | `worldgen.structures.sirocco` subcategories `miningoutpost`, `surveywreck`, `researchruin`, `excavation`. The shared roll also includes `worldgen.environment.wormtrench`. |
 | Squirrel Stapler | `worldgen.structures.staplercabin` and `worldgen.structures.staplerlandmarks` subcategories `brokenblind`, `stillpost`, `echocairn`. The campaign needs the cabin for normal progression. |
 | Environment | `worldgen.environment` contains separate controls for water, chlorine, vapor and Nether geysers, keyhole stone, pink trees, smoldering netherrack and petroleum. Bedrock ore pools have separate frequency controls under `worldgen.ores.bedrock`. |
 
 Naturally generated slices and candidates use the same gates during normal chunk population and when a pregenerator invokes that population pipeline. Previously populated chunks are kept. RTM has no structure retrogen pass. Creative structure wands, operator placements, spawn eggs, and sites built as part of an explicitly started gameplay encounter use their own entry points.
+
+Land structures check their actual foundations for surface water, including ice over water. Scattered and legacy buildings align once before their first slice. Settlements and natural Wretch camps still grade their building pads and roads. Offshore rigs require open ocean water and seabed supports. Ocean temples require water across the temple footprint. An explicit biome allowlist can replace the default theme for legacy sites, scattered desert houses and workshops, and landing capsules. The generator's land or maritime requirement still applies.
+
+Placement can preview missing base terrain with vanilla Overworld and Superflat generators. With other terrain providers, surveyed footprints must already be loaded.
+
+New configurations roll factories once per 512 eligible chunks, waste tanks and jungle temples once per 768, and ancient tombs once per 1,024. Scattered silos and bunkers roll once per four and six eligible grid candidates, respectively. Existing numeric settings take precedence.
+
+### Oil extraction sites
+
+Land wells use pumpjacks on level ground. Offshore rigs use derricks on platforms anchored to the seabed in ocean biomes. Each has its own `enabled` and `oneInChunks` settings. Both use the structures master and its `mapFeatures` policy. The default is a one-in-four candidate roll for each site's habitat. Placement also requires an intact oil seam beneath the drill column and a clear footprint, so successful sites are much rarer.
+
+Each drill starts with a full native charge. Supply more power through its existing energy connection or battery slot. Separate ducts feed empty storage tanks for crude oil and raw natural gas. A generated bore stops at its surveyed seam when reachable oil runs out. Dismantling the drill removes its attachment to that bore.
+
+Explosive damage can breach crude-oil pumpjacks, derricks and storage tanks. A breach takes the machine offline and burns its stored crude. A ruptured duct interrupts its line and can burn crude delivered by adjacent equipment in a sending mode. Fires produce local flames, smoke and soot while they have fuel. Damage, oil and shutoff state persist when chunks unload.
+
+Sneak-right-click damaged equipment with an empty hand to engage its emergency shutoff. Foam and CO₂ also extinguish breached drills and tanks. Restore a drill with a blowtorch and four steel plates, or use the tank's normal blowtorch repair. Replace a capped duct to restore flow.
 
 ### Ambient mob spawning
 
@@ -127,7 +146,7 @@ Gemini admission limits apply to the next admission in every active world withou
 
 ### Settlements and roads
 
-The `worldgen.structures.settlements` frequencies and switches support `/rntconfig reload`. Natural settlements follow the global structure flag and generate on newly populated Overworld terrain in plains, savanna, and sparse biomes. Lots can share a road. If a connected site fails, the generator tries a single lot, alternate orientations, and smaller variants where available. Natural surveys allow grading, foundations, vegetation removal, and shallow water within the configured depth. They can reject steep terrain, artificial obstructions, or previously used chunks. New exploration can add settlements to an existing save.
+The existing `worldgen.structures.settlements` frequencies and switches support `/rntconfig reload`. Natural settlements follow the global structure flag and generate on dry, newly populated Overworld terrain within the configured biome restrictions. Lots can share a road. If a connected site fails, the generator tries a single lot, alternate orientations, and smaller variants where available. Natural surveys allow grading, foundations, and vegetation removal within the configured depth. They reject water, steep terrain, artificial obstructions, and previously used chunks. New exploration can add settlements to an existing save.
 
 | Key | Default | Effect |
 | --- | ---: | --- |
@@ -645,8 +664,8 @@ Automatic camp/nest placement first checks chunk presence throughout the configu
 | `residentsPerNest` | 3 | Living target per completed nest (2-3). Unloaded survivors retain their UUID and slot; periodic replacements receive new UUIDs. |
 | `replenishSeconds` | 300 | Active seconds between single-resident replacements after death (10-86400), and minimum delay after a resident dies. Initial slots populate on completion and retry once per active second. |
 | `maxLoaded` | 16 | Loaded plus unloaded living Underground Gardener admission cap (0-16), also subject to the global loaded Gemini cap. Previous defaults of 2 or 3 migrate once to 16; other custom values stay unchanged. Saved survivors remain if limits are lowered. Ocean/other creature caps are unchanged. |
-| `nestChance` | 8 | Legacy initial pacing input when `nestIntervalSeconds` is absent: 8 maps to 120 seconds, scaled proportionally and clamped to 60�86400. No longer a per-attempt random rejection. |
-| `nestIntervalSeconds` | 120 | Active seconds between successful automatic nests (60�86400). Failed location searches retry after 60 seconds. |
+| `nestChance` | 8 | Legacy initial pacing input when the nest interval is absent: 8 maps to 120 seconds, scaled proportionally and clamped to 60�86400. No longer a per-attempt random rejection. |
+| `worldgen.dungeons.underground.gardenernest.intervalSeconds` | 120 | Active seconds between successful automatic nests (60�86400). Failed location searches retry after 60 seconds. |
 | `nestLimit` | 32 | Completed/active natural nest reservations, up to 64. Completed and defeated nests count; stalled unfinished jobs retain their footprints but release capacity while failed. Expanded footprints cannot overlap. Zero prevents new reservations; saved work can finish. |
 | `nestMinDistance` / `nestMaxDistance` | 64 / 160 | Preferred minimum and maximum nest-center distance from the living player/home anchor (48-512 each; maximum raised to minimum). Closer loaded centers may be used if the configured annulus cannot fit. |
 | `huntingRadius` | 160 | Nighttime surface roaming radius around the nest center (64-512). Pursuit can extend 48 blocks farther. Uses loaded terrain only; independent of nest discovery distances. |
@@ -1121,8 +1140,8 @@ Runtime category `entities.gemini.wretch` in `config/hbm.cfg`. Natural encounter
 | `enabled` | true | Enables natural camps and behavior. Disabled/locked saved bosses remain dormant; manual eggs retain their existing bypass. |
 | `maxLoaded` | 1 | Loaded natural admission cap, 0�16. Saved encounters are retained and eggs bypass admission caps. |
 | `health` | 900 HP | New-boss health, 100�1024. Existing saved attributes are retained. |
-| `campChance` | 256 | Legacy initial pacing input when `campIntervalSeconds` is absent: 256 maps to 300 seconds, scaled proportionally and clamped to 60�86400. Zero still disables automatic camps. |
-| `campIntervalSeconds` | 300 | Active seconds between successful automatic camps (60�86400). First eligible attempt within 20 seconds; failures retry after 60 seconds. |
+| `campChance` | 256 | Legacy initial pacing input when the camp interval is absent: 256 maps to 300 seconds, scaled proportionally and clamped to 60�86400. Zero still disables automatic camps. |
+| `worldgen.structures.wretchcamp.intervalSeconds` | 300 | Active seconds between successful automatic camps (60�86400). First eligible attempt within 20 seconds; failures retry after 60 seconds. |
 | `campMinDistance` / `campMaxDistance` | 80 / 160 | Preferred minimum and maximum camp-center distance from a living player of any game mode (64-512 each; maximum raised to minimum). Closer loaded centers may be used if the configured annulus cannot fit. |
 | `campSpacing` | 256 | Minimum camp-center spacing (208�1024 blocks), keeping even diagonal large settlements separate. |
 | `campLimit` | 256 | Lifetime completed-camp limit (0�256) per dimension; zero pauses new camps while retaining existing structures and residents. |

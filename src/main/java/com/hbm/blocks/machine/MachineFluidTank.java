@@ -91,6 +91,10 @@ public class MachineFluidTank extends BlockDummyable implements IPersistentInfoP
 			TileEntityMachineFluidTank tank = (TileEntityMachineFluidTank) world.getTileEntity(pos[0], pos[1], pos[2]);
 			
 			if(tank != null) {
+				if(player.getHeldItem() == null && player.canPlayerEdit(x, y, z, side, null) && tank.stopCrudeOilFire()) {
+					player.addChatMessage(new ChatComponentTranslation("chat.oilfire.shutoff"));
+					return true;
+				}
 				if(tank.hasExploded) return false;
 			if(player.getHeldItem() != null && player.getHeldItem().getItem() instanceof IItemFluidIdentifier) {
 				FluidType type = ((IItemFluidIdentifier) player.getHeldItem().getItem()).getType(world, pos[0], pos[1], pos[2], player.getHeldItem());

@@ -172,22 +172,26 @@ final class WretchCampSettlement {
 
     private static final class Column {
         final int surface, top;
-        Column(World world, int x, int z) {
+        final boolean dry;
+        Column(World world, int x, int z, boolean checkWater) {
             surface = Math.max(1, GardenerNests.surface(world, x, z)); top = world.getHeightValue(x, z);
+            dry = !checkWater || com.hbm.world.gen.structure.StructureSiteTerrain.drySurface(world, x, z) >= 0;
         }
     }
     private static final class Terrain {
         final WorldServer world;
         final Camp camp;
+        final boolean drySite;
         final Map<Long, Column> columns = new HashMap<Long, Column>();
         final int shift;
-        Terrain(WorldServer world, Camp camp) {
+        Terrain(WorldServer world, Camp camp, boolean drySite) {
             this.world = world; this.camp = camp;
+            this.drySite = drySite;
             shift = camp.y - column(0, 0).surface;
         }
         Column column(int x, int z) {
             long key = key(x, z); Column column = columns.get(key);
-            if(column == null) { column = new Column(world, camp.x + x, camp.z + z); columns.put(key, column); }
+            if(column == null) { column = new Column(world, camp.x + x, camp.z + z, drySite); columns.put(key, column); }
             return column;
         }
         int height(int x, int z) {
@@ -196,13 +200,17 @@ final class WretchCampSettlement {
     }
 
     static GardenerNests.PlacementPlan plan(WorldServer world, Camp camp) {
+        return plan(world, camp, false);
+    }
+
+    static GardenerNests.PlacementPlan plan(WorldServer world, Camp camp, boolean drySite) {
         GardenerNests.PlacementPlan plan = new GardenerNests.PlacementPlan();
         plan.regions.add(bounds(camp, 0, world.getActualHeight()));
         plan.readBounds = bounds(camp, 2, world.getActualHeight());
         if(camp.y < 1 || camp.y + 20 > world.getActualHeight()) plan.reason = "unsafe camp foundation/resident world height";
         else plan.reason = plan.checkBounds(world);
         if(plan.reason != null) return plan;
-        Terrain terrain = new Terrain(world, camp);
+        Terrain terrain = new Terrain(world, camp, drySite);
         if(!camp.graded) {
             boolean connected = false;
             boolean savedLayout = !camp.pieces.isEmpty();
@@ -246,6 +254,7 @@ final class WretchCampSettlement {
         for(Road road : widened.values()) prepare(plan, terrain, road.x, road.z, road.y, 20, Blocks.gravel);
         // Preserve every graded centerline at junctions, including one-block steps.
         for(Road road : camp.roads) prepare(plan, terrain, road.x, road.z, road.y, 20, Blocks.gravel);
+        if(plan.reason != null) return plan;
         for(Piece piece : camp.pieces) build(plan, camp, piece);
         perimeter(plan, camp, terrain, widened);
         plan.reason = plan.checkBounds(world);
@@ -253,7 +262,12 @@ final class WretchCampSettlement {
     }
 
     private static void prepare(GardenerNests.PlacementPlan plan, Terrain terrain, int x, int z, int y, int clearance, Block floor) {
+        if(plan.reason != null) return;
         int wx = terrain.camp.x + x, wz = terrain.camp.z + z, support = y - 1;
+        if(!terrain.column(x, z).dry) {
+            plan.reason = "camp building or road crosses water or lacks surface support";
+            return;
+        }
         while(support >= 0 && (!World.doesBlockHaveSolidTopSurface(terrain.world, wx, support, wz)
                 || terrain.world.getBlock(wx, support, wz) instanceof net.minecraft.block.BlockFalling)) support--;
         for(int fill = support + 1; fill < y - 1; fill++) plan.put(wx, fill, wz, Blocks.dirt, 0);
@@ -469,11 +483,12 @@ final class WretchCampSettlement {
             if(Math.abs(Math.sin(angle * 2)) < 0.20D || Math.floorMod(i + (int) camp.seed, 23) < 4) continue;
             double radius = half - 4 + Math.sin(angle * 5 + (camp.seed & 15)) * 2;
             int x = (int) Math.round(Math.cos(angle) * radius), z = (int) Math.round(Math.sin(angle) * radius);
-            if(!inside(camp, x, z) || blocked(camp, x, z, 3) || roads.containsKey(key(x, z))) continue;
+            if(!inside(camp, x, z) || blocked(camp, x, z, 3) || roads.containsKey(key(x, z)) || !terrain.column(x, z).dry) continue;
             int y = terrain.height(x, z), height = i % 7 == 0 ? 4 : 2;
             camp.boundary.add(new Road(x, y, z, height));
         }
         for(Road post : camp.boundary) {
+            if(!terrain.column(post.x, post.z).dry) continue;
             prepare(plan, terrain, post.x, post.z, post.y, post.width + 1, Blocks.gravel);
             for(int dy = 0; dy < post.width; dy++) plan.put(camp.x + post.x, post.y + dy, camp.z + post.z, post.width == 4 ? Blocks.log : Blocks.fence, 0);
         }

@@ -325,11 +325,11 @@ public final class GeminiConfig {
                 "Nighttime surface roaming radius around each Underground Gardener's nest. Pursuit may extend 48 blocks farther; only loaded terrain is used.");
 		values.gardenerNestsPerArea = config.getInt("nestsPerArea", gardener, 3, 0, 8,
 				"Lifetime nests per survival area within nestMaxDistance plus 32 blocks. Existing homes remain fixed; active players away from home can seed other areas.");
-        values.gardenerNestIntervalSeconds = config.getInt("nestIntervalSeconds", gardener,
-                Math.max(60, Math.min(86400, values.gardenerNestChance * 120 / 8)), 60, 86400,
+        values.gardenerNestIntervalSeconds = config.getInt("intervalSeconds", StructureConfig.Feature.GARDENER_NEST.category,
+                previousInterval(config, gardener, "nestIntervalSeconds", values.gardenerNestChance * 120 / 8), 60, 86400,
                 "Active seconds between successful automatic nests. First eligible attempt within 20 seconds. Failures retry after 60 seconds. Saves retain countdowns. Phase changes shorten them to 20 seconds, and interval changes clamp them to the new interval or retry delay.");
-        values.wretchCampIntervalSeconds = config.getInt("campIntervalSeconds", wretch,
-                Math.max(60, Math.min(86400, values.wretchCampChance * 300 / 256)), 60, 86400,
+        values.wretchCampIntervalSeconds = config.getInt("intervalSeconds", StructureConfig.Feature.WRETCH_CAMP.category,
+                previousInterval(config, wretch, "campIntervalSeconds", values.wretchCampChance * 300 / 256), 60, 86400,
                 "Active seconds between successful automatic camps near living players of any game mode in phase 4. First attempt within 20 seconds; failed searches retry after 60 seconds. No biome or new-chunk requirement.");
         values.wretchCampLimit = config.getInt("campLimit", wretch, 256, 0, 256,
                 "Lifetime registered camp limit per dimension. Zero pauses new automatic camps; existing camps/residents are retained.");
@@ -633,6 +633,11 @@ public final class GeminiConfig {
                 "Prevent survival/adventure sleeping in the Overworld during active invasion phases 1-4. Paused invasions restore normal sleeping immediately.");
         values.woodcrawlerInvasionDiagnostics = config.getBoolean("woodcrawlerInvasionDiagnostics", CATEGORY, false,
                 "Log encounter results/rejection totals and paused scheduling reasons. Repeated failures are throttled to once per reason per minute per world; no per-position logging.");
+    }
+
+    private static int previousInterval(Configuration config, String category, String key, int fallback) {
+        if(config.hasKey(category, key)) return config.get(category, key, fallback).getInt(fallback);
+        return Math.max(60, Math.min(86400, fallback));
     }
 
     private static float multiplier(Configuration config, String key, float fallback) {

@@ -32,7 +32,7 @@ final class StaplerForest implements IWorldGenerator {
         if(!StaplerWorldType.isForest(world)) return;
         int x = (chunkX << 4) + 8, z = (chunkZ << 4) + 8;
         if(x == CABIN_X && z == CABIN_Z) {
-            if(!Feature.STAPLER_CABIN.enabled(world) || !Feature.STAPLER_CABIN.acceptsBiome(world, x, z)) return;
+            if(!Feature.STAPLER_CABIN.selectedInWorld(world) || !Feature.STAPLER_CABIN.acceptsBiome(world, x, z)) return;
             StaplerCampaign campaign = StaplerCampaign.get(world);
             if(campaign.cabinY == 0) buildCabin(world, campaign);
             return;
@@ -41,15 +41,15 @@ final class StaplerForest implements IWorldGenerator {
         makeTrail(world, chunkX << 4, chunkZ << 4, random);
         if(chunkX == 0 && chunkZ == 0) {
             int y = ground(world, 11, 10);
-            if(y > 0 && Feature.STAPLER_CABIN.enabled(world)) sign(world, 11, y, 10, false, 4, "HUNTER'S CABIN", "Follow trail", "east", "");
+            if(y > 0 && Feature.STAPLER_CABIN.selectedInWorld(world)) sign(world, 11, y, 10, false, 4, "HUNTER'S CABIN", "Follow trail", "east", "");
         } else if(Math.max(Math.abs(chunkX), Math.abs(chunkZ)) >= 4 && StructureConfig.staplerLandmarkOneInChunks > 0) {
             int total = 0;
-            for(Feature feature : LANDMARKS) total += feature.weight(world, chunkX, chunkZ);
+            for(Feature feature : LANDMARKS) if(feature.acceptsBiome(world, x, z)) total += feature.weight(world, chunkX, chunkZ);
             if(total == 0 || random.nextInt(StructureConfig.staplerLandmarkOneInChunks) != 0) return;
             int draw = random.nextInt(total);
             for(int kind = 0; kind < LANDMARKS.length; kind++) {
-                if((draw -= LANDMARKS[kind].weight(world, chunkX, chunkZ)) < 0) {
-                    if(LANDMARKS[kind].acceptsBiome(world, x, z)) landmark(world, x, z, kind);
+                if(LANDMARKS[kind].acceptsBiome(world, x, z) && (draw -= LANDMARKS[kind].weight(world, chunkX, chunkZ)) < 0) {
+                    landmark(world, x, z, kind);
                     break;
                 }
             }

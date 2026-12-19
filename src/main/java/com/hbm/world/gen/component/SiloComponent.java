@@ -52,17 +52,11 @@ public class SiloComponent extends Component {
 	}
 
 	@Override
-	public boolean addComponentParts(World world, Random rand, StructureBoundingBox box) {
-		//seems to work
-		if(this.hpos == -1) {
-			StructureBoundingBox area = getRotatedBoundingBox(getXWithOffset(13, 2), getYWithOffset(25), getZWithOffset(13, 2), 29, 3, 18); //anchor offset/world pos already accounted for with offset methods
-			this.hpos = this.getAverageHeight(world, area, box, getYWithOffset(25));
-			this.boundingBox.offset(0, this.hpos - 1 - getYWithOffset(25), 0);
-		}
+	protected int surfaceAnchorY() { return getYWithOffset(25) + 1; }
 
-		/*if(!this.setAverageHeight(world, box, this.boundingBox.minY)) {
-			return false;
-		}*/
+	@Override
+	public boolean addComponentParts(World world, Random rand, StructureBoundingBox box) {
+		if(!prepareSurface(world)) return false;
 
 		//alright kids, we're adding the largest single-component mapgen structure in ntm, 2x3 chunks. what do?
 		//you break it into sections instead of doing the whole thing at once. adding it that is, the server won't die

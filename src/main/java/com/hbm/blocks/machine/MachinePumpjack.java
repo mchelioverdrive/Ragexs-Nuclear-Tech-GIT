@@ -5,7 +5,6 @@ import api.hbm.energymk2.EnergyUnits;
 import java.util.ArrayList;
 import java.util.List;
 
-import com.hbm.blocks.BlockDummyable;
 import com.hbm.blocks.IPersistentInfoProvider;
 import com.hbm.handler.MultiblockHandlerXR;
 import com.hbm.inventory.fluid.Fluids;
@@ -17,20 +16,16 @@ import com.hbm.tileentity.machine.oil.TileEntityMachinePumpjack;
 
 import com.hbm.util.BobMathUtil;
 import cpw.mods.fml.common.network.internal.FMLNetworkHandler;
-import net.minecraft.block.material.Material;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.EnumChatFormatting;
+import net.minecraft.world.Explosion;
 import net.minecraft.world.World;
 import net.minecraftforge.common.util.ForgeDirection;
 
-public class MachinePumpjack extends BlockDummyable implements IPersistentInfoProvider {
-
-	public MachinePumpjack() {
-		super(Material.iron);
-	}
+public class MachinePumpjack extends BlockOilDrill implements IPersistentInfoProvider {
 
 	@Override
 	public TileEntity createNewTileEntity(World world, int meta) {
@@ -86,8 +81,14 @@ public class MachinePumpjack extends BlockDummyable implements IPersistentInfoPr
 			FMLNetworkHandler.openGui(player, MainRegistry.instance, 0, world, pos[0], pos[1], pos[2]);
 			return true;
 		} else {
+			tryEmergencyShutoff(world, x, y, z, player, side);
 			return true;
 		}
+	}
+
+	@Override
+	public void onBlockExploded(World world, int x, int y, int z, Explosion explosion) {
+		if(!breachOilSystem(world, x, y, z, explosion)) super.onBlockExploded(world, x, y, z, explosion);
 	}
 	
 	@Override

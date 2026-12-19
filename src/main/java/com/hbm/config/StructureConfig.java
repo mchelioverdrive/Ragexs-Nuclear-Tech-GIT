@@ -41,20 +41,20 @@ public class StructureConfig {
         RURAL_HOUSE(STRUCTURES, "scattered.ruralHouse", 2, "weight"),
         OFFICE(STRUCTURES, "scattered.office", 1, "weight"),
         CORNER_OFFICE(STRUCTURES, "scattered.cornerOffice", 1, "weight"),
-        SILO(STRUCTURES, "hazardous.scatteredSilo", 10, "oneInCandidates"),
-        BUNKER(DUNGEONS, "underground.scatteredBunker", 15, "oneInCandidates"),
+        SILO(STRUCTURES, "hazardous.scatteredSilo", 4, "oneInCandidates"),
+        BUNKER(DUNGEONS, "underground.scatteredBunker", 6, "oneInCandidates"),
         WATER_GEYSER(ENVIRONMENT, "waterGeyser"), CHLORINE_GEYSER(ENVIRONMENT, "chlorineGeyser"),
         VAPOR_GEYSER(ENVIRONMENT, "vaporGeyser"), PINK_TREE(ENVIRONMENT, "pinkTree", 1000, "oneInChunks"),
         KEYHOLE_STONE(ENVIRONMENT, "keyholeStone", 4, "oneInChunks"),
         CAPSULE(STRUCTURES, "landingCapsule"), SAFE(STRUCTURES, "lockedSafe", true),
-        POWDER_CACHES(STRUCTURES, "powderCaches", true),
+        POWDER_CACHES(STRUCTURES, "powderCaches", 1, "oneInWorlds", 1, true),
         SELLAFIELD(STRUCTURES, "hazardous.sellafieldCrater", true),
         ICE_SPIKE_CACHE(STRUCTURES, "iceSpikeCache", 32, "oneInChunks", 24),
         OCEAN_TEMPLE(DUNGEONS, "oceanTemple", true),
         GHAST_ARENA(DUNGEONS, "arenas.giantGhast", 1, "oneInCandidates"),
         GOLEM_ARENA(DUNGEONS, "arenas.giantMagmaGolem", 1, "oneInCandidates"),
         ENDERMAN_ARENA(DUNGEONS, "arenas.giantEnderman", 1, "oneInCandidates"),
-        MARTIAN_BASE(DUNGEONS, "underground.martianBase"),
+        MARTIAN_BASE(DUNGEONS, "underground.martianBase", 1, "oneInWorlds"),
         MINING_OUTPOST(STRUCTURES, "sirocco.miningOutpost", 1, "weight"),
         SURVEY_WRECK(STRUCTURES, "sirocco.surveyWreck", 1, "weight"),
         RESEARCH_RUIN(STRUCTURES, "sirocco.researchRuin", 1, "weight"),
@@ -64,12 +64,14 @@ public class StructureConfig {
         WRETCH_CAMP(STRUCTURES, "wretchCamp"),
         RESTAURANT(STRUCTURES, "settlements.restaurant", true), STORE(STRUCTURES, "settlements.store", true),
         DATA_CENTER(STRUCTURES, "settlements.dataCenter", true), FARM(STRUCTURES, "settlements.farm", true),
-        HOUSE(STRUCTURES, "settlements.house", true), NEIGHBORHOOD(STRUCTURES, "settlements.neighborhood", true),
-        STAPLER_CABIN(STRUCTURES, "staplerCabin"),
+        HOUSE(STRUCTURES, "settlements.house", true), NEIGHBORHOOD(STRUCTURES, "settlements.neighborhood", 75, "selectionPercent", 1, true),
+        STAPLER_CABIN(STRUCTURES, "staplerCabin", 1, "oneInWorlds"),
         STAPLER_BLIND(STRUCTURES, "staplerLandmarks.brokenBlind", 1, "weight"),
         STAPLER_POST(STRUCTURES, "staplerLandmarks.stillPost", 1, "weight"),
         STAPLER_CAIRN(STRUCTURES, "staplerLandmarks.echoCairn", 1, "weight"),
-        MINOTAUR_LABYRINTH(DUNGEONS, "minotaurLabyrinth", 240, "oneInChunks");
+        MINOTAUR_LABYRINTH(DUNGEONS, "minotaurLabyrinth", 240, "oneInChunks"),
+        LAND_OIL_WELL(STRUCTURES, "landOilWell", 4, "oneInChunks"),
+        OFFSHORE_OIL_RIG(STRUCTURES, "offshoreOilRig", 4, "oneInChunks");
 
         public final String category;
         private final String family, frequencyKey;
@@ -99,10 +101,14 @@ public class StructureConfig {
             boolean enabled = externalToggle || config.getBoolean("enabled", category, true, "Allow natural generation of this feature. The category master also applies.");
             int frequency = defaultFrequency;
             if(frequencyKey != null) {
-                String description = "weight".equals(frequencyKey)
-                    ? "Relative selection weight in the applicable pool. Higher gives this entry a larger share. Zero removes it from selection."
-                    : "One-in-N chance per " + ("oneInChunks".equals(frequencyKey) ? "chunk" : "eligible candidate") + ". Higher is rarer. Zero disables this feature.";
-                frequency = config.getInt(frequencyKey, category, frequency, 0, 1000000, description);
+                String description;
+                switch(frequencyKey) {
+                case "weight": description = "Relative selection weight in the applicable pool. Zero removes this entry."; break;
+                case "selectionPercent": description = "Chance that an eligible house candidate also attempts a neighborhood. Zero disables neighborhoods."; break;
+                case "oneInWorlds": description = "One-in-N chance per world seed for this fixed site. Zero disables it."; break;
+                default: description = "One-in-N chance per " + ("oneInChunks".equals(frequencyKey) ? "chunk" : "eligible candidate") + ". Higher is rarer. Zero disables this feature.";
+                }
+                frequency = config.getInt(frequencyKey, category, frequency, 0, "selectionPercent".equals(frequencyKey) ? 100 : 1000000, description);
             }
             int attempts = defaultAttempts;
             if(this == ICE_SPIKE_CACHE || this == KEYHOLE_STONE || this == CAPSULE || this == SAFE || this == PINK_TREE
@@ -143,6 +149,11 @@ public class StructureConfig {
 
         public int frequency() { return rule.frequency; }
 
+        public boolean selectedInWorld(World world) {
+            return enabled(world) && (frequency() == 1
+                || new Random(world.getSeed() ^ (ordinal() * 0x9e3779b97f4a7c15L)).nextInt(frequency()) == 0);
+        }
+
         public int weight(World world, int cx, int cz) {
             return enabled(world) && acceptsChunk(world, cx, cz) ? frequency() : 0;
         }
@@ -151,6 +162,7 @@ public class StructureConfig {
         public int maximumY() { return rule.maximumY; }
         public boolean customHeight() { return rule.minimumY != 0 || rule.maximumY != 255; }
         public boolean acceptsHeight(int y) { return y >= rule.minimumY && y <= rule.maximumY; }
+        public boolean hasBiomeRestrictions() { return rule.biomes.length != 0; }
         public boolean acceptsBiome(BiomeGenBase biome) {
             return rule.biomes.length == 0 || biome != null && contains(rule.biomes, biome.biomeID);
         }

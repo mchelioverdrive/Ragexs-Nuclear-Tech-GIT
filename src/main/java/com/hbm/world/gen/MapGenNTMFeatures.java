@@ -1,7 +1,5 @@
 package com.hbm.world.gen;
 
-import java.util.Arrays;
-import java.util.List;
 import java.util.Random;
 
 import com.hbm.config.GeneralConfig;
@@ -9,6 +7,7 @@ import com.hbm.config.StructureConfig;
 import com.hbm.config.StructureConfig.Feature;
 import com.hbm.config.WorldConfig;
 import com.hbm.world.gen.component.BunkerComponents.BunkerStart;
+import com.hbm.world.gen.component.Component;
 import com.hbm.world.gen.component.CivilianFeatures.NTMHouse1;
 import com.hbm.world.gen.component.CivilianFeatures.NTMHouse2;
 import com.hbm.world.gen.component.CivilianFeatures.NTMLab1;
@@ -32,11 +31,11 @@ import net.minecraft.world.gen.structure.MapGenStructureIO;
 import net.minecraft.world.gen.structure.StructureComponent;
 import net.minecraft.world.gen.structure.StructureStart;
 import net.minecraft.world.gen.structure.StructureBoundingBox;
+import net.minecraftforge.common.BiomeDictionary;
+import net.minecraftforge.common.BiomeDictionary.Type;
 
 public class MapGenNTMFeatures extends MapGenStructure {
 	
-	private static final List<BiomeGenBase> WATER = Arrays.asList(BiomeGenBase.ocean, BiomeGenBase.river,
-		BiomeGenBase.frozenOcean, BiomeGenBase.frozenRiver, BiomeGenBase.deepOcean);
 	private static final Feature[] RUINS = {Feature.RUIN_1, Feature.RUIN_2, Feature.RUIN_3, Feature.RUIN_4};
 	private static final Feature[] DESERT = {Feature.DESERT_HOUSE_2, Feature.DESERT_HOUSE_1};
 	private static final Feature[] COMMON = {Feature.LAB_2, Feature.LAB_1, Feature.OFFICE, Feature.CORNER_OFFICE, Feature.RURAL_HOUSE};
@@ -65,10 +64,6 @@ public class MapGenNTMFeatures extends MapGenStructure {
 		return "NTMFeatures";
 	}
 	
-	/**
-	 * Checks if a structure can be spawned at coords, based off of chance and biome
-	 * (Good approach would probably be to only exclude ocean biomes through biomelist and rely on temperature and rainfall instead of biomegenbase, would allow for biomes o' plenty compat)
-	 */
 	@Override
 	protected boolean canSpawnStructureAtCoords(int chunkX, int chunkZ) {
 		selected = null;
@@ -80,8 +75,8 @@ public class MapGenNTMFeatures extends MapGenStructure {
 		int candidateZ = regionZ * size + random.nextInt(spread);
 		if(chunkX != candidateX || chunkZ != candidateZ) return false;
 		int x = (chunkX << 4) + 8, z = (chunkZ << 4) + 8;
-		if(WATER.contains(worldObj.getWorldChunkManager().getBiomeGenAt(x, z))) return false;
-		BiomeGenBase biome = worldObj.getBiomeGenForCoords(x, z);
+		BiomeGenBase biome = worldObj.getWorldChunkManager().getBiomeGenAt(x, z);
+		if(BiomeDictionary.isBiomeOfType(biome, Type.OCEAN)) return false;
 		selected = eligible(Feature.BUNKER, worldObj, biome, chunkX, chunkZ) && rand.nextInt(Feature.BUNKER.frequency()) == 0
 			? Feature.BUNKER : chooseSurface(worldObj, rand, biome, chunkX, chunkZ);
 		return selected != null;
@@ -100,18 +95,23 @@ public class MapGenNTMFeatures extends MapGenStructure {
 		int ruinWeight = WorldConfig.scatteredRuinOneIn > 0 ? total(RUINS, world, biome, chunkX, chunkZ) : 0;
 		if(ruinWeight > 0 && random.nextInt(WorldConfig.scatteredRuinOneIn) == 0)
 			return pick(RUINS, ruinWeight, world, biome, chunkX, chunkZ, random);
-		if(biome.heightVariation <= 0.25F && eligible(Feature.SILO, world, biome, chunkX, chunkZ)
+		if(eligible(Feature.SILO, world, biome, chunkX, chunkZ)
 				&& random.nextInt(Feature.SILO.frequency()) == 0) return Feature.SILO;
-		if(biome.temperature >= 1.0 && biome.rainfall == 0 && !(biome instanceof BiomeGenMesa))
-			return pick(DESERT, total(DESERT, world, biome, chunkX, chunkZ), world, biome, chunkX, chunkZ, random);
-		if(biome.temperature >= 0.25 && biome.temperature <= 0.3 && biome.rainfall >= 0.6 && biome.rainfall <= 0.9
-				&& eligible(Feature.WORKSHOP, world, biome, chunkX, chunkZ)
+		int desertWeight = total(DESERT, world, biome, chunkX, chunkZ);
+		if(desertWeight > 0) return pick(DESERT, desertWeight, world, biome, chunkX, chunkZ, random);
+		if(eligible(Feature.WORKSHOP, world, biome, chunkX, chunkZ)
 				&& random.nextInt(Feature.WORKSHOP.frequency()) == Feature.WORKSHOP.frequency() - 1) return Feature.WORKSHOP;
 		return pick(COMMON, total(COMMON, world, biome, chunkX, chunkZ), world, biome, chunkX, chunkZ, random);
 	}
 
 	private static boolean eligible(Feature feature, World world, BiomeGenBase biome, int cx, int cz) {
-		return feature.enabled(world) && feature.acceptsChunk(world, cx, cz) && feature.acceptsBiome(biome);
+		if(!feature.enabled(world) || !feature.acceptsChunk(world, cx, cz) || !feature.acceptsBiome(biome)) return false;
+		if(feature.hasBiomeRestrictions()) return true;
+		if(feature == Feature.DESERT_HOUSE_1 || feature == Feature.DESERT_HOUSE_2)
+			return BiomeDictionary.isBiomeOfType(biome, Type.SANDY) && BiomeDictionary.isBiomeOfType(biome, Type.HOT)
+				&& !(biome instanceof BiomeGenMesa);
+		if(feature == Feature.WORKSHOP) return BiomeDictionary.isBiomeOfType(biome, Type.CONIFEROUS);
+		return true;
 	}
 
 	private static int total(Feature[] features, World world, BiomeGenBase biome, int cx, int cz) {
@@ -189,11 +189,12 @@ public class MapGenNTMFeatures extends MapGenStructure {
 
 		@Override public void generateStructure(World world, Random random, StructureBoundingBox box) {
 			if(components.isEmpty()) return;
-			Feature feature = identify((StructureComponent) components.getFirst());
+			Component component = (Component) components.getFirst();
+			Feature feature = identify(component);
 			int x = (func_143019_e() << 4) + 8, z = (func_143018_f() << 4) + 8;
 			if(!feature.enabled(world) || !feature.acceptsBiome(world, x, z)) return;
-			if(feature.customHeight() && (!world.getChunkProvider().chunkExists(x >> 4, z >> 4)
-					|| !feature.acceptsHeight(world.getHeightValue(x, z)))) return;
+			if(!component.prepareSurface(world) || !feature.acceptsHeight(component.getSurfaceHeight())) return;
+			updateBoundingBox();
 			super.generateStructure(world, random, box);
 		}
 	}

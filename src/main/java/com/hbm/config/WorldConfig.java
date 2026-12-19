@@ -102,18 +102,18 @@ public class WorldConfig {
 	public static int dungeonStructure = 64;
 	public static int relayStructure = 500;
 	public static int satelliteStructure = 500;
-	public static int factoryStructure = 1000;
+	public static int factoryStructure = 512;
 	public static int dudStructure = 500;
 	public static int spaceshipStructure = 1000;
-	public static int barrelStructure = 5000;
+	public static int barrelStructure = 768;
 	public static int geyserWater = 3000;
 	public static int geyserChlorine = 3000;
 	public static int geyserVapor = 500;
 	public static int meteorStructure = 15000;
 	public static int capsuleStructure = 100;
 	public static int arcticStructure = 500;
-	public static int jungleStructure = 2000;
-	public static int pyramidStructure = 4000;
+	public static int jungleStructure = 768;
+	public static int pyramidStructure = 1024;
 
 	public static int broadcaster = 5000;
 	public static int minefreq = 64;
@@ -248,10 +248,10 @@ public class WorldConfig {
 		dungeonStructure = CommonConfig.createConfigInt(config, CATEGORY_DUNGEON, "4.04_dungeonSpawn", "One-in-N chance per eligible chunk for library dungeon. Higher is rarer. Zero disables generation.", 64);
 		relayStructure = CommonConfig.createConfigInt(config, CATEGORY_DUNGEON, "4.05_relaySpawn", "One-in-N chance per eligible chunk for relay. Higher is rarer. Zero disables generation.", 500);
 		satelliteStructure = CommonConfig.createConfigInt(config, CATEGORY_DUNGEON, "4.06_satelliteSpawn", "One-in-N chance per eligible chunk for satellite dish. Higher is rarer. Zero disables generation.", 500);
-		factoryStructure = CommonConfig.createConfigInt(config, CATEGORY_DUNGEON, "4.09_factorySpawn", "One-in-N chance per eligible chunk for factory. Higher is rarer. Zero disables generation.", 1000);
+		factoryStructure = CommonConfig.createConfigInt(config, CATEGORY_DUNGEON, "4.09_factorySpawn", "One-in-N chance per eligible chunk for factory. Higher is rarer. Zero disables generation.", 512);
 		if(config instanceof RtmConfiguration) ((RtmConfiguration) config).retire(CATEGORY_DUNGEON, "4.10_dudSpawn");
 		if(config instanceof RtmConfiguration) ((RtmConfiguration) config).retire(CATEGORY_DUNGEON, "4.11_spaceshipSpawn");
-		barrelStructure = CommonConfig.createConfigInt(config, CATEGORY_DUNGEON, "4.12_barrelSpawn", "One-in-N chance per eligible chunk for waste tank. Higher is rarer. Zero disables generation.", 5000);
+		barrelStructure = CommonConfig.createConfigInt(config, CATEGORY_DUNGEON, "4.12_barrelSpawn", "One-in-N chance per eligible chunk for waste tank. Higher is rarer. Zero disables generation.", 768);
 		if(config instanceof RtmConfiguration) ((RtmConfiguration) config).retire(CATEGORY_DUNGEON, "4.13_broadcasterSpawn");
 		if(config instanceof RtmConfiguration) ((RtmConfiguration) config).retire(CATEGORY_DUNGEON, "4.14_landmineSpawn");
 		radfreq = CommonConfig.createConfigInt(config, CATEGORY_DUNGEON, "4.15_radHotspotSpawn", "One-in-N chance per eligible chunk for radiation hotspot. Higher is rarer. Zero disables generation.", 5000);
@@ -262,8 +262,8 @@ public class WorldConfig {
 		if(config instanceof RtmConfiguration) ((RtmConfiguration) config).retire(CATEGORY_DUNGEON, "4.20_meteorSpawn");
 		capsuleStructure = CommonConfig.createConfigInt(config, CATEGORY_DUNGEON, "4.21_capsuleSpawn", "One-in-N chance per eligible chunk for landing capsule. Higher is rarer. Zero disables generation.", 100);
 		arcticStructure = CommonConfig.createConfigInt(config, CATEGORY_DUNGEON, "4.22_arcticVaultSpawn", "One-in-N chance per eligible chunk for arctic code vault. Higher is rarer. Zero disables generation.", 500);
-		jungleStructure = CommonConfig.createConfigInt(config, CATEGORY_DUNGEON, "4.23_jungleDungeonSpawn", "One-in-N chance per eligible chunk for jungle dungeon. Higher is rarer. Zero disables generation.", 2000);
-		pyramidStructure = CommonConfig.createConfigInt(config, CATEGORY_DUNGEON, "4.24_pyramidSpawn", "One-in-N chance per eligible chunk for pyramid. Higher is rarer. Zero disables generation.", 4000);
+		jungleStructure = CommonConfig.createConfigInt(config, CATEGORY_DUNGEON, "4.23_jungleDungeonSpawn", "One-in-N chance per eligible chunk for jungle dungeon. Higher is rarer. Zero disables generation.", 768);
+		pyramidStructure = CommonConfig.createConfigInt(config, CATEGORY_DUNGEON, "4.24_pyramidSpawn", "One-in-N chance per eligible chunk for pyramid. Higher is rarer. Zero disables generation.", 1024);
 
 		final String CATEGORY_METEOR = CommonConfig.CATEGORY_METEORS;
 		enableMeteorStrikes = CommonConfig.createConfigBool(config, CATEGORY_METEOR, "5.00_enableMeteorStrikes", "Allow falling meteor entities to continue on the server. Automatic ambient meteor spawning is inactive.", true);
