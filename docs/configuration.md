@@ -88,7 +88,7 @@ The category paths below appear in lower case in the generated file. Most contro
 
 Naturally generated slices and candidates use the same gates during normal chunk population and when a pregenerator invokes that population pipeline. Previously populated chunks are kept. RTM has no structure retrogen pass. Creative structure wands, operator placements, spawn eggs, and sites built as part of an explicitly started gameplay encounter use their own entry points.
 
-Land structures check their actual foundations for surface water, including ice over water. Scattered and legacy buildings align once before their first slice. Settlements and natural Wretch camps still grade their building pads and roads. Offshore rigs require open ocean water and seabed supports. Ocean temples require water across the temple footprint. An explicit biome allowlist can replace the default theme for legacy sites, scattered desert houses and workshops, and landing capsules. The generator's land or maritime requirement still applies.
+Scattered buildings, legacy sites, settlements, and Overworld templates check their full footprints for ocean biomes, surface water, unstable footing, and terrain relief before writing blocks. Surface water includes ice over water. Scattered and legacy starts reserve their footprints before the first population window. Settlements and natural Wretch camps grade their building pads and roads. Offshore rigs require open ocean water and seabed supports. Ocean temples require water across the temple footprint. An explicit biome allowlist can replace the default theme for legacy sites, scattered desert houses and workshops, and landing capsules. The land or maritime requirement still applies.
 
 Placement can preview missing base terrain with vanilla Overworld and Superflat generators. With other terrain providers, surveyed footprints must already be loaded.
 
@@ -119,7 +119,13 @@ RTM chooses one candidate chunk per 8 × 8 chunk region. Each eligible site roll
 
 Each site has its own `enabled`, `oneInCandidates`, spacing, height, and biome controls. Zero frequency disables that site. The sites follow the structures `mapFeatures` policy. Pine Ridge uses the dungeons master switch and applies its height limits to the buried lab floor. Its surface station leads to the lab by ladder. Surface templates grade their foundations and place roads and walkways with the buildings. Site chests use the existing configurable item pools and `lootAmountFactor`.
 
-The bundled templates use the RTM NBT structure format. With Node.js installed, run `node tools/build_overworld_sites.mjs` to regenerate them or add `--check` to compare the checked-in templates with their source.
+The bundled templates use the RTM NBT structure format. With Node.js installed, run `node tools/build_overworld_sites.mjs` to regenerate the current layouts or add `--check` to compare them with their source. Use `--site=residential-suburbs-v2` or `--site=great-pyramids-v2` to select one template. The previous suburb and pyramid assets remain available for pending starts recorded by older saves.
+
+### Massive pyramid
+
+`worldgen.dungeons.massivepyramid` controls the royal necropolis. `minimumSpacingChunks` defaults to a seed-shifted 32-chunk grid and enforces the same minimum distance from recorded pyramids. `oneInChunks` defaults to one roll in 16 on that grid. These settings yield a candidate per 16,384 chunks on average before terrain admission. The full footprint must support a dry desert foundation at Y55–81. The foundation sets the base size and height, with the natural apex fixed at Y127.
+
+The creative Massive Pyramid Structure Wand uses a fixed 64-block rise and places through the save-backed work queue. Select the center of the base to place it. At 0° its entrance faces south. Forced placement works in other biomes and adjusts the foundation when necessary to fit the dimension's build height.
 
 ### Glaciers
 
@@ -156,11 +162,11 @@ The startup categories under `entities.mythology` are `minotaur`, `goldenram`, `
 | --- | --- |
 | Minotaur | New underground Overworld labyrinths. Weight is the chance out of 100 for a labyrinth to have a guardian. The separate `worldgen.dungeons.minotaurlabyrinth` settings control labyrinth generation and default to one candidate per 240 eligible chunks. |
 | Golden Ram | A rare surface encounter in the Overworld. Weight is the chance out of 240 for a spawn attempt every 600 ticks. The attempt requires clear grass in a loaded area near a player. |
-| Cetus | Oceans and sufficiently deep coastlines. Weight is relative to other water creatures. |
-| Charybdis | Deep ocean water. Weight is relative to other water creatures. |
+| Cetus | Deep, open ocean with room for the full body. One chance in 120 every 1,200 ticks to try a spawn, with 384-block separation by default. |
+| Charybdis | Deep, open ocean with clear water around the whirlpool. One chance in 180 every 1,200 ticks to try a spawn, with 512-block separation by default. |
 | Chimera | Exposed mountains, mesas and rocky shores, plus netherrack in the Nether. Weight is relative to other hostile mobs. |
 
-Shear a grounded Golden Ram for one Golden Fleece. Fleece regrows after 48,000 loaded grazing ticks by default. In a crafting grid, combine one fleece with an ordinary golden apple to make an enchanted golden apple. Minotaur charge damage to weak obstacles and Cetus damage to weak coastal blocks each have a separate toggle and require `mobGriefing`. Charybdis has configurable whirlpool range, strength, and duration. Chimera venom has a separate toggle and duration.
+Shear a grounded Golden Ram for one Golden Fleece. Fleece regrows after 48,000 loaded grazing ticks by default. In a crafting grid, combine one fleece with an ordinary golden apple to make an enchanted golden apple. Minotaur charge damage to weak obstacles and Cetus damage to weak coastal blocks each have a separate toggle and require `mobGriefing`. Cetus and Charybdis roll independently of ordinary water mobs. Each roll can add one creature when a candidate site passes all habitat checks. Set `spawnAttemptChance` to the reciprocal chance for each roll or to zero to disable rolls, and use `minimumSeparation` for the radius around living creatures and reserved natural encounter sites. Natural sites stay reserved while the owner is alive across chunk unloads and saves. For these two species, the existing `spawnWeight` remains an enable switch. Charybdis has configurable whirlpool radius, strength, and duration. New configurations default to an 11.5-block radius. Existing radius settings are preserved. Chimera venom has a separate toggle and duration.
 
 ### Underworld
 
@@ -217,6 +223,10 @@ Transport requires a normal respawn. Vanilla Hardcore retains its usual death ha
 
 Each applicable item has its own category under `food_aftereffects` in `config/hbm.cfg`. The categories cover the Flesh Burger, Chicken Nugget, canned pizza, hotdogs and Chinese food, and the Smart, Creature, Red Bomb and Overcharge energy drinks.
 
+The `food_aftereffects.mcdonalds` category controls the restaurant menu's nausea, weakness and hunger. Bottled water and plain apple slices are exempt. Restaurant employees use the vanilla villager trade screen. Right-click a paid takeout order to open it. Each order has a one-in-five chance of containing the requested serving.
+
+The default Meat Processing Plant recipes include two Flesh for two Processed Human Meat and one Animal Fat. Servers with a custom `hbmMeatProcessing.json` can copy the new recipe from the default template or add equivalent entries using `hbm:item.flesh`, `hbm:item.processed_human_meat` and `hbm:item.animal_fat`.
+
 Set `nauseaSeconds`, `weaknessSeconds`, `hungerSeconds`, or `fatigueSeconds` to control each item's level I effects. Fatigue uses vanilla Mining Fatigue. Durations range from 0 to 300 seconds. Set a duration to 0 to disable that effect for the item. Restart to apply changes to future consumptions.
 
 Aftereffects take hold about 30 real-world minutes after consumption or when the player next wakes from completed bed sleep, whichever comes first. An effect that becomes due offline takes hold when the player returns. Each potion type retains its first pending dose and deadline. Repeated consumption adds no duration or levels to that pending dose, and stronger active effects take precedence.
@@ -246,7 +256,7 @@ The existing `worldgen.structures.settlements` frequencies and switches support 
 | `maximumWorkPerTick` | 3072 | Per-world placement budget. Each placement or verification uses four units and each surveyed column uses 64. |
 | `generationDiagnostics` | `false` | Log queue transitions, bounds, chunk counts, placement totals, recoverable writes, and unresolved positions with expected and observed metadata. |
 
-Find the six structure wands in the RNTM consumables and tools tab in Creative mode. Right-click the top of a block at the intended driveway or access entrance to queue forced placement. A building extends south at 0° and its entrance faces north. The Road Wand starts on the selected block and extends south at 0°. Sneak-right-click a block to cycle variants. Right-click in air to rotate 90° clockwise. With the Road Wand, sneak-right-click in air to cycle road types. The tooltip shows the selected settings.
+Find the settlement structure wands in the RNTM consumables and tools tab in Creative mode. Right-click the top of a block at the intended driveway or access entrance to queue forced placement. A settlement building extends south at 0° and its entrance faces north. The Road Wand starts on the selected block and extends south at 0°. Sneak-right-click a block to cycle variants. Right-click in air to rotate 90° clockwise. With the Road Wand, sneak-right-click in air to cycle road types. The tooltip shows the selected settings.
 
 Wands load the required chunks, excavate and fill the footprint, and replace obstructions, including liquids and existing blocks or inventories inside the construction volume. They work with natural spawning disabled and respect spawn protection and world bounds. Use the wand once and follow the chat progress. Pending requests and unfinished construction resume from world and chunk saves.
 

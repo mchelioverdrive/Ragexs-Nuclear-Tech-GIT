@@ -76,7 +76,7 @@ abstract public class Component extends StructureComponent {
 
 	public boolean prepareSurface(World world) {
 		if(hpos != -1) return hpos >= 0;
-		int height = StructureSiteTerrain.dryAverage(world, boundingBox);
+		int height = StructureSiteTerrain.landAverage(world, boundingBox, maximumSurfaceRise(), 4);
 		if(height < 0 || boundingBox.minY + height - surfaceAnchorY() < 1
 				|| boundingBox.maxY + height - surfaceAnchorY() >= world.getActualHeight()) {
 			hpos = -2;
@@ -88,6 +88,7 @@ abstract public class Component extends StructureComponent {
 	}
 
 	protected int surfaceAnchorY() { return boundingBox.minY; }
+	protected int maximumSurfaceRise() { return 8; }
 
 	public int getSurfaceHeight() { return hpos; }
 	

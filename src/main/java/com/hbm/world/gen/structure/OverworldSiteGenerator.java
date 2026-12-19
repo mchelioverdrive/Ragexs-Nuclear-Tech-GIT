@@ -64,7 +64,8 @@ public final class OverworldSiteGenerator implements IWorldGenerator {
         Site(Feature feature, String name, Predicate<BiomeGenBase> biome) {
             this.feature = feature;
             this.biome = biome;
-            definition = new Definition("RTMSite/" + name, new ResourceLocation(RefStrings.MODID, "structures/sites/" + name + ".nbt"),
+            String layout = feature == Feature.GREAT_PYRAMIDS || feature == Feature.RESIDENTIAL_SUBURBS ? name + "-v2" : name;
+            definition = new Definition("RTMSite/" + name, new ResourceLocation(RefStrings.MODID, "structures/sites/" + layout + ".nbt"),
                 0, 1, 8, 8, HeightStrategy.GRADED_SURFACE, 0, biome, null, feature);
         }
     }
@@ -127,7 +128,7 @@ public final class OverworldSiteGenerator implements IWorldGenerator {
             int width = site.definition.width(), length = site.definition.length();
             for(int dz = 0; dz < length; dz += 4) for(int dx = 0; dx < width; dx += 4) {
                 BiomeGenBase biome = worldObj.getWorldChunkManager().getBiomeGenAt(x - width / 2 + dx, z - length / 2 + dz);
-                if(!site.biome.test(biome) || !site.feature.acceptsBiome(biome)) return false;
+                if(StructureSiteTerrain.isOcean(biome) || !site.biome.test(biome) || !site.feature.acceptsBiome(biome)) return false;
             }
             return true;
         }

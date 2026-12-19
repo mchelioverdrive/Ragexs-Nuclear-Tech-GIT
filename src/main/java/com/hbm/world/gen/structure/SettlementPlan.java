@@ -23,31 +23,43 @@ final class SettlementPlan {
 
     Column addColumn(int x, int y, int z, State surface, int clearance) {
         Column column = new Column(x, y, z, surface, clearance);
+        addColumn(column);
+        return column;
+    }
+
+    void addColumn(Column column) {
+        int x = column.x, z = column.z;
         if(columns.put(ChunkCoordIntPair.chunkXZ2Int(x, z), column) != null)
             throw new IllegalStateException("Overlapping settlement columns at " + x + ", " + z);
-        return column;
     }
 
     static final class State {
         final Block block;
         final int meta;
         final String[] sign;
+        final String lootPool;
 
         State(Block block, int meta) { this(block, meta, null); }
 
         State(Block block, int meta, String[] sign) {
+            this(block, meta, sign, null);
+        }
+
+        State(Block block, int meta, String[] sign, String lootPool) {
             this.block = block;
             this.meta = meta;
             this.sign = sign;
+            this.lootPool = lootPool;
         }
     }
 
-    static final class Column {
+    static class Column {
         final int x, y, z;
         final State surface;
         int bottom, top;
         private State[] layers;
         String livestock;
+        int spawnLayer = 1;
 
         Column(int x, int y, int z, State surface, int clearance) {
             this.x = x;
@@ -58,7 +70,7 @@ final class SettlementPlan {
         }
 
         void set(int layer, State state) {
-            int index = layer - MIN_LAYER;
+            int index = layer - minimumLayer();
             if(layers == null) layers = new State[Math.max(12, index + 1)];
             if(index >= layers.length) layers = java.util.Arrays.copyOf(layers, index + 1);
             layers[index] = state;
@@ -67,11 +79,18 @@ final class SettlementPlan {
         }
 
         State at(int layer) {
-            int index = layer - MIN_LAYER;
-            if(layers != null && index >= 0 && index < layers.length && layers[index] != null) return layers[index];
+            State authored = authored(layer);
+            if(authored != null) return authored;
             if(layer == 0) return surface;
             return layer >= bottom ? AIR : null;
         }
+
+        State authored(int layer) {
+            int index = layer - minimumLayer();
+            return layers != null && index >= 0 && index < layers.length ? layers[index] : null;
+        }
+
+        int minimumLayer() { return MIN_LAYER; }
     }
 
     static final class Plot {
@@ -146,6 +165,10 @@ final class SettlementPlan {
 
         void sign(int x, int y, int z, int localDirection, String... lines) {
             columns[x + halfWidth][z].set(y, new State(Blocks.wall_sign, COMPASS[rotated(localDirection)].ordinal(), lines));
+        }
+
+        void chest(int x, int y, int z, int localDirection, String pool) {
+            columns[x + halfWidth][z].set(y, new State(Blocks.chest, COMPASS[rotated(localDirection)].ordinal(), null, pool));
         }
 
         void livestock(int x, int z, String type) { columns[x + halfWidth][z].livestock = type; }

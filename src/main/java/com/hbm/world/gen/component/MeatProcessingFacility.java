@@ -4,6 +4,7 @@ import java.util.Random;
 
 import com.hbm.blocks.ModBlocks;
 import com.hbm.config.StructureConfig.Feature;
+import com.hbm.world.gen.structure.StructureSiteTerrain;
 
 import net.minecraft.init.Blocks;
 import net.minecraft.world.World;
@@ -23,7 +24,7 @@ public final class MeatProcessingFacility extends Component {
     }
 
     @Override public boolean addComponentParts(World world, Random random, StructureBoundingBox box) {
-        if(hpos < 0 && !survey(world, box)) return false;
+        if(!prepareSurface(world)) return false;
         fillWithAir(world, box, 0, 1, 0, WIDTH - 1, ROOF, DEPTH - 1);
         placeFoundationUnderneath(world, Blocks.stonebrick, 0, 0, 0, WIDTH - 1, DEPTH - 1, -1, box);
         fillWithBlocks(world, box, 0, 0, 0, 12, 0, 11, ModBlocks.concrete, ModBlocks.concrete, false);
@@ -51,24 +52,13 @@ public final class MeatProcessingFacility extends Component {
         return true;
     }
 
-    private boolean survey(World world, StructureBoundingBox box) {
-        if(!box.isVecInside(boundingBox.minX, 64, boundingBox.minZ)
-                || !box.isVecInside(boundingBox.maxX, 64, boundingBox.maxZ)) return false;
-        int lowest = 255;
-        int highest = 0;
-        for(int x = boundingBox.minX; x <= boundingBox.maxX; x++) {
-            for(int z = boundingBox.minZ; z <= boundingBox.maxZ; z++) {
-                int y = world.getTopSolidOrLiquidBlock(x, z);
-                if(y < world.provider.getAverageGroundLevel() - 2 || y > 255 - ROOF
-                        || world.getBlock(x, y, z).getMaterial().isLiquid()
-                        || world.getBlock(x, y - 1, z).getMaterial().isLiquid()) return false;
-                lowest = Math.min(lowest, y);
-                highest = Math.max(highest, y);
-                if(highest - lowest > 2) return false;
-            }
+    @Override public boolean prepareSurface(World world) {
+        if(hpos != -1) return hpos >= 0;
+        int floor = StructureSiteTerrain.landAverage(world, boundingBox, 2, 4) - 1;
+        if(floor < 0 || floor + ROOF >= world.getActualHeight() || !Feature.MEAT_PROCESSING_FACILITY.acceptsHeight(floor)) {
+            hpos = -2;
+            return false;
         }
-        int floor = highest - 1;
-        if(!Feature.MEAT_PROCESSING_FACILITY.acceptsHeight(floor)) return false;
         hpos = floor;
         boundingBox.offset(0, hpos - boundingBox.minY, 0);
         return true;

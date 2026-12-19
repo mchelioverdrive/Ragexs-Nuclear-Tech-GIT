@@ -78,7 +78,8 @@ public class StructureConfig {
         MEAT_PROCESSING_FACILITY(STRUCTURES, "scattered.meatProcessingFacility", 1, "weight"),
         UNDERGROUND_RESEARCH(DUNGEONS, "underground.researchFacility", 6, "oneInCandidates"),
         LAND_OIL_WELL(STRUCTURES, "landOilWell", 4, "oneInChunks"),
-        OFFSHORE_OIL_RIG(STRUCTURES, "offshoreOilRig", 4, "oneInChunks");
+        OFFSHORE_OIL_RIG(STRUCTURES, "offshoreOilRig", 4, "oneInChunks"),
+        MASSIVE_PYRAMID(DUNGEONS, "massivePyramid", 16, "oneInChunks");
 
         public final String category;
         private final String family, frequencyKey;
@@ -101,7 +102,7 @@ public class StructureConfig {
             this.frequencyKey = frequencyKey;
             this.defaultAttempts = attempts;
             this.externalToggle = externalToggle;
-            this.rule = new Rule(true, frequency, attempts, 0, 255, 0, new int[0], new int[0]);
+            this.rule = new Rule(true, frequency, attempts, 0, 255, "massivePyramid".equals(name) ? 32 : 0, new int[0], new int[0]);
         }
 
         void load(Configuration config) {
@@ -133,7 +134,7 @@ public class StructureConfig {
             if(this != OCEAN_TEMPLE && this != MARTIAN_BASE && this != POWDER_CACHES && this != STAPLER_CABIN
                 && this != GHAST_ARENA && this != GOLEM_ARENA && this != ENDERMAN_ARENA && this != GARDENER_NEST && this != WRETCH_CAMP
                 && this != RESTAURANT && this != STORE && this != DATA_CENTER && this != FARM && this != HOUSE && this != NEIGHBORHOOD) {
-                spacing = config.getInt("minimumSpacingChunks", category, 0, 0, 1024,
+                spacing = config.getInt("minimumSpacingChunks", category, this == MASSIVE_PYRAMID ? 32 : 0, 0, 1024,
                     "Minimum horizontal chunk spacing between eligible anchors of this feature. Positive values restrict anchors to a seed-shifted grid; zero leaves native spacing.");
             }
             int[] dimensions = CommonConfig.createConfigIntList(config, category, "allowedDimensions",
@@ -155,6 +156,7 @@ public class StructureConfig {
         }
 
         public int frequency() { return rule.frequency; }
+        public int minimumSpacingBlocks() { return rule.spacing * 16; }
 
         public boolean selectedInWorld(World world) {
             return enabled(world) && (frequency() == 1

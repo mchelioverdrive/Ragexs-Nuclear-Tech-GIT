@@ -4,10 +4,16 @@ import net.minecraft.world.World;
 import net.minecraft.world.chunk.IChunkProvider;
 import net.minecraft.world.chunk.storage.AnvilChunkLoader;
 import net.minecraft.world.gen.ChunkProviderServer;
+import net.minecraft.world.gen.structure.StructureBoundingBox;
 
 /** A start must leave every one of its vanilla population windows available. */
-final class StructurePopulation {
+public final class StructurePopulation {
     private StructurePopulation() { }
+
+    public static boolean untouchedFootprint(World world, StructureBoundingBox footprint, StructureBoundingBox window) {
+        return untouchedWindows(world, (footprint.minX - 8) >> 4, (footprint.minZ - 8) >> 4,
+            (footprint.maxX - 8) >> 4, (footprint.maxZ - 8) >> 4, (window.minX - 8) >> 4, (window.minZ - 8) >> 4);
+    }
 
     static boolean untouched(World world, int chunkX, int chunkZ, int currentX, int currentZ) {
         return untouchedWindows(world, chunkX - 2, chunkZ - 2, chunkX + 1, chunkZ + 1, currentX, currentZ);

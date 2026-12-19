@@ -10,6 +10,7 @@ public enum SettlementKind {
     DATA_CENTER("data_center", "small", "medium", "large"),
     FARM("farm", "wheat", "vegetables", "livestock", "industrial", "orchard"),
     HOUSE("suburban_house", "ranch", "two_story", "brick", "attached_garage", "detached_garage", "basement"),
+    MASSIVE_PYRAMID("massive_pyramid", "royal_necropolis"),
     ROAD("road", "straight", "curve", "three_way", "four_way", "slope", "dead_end", "cul_de_sac");
 
     private final String id;
@@ -43,6 +44,7 @@ public enum SettlementKind {
         case DATA_CENTER: return config.dataCenters ? config.dataCenterRarity : 0;
         case FARM: return config.farms ? config.farmRarity : 0;
         case HOUSE: return config.houses ? config.houseRarity : 0;
+        case MASSIVE_PYRAMID: return Feature.MASSIVE_PYRAMID.frequency();
         default: return 0;
         }
     }

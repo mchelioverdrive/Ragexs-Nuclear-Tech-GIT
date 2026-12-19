@@ -290,7 +290,7 @@ public class HbmWorldGen implements IWorldGenerator {
 					BiomeGenBase siteBiome = world.getWorldChunkManager().getBiomeGenAt(x, z);
 					if(!Feature.CAPSULE.acceptsBiome(siteBiome) || !Feature.CAPSULE.hasBiomeRestrictions()
 							&& !BiomeDictionary.isBiomeOfType(siteBiome, BiomeDictionary.Type.BEACH)) continue;
-					int y = StructureSiteTerrain.drySurface(world, x, z) - 4;
+					int y = StructureSiteTerrain.landSurface(world, x, z) - 4;
 					if(!Feature.CAPSULE.acceptsHeight(y) || !world.getBlock(x, y + 1, z).getMaterial().blocksMovement()) continue;
 					world.setBlock(x, y, z, ModBlocks.soyuz_capsule, 3, 2);
 					TileEntitySoyuzCapsule cap = (TileEntitySoyuzCapsule) world.getTileEntity(x, y, z);
@@ -339,7 +339,7 @@ public class HbmWorldGen implements IWorldGenerator {
 	}
 
 	private static void generateSafe(World world, Random rand, int i, int j) {
-		int x = i + rand.nextInt(16), z = j + rand.nextInt(16), y = StructureSiteTerrain.drySurface(world, x, z);
+		int x = i + rand.nextInt(16), z = j + rand.nextInt(16), y = StructureSiteTerrain.landSurface(world, x, z);
 		if(!Feature.SAFE.acceptsBiome(world, x, z) || !Feature.SAFE.acceptsHeight(y)
 				|| !world.getBlock(x, y - 1, z).isSideSolid(world, x, y - 1, z, ForgeDirection.UP)) return;
 		world.setBlock(x, y, z, ModBlocks.safe, rand.nextInt(4) + 2, 2);

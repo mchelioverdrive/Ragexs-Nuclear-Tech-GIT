@@ -11,6 +11,7 @@ import com.hbm.config.StructureConfig;
 import com.hbm.config.StructureConfig.Feature;
 import com.hbm.config.WorldConfig;
 import com.hbm.world.dungeon.AncientTomb;
+import com.hbm.world.dungeon.AncientTombV1;
 import com.hbm.world.dungeon.Antenna;
 import com.hbm.world.dungeon.ArcticVault;
 import com.hbm.world.dungeon.Barrel;
@@ -45,7 +46,7 @@ public class LegacyStructureGenerator implements IWorldGenerator {
 		RADIO(-1, 10, 0, 25), ANTENNA(0, 2, 0, 2), ATOM(0, 40, 0, 33),
 		LIBRARY(0, 8, 0, 10), RELAY(0, 11, 0, 15), SATELLITE(0, 24, 0, 30),
 		FACTORY(0, 19, 0, 29), BARREL(0, 4, 0, 6), VAULT(-5, 5, -5, 5),
-		TOMB(-29, 29, -29, 29), JUNGLE(-62, 38, -62, 38);
+		TOMB(-AncientTomb.RADIUS, AncientTomb.RADIUS, -AncientTomb.RADIUS, AncientTomb.REACH), JUNGLE(-62, 38, -62, 38);
 
 		final int minX, maxX, minZ, maxZ;
 		final Feature feature = Feature.valueOf(name());
@@ -74,7 +75,7 @@ public class LegacyStructureGenerator implements IWorldGenerator {
 		}
 
 		boolean accepts(BiomeGenBase biome) {
-			if(!feature.acceptsBiome(biome) || BiomeDictionary.isBiomeOfType(biome, Type.OCEAN)) return false;
+			if(!feature.acceptsBiome(biome) || StructureSiteTerrain.isOcean(biome)) return false;
 			if(feature.hasBiomeRestrictions()) return true;
 			switch(this) {
 			case RADIO: return BiomeDictionary.isBiomeOfType(biome, Type.PLAINS) || BiomeDictionary.isBiomeOfType(biome, Type.SANDY);
@@ -181,6 +182,8 @@ public class LegacyStructureGenerator implements IWorldGenerator {
 		private int anchorX, anchorZ, groundY, libraryY;
 		private long seed;
 		private boolean heightSet, surveyedFoundation;
+		private boolean modernTomb = true;
+		private long completedWindows;
 		private transient SoftReference<Map<Long, List<RecordingStructureWorld.Placement>>> layout;
 
 		public Component() { }
@@ -203,6 +206,8 @@ public class LegacyStructureGenerator implements IWorldGenerator {
 			nbt.setLong("seed", seed);
 			nbt.setBoolean("heightSet", heightSet);
 			nbt.setBoolean("surveyedFoundation", surveyedFoundation);
+			nbt.setLong("completedWindows", completedWindows);
+			if(kind == Kind.TOMB) nbt.setBoolean("modernTomb", modernTomb);
 		}
 
 		@Override
@@ -215,13 +220,17 @@ public class LegacyStructureGenerator implements IWorldGenerator {
 			seed = nbt.getLong("seed");
 			heightSet = nbt.getBoolean("heightSet");
 			surveyedFoundation = nbt.getBoolean("surveyedFoundation");
+			completedWindows = nbt.getLong("completedWindows");
+			modernTomb = nbt.hasKey("modernTomb") ? nbt.getBoolean("modernTomb") : !heightSet;
 		}
 
 		@Override
 		public boolean addComponentParts(World world, Random ignored, StructureBoundingBox box) {
+			long window = StructureSiteTerrain.windowBit(boundingBox, box);
+			if((completedWindows & window) != 0) return true;
 			if(kind.rarity() <= 0 || !kind.feature.enabled(world) || !StructureConfig.allowsLegacySites(world)) return true;
 			if(!kind.feature.acceptsBiome(world, anchorX, anchorZ)) return true;
-			if(!heightSet) survey(world);
+			if(!heightSet) survey(world, box);
 			if(groundY < 0) return true;
 			int anchorY = kind == Kind.LIBRARY ? libraryY : kind == Kind.VAULT ? 16 + new Random(seed).nextInt(32)
 				: kind == Kind.JUNGLE ? 20 : groundY;
@@ -243,7 +252,10 @@ public class LegacyStructureGenerator implements IWorldGenerator {
 				case FACTORY: new Factory().generate(recording, random, anchorX, groundY, anchorZ); break;
 				case BARREL: new Barrel().generate(recording, random, anchorX, groundY, anchorZ); break;
 				case VAULT: new ArcticVault().trySpawn(recording, anchorX, 16 + random.nextInt(32), anchorZ); break;
-				case TOMB: new AncientTomb().build(recording, random, anchorX, groundY, anchorZ); break;
+				case TOMB:
+					if(modernTomb) new AncientTomb().build(recording, random, anchorX, groundY, anchorZ);
+					else new AncientTombV1().build(recording, random, anchorX, groundY, anchorZ);
+					break;
 				case JUNGLE:
 					for(int y = 20; y <= 28; y += 4) {
 						JungleDungeon jungle = CellularDungeonFactory.createJungle();
@@ -260,21 +272,30 @@ public class LegacyStructureGenerator implements IWorldGenerator {
 			if(surveyedFoundation && kind != Kind.LIBRARY && kind != Kind.VAULT && kind != Kind.JUNGLE)
 				RecordingStructureWorld.placeSurfaceSlice(world, box, blocks, groundY);
 			else RecordingStructureWorld.placeSlice(world, box, blocks);
+			completedWindows |= window;
 			return true;
 		}
 
-		private void survey(World world) {
-			StructureBoundingBox footprint = kind == Kind.JUNGLE
-				? new StructureBoundingBox(anchorX, 0, anchorZ, anchorX, 255, anchorZ) : boundingBox;
-			groundY = StructureSiteTerrain.dryAverage(world, footprint);
+		private void survey(World world, StructureBoundingBox window) {
+			heightSet = true;
+			if(!StructurePopulation.untouchedFootprint(world, boundingBox, window)) {
+				groundY = -1;
+				return;
+			}
+			boolean buried = kind == Kind.JUNGLE || kind == Kind.LIBRARY || kind == Kind.VAULT;
+			groundY = StructureSiteTerrain.landAverage(world, boundingBox, buried ? 24 : 8,
+				kind == Kind.JUNGLE ? 34 : kind == Kind.VAULT ? 50 : 4);
 			if(groundY >= 0 && kind == Kind.LIBRARY) {
 				int min = Math.max(6, kind.feature.minimumY());
 				int max = Math.min(groundY - 9, kind.feature.maximumY());
 				if(min > max) groundY = -1;
 				else libraryY = min + new Random(seed).nextInt(max - min + 1);
 			}
+			int y = kind == Kind.LIBRARY ? libraryY : kind == Kind.VAULT ? 16 + new Random(seed).nextInt(32)
+				: kind == Kind.JUNGLE ? 20 : groundY;
+			if(kind == Kind.TOMB && (groundY < 10 || groundY - 1 + AncientTomb.RADIUS >= world.getActualHeight())) groundY = -1;
+			if(groundY >= 0 && (!kind.feature.acceptsHeight(y) || !StructureSiteTerrain.reserveLand(world, boundingBox))) groundY = -1;
 			surveyedFoundation = true;
-			heightSet = true;
 		}
 	}
 }

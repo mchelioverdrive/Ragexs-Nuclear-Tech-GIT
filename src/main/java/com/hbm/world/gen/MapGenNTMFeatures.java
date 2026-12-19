@@ -22,6 +22,8 @@ import com.hbm.world.gen.component.RuinFeatures.NTMRuin2;
 import com.hbm.world.gen.component.RuinFeatures.NTMRuin3;
 import com.hbm.world.gen.component.RuinFeatures.NTMRuin4;
 import com.hbm.world.gen.component.SiloComponent;
+import com.hbm.world.gen.structure.StructureSiteTerrain;
+import com.hbm.world.gen.structure.StructurePopulation;
 
 import net.minecraft.world.World;
 import net.minecraft.world.biome.BiomeGenBase;
@@ -78,7 +80,7 @@ public class MapGenNTMFeatures extends MapGenStructure {
 		if(chunkX != candidateX || chunkZ != candidateZ) return false;
 		int x = (chunkX << 4) + 8, z = (chunkZ << 4) + 8;
 		BiomeGenBase biome = worldObj.getWorldChunkManager().getBiomeGenAt(x, z);
-		if(BiomeDictionary.isBiomeOfType(biome, Type.OCEAN)) return false;
+		if(StructureSiteTerrain.isOcean(biome)) return false;
 		selected = eligible(Feature.BUNKER, worldObj, biome, chunkX, chunkZ) && rand.nextInt(Feature.BUNKER.frequency()) == 0
 			? Feature.BUNKER : chooseSurface(worldObj, rand, biome, chunkX, chunkZ);
 		return selected != null;
@@ -148,6 +150,8 @@ public class MapGenNTMFeatures extends MapGenStructure {
 	}
 
 	public static class Start extends StructureStart {
+		private long completedWindows;
+		private boolean surveyed, rejected;
 		
 		public Start() {}
 		
@@ -191,17 +195,39 @@ public class MapGenNTMFeatures extends MapGenStructure {
 
 		@Override public boolean isSizeableStructure() { return !components.isEmpty(); }
 
+		@Override public void func_143022_a(net.minecraft.nbt.NBTTagCompound nbt) {
+			nbt.setLong("RTMWindows", completedWindows);
+			nbt.setBoolean("RTMSurveyed", surveyed);
+			nbt.setBoolean("RTMRejected", rejected);
+		}
+
+		@Override public void func_143017_b(net.minecraft.nbt.NBTTagCompound nbt) {
+			completedWindows = nbt.getLong("RTMWindows");
+			surveyed = nbt.getBoolean("RTMSurveyed");
+			rejected = nbt.getBoolean("RTMRejected");
+		}
+
 		@Override public void generateStructure(World world, Random random, StructureBoundingBox box) {
-			if(components.isEmpty()) return;
+			if(components.isEmpty() || rejected) return;
 			Component component = (Component) components.getFirst();
+			long window = StructureSiteTerrain.windowBit(component.getBoundingBox(), box);
+			if((completedWindows & window) != 0) return;
 			Feature feature = identify(component);
 			int x = (func_143019_e() << 4) + 8, z = (func_143018_f() << 4) + 8;
 			if(!feature.enabled(world) || !feature.acceptsBiome(world, x, z)) return;
-			if(feature != Feature.MEAT_PROCESSING_FACILITY) {
-				if(!component.prepareSurface(world) || !feature.acceptsHeight(component.getSurfaceHeight())) return;
+			if(!surveyed) {
+				boolean previouslyPlaced = component.getSurfaceHeight() >= 0;
+				surveyed = true;
+				if(!previouslyPlaced && !StructurePopulation.untouchedFootprint(world, component.getBoundingBox(), box)
+						|| !component.prepareSurface(world) || !feature.acceptsHeight(component.getSurfaceHeight())
+						|| !previouslyPlaced && !StructureSiteTerrain.reserveLand(world, component.getBoundingBox())) {
+					rejected = true;
+					return;
+				}
 				updateBoundingBox();
 			}
 			super.generateStructure(world, random, box);
+			completedWindows |= window;
 		}
 	}
 }

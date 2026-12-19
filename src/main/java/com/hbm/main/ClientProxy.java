@@ -907,6 +907,7 @@ public class ClientProxy extends ServerProxy {
 		RenderingRegistry.registerEntityRenderingHandler(EntityUFO.class, new RenderUFO());
 		RenderingRegistry.registerEntityRenderingHandler(EntityUAP.class, new RenderUAP());
 		RenderingRegistry.registerEntityRenderingHandler(EntitySiegeZombie.class, new RenderSiegeZombie());
+		RenderingRegistry.registerEntityRenderingHandler(com.hbm.entity.mob.EntityPyramidMummy.class, new com.hbm.render.entity.mob.RenderPyramidMummy());
 		RenderingRegistry.registerEntityRenderingHandler(EntitySiegeUFO.class, new RenderSiegeUFO());
 		RenderingRegistry.registerEntityRenderingHandler(EntitySiegeCraft.class, new RenderSiegeCraft());
 		RenderingRegistry.registerEntityRenderingHandler(EntitySiegeSkeleton.class, new RenderSiegeSkeleton());

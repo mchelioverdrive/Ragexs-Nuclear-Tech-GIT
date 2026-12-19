@@ -11,6 +11,7 @@ import com.hbm.world.gen.ProceduralStructureStart;
 import com.hbm.world.gen.ProceduralStructureStart.ProceduralComponent;
 import com.hbm.world.gen.component.Component.ConcreteBricks;
 import com.hbm.world.gen.structure.StructureSiteTerrain;
+import com.hbm.world.gen.structure.StructurePopulation;
 
 import net.minecraft.init.Blocks;
 import net.minecraft.nbt.NBTTagCompound;
@@ -29,7 +30,7 @@ public class BunkerComponents {
 			com.hbm.config.StructureConfig.Feature bunker = com.hbm.config.StructureConfig.Feature.BUNKER;
 			if(bunker.enabled(world) && bunker.acceptsHeight(getBoundingBox().minY)
 					&& bunker.acceptsBiome(world, (func_143019_e() << 4) + 8, (func_143018_f() << 4) + 8)
-					&& !components.isEmpty() && ((StartingHub) components.getFirst()).prepareEntrance(world))
+					&& !components.isEmpty() && ((StartingHub) components.getFirst()).prepareEntrance(world, getBoundingBox(), box))
 				super.generateStructure(world, rand, box);
 		}
 		
@@ -90,10 +91,15 @@ public class BunkerComponents {
 			this.coordBaseMode = coordMode;
 		}
 
-		boolean prepareEntrance(World world) {
+		boolean prepareEntrance(World world, StructureBoundingBox footprint, StructureBoundingBox window) {
 			if(hpos == -1) {
-				int height = StructureSiteTerrain.dryAverage(world, boundingBox);
-				hpos = height > boundingBox.maxY ? height : -2;
+				if(!StructurePopulation.untouchedFootprint(world, footprint, window)) {
+					hpos = -2;
+					return false;
+				}
+				int height = StructureSiteTerrain.landAverage(world, boundingBox, 8, boundingBox.maxY + 1);
+				hpos = height >= 0 && StructureSiteTerrain.landAverage(world, footprint, 24, footprint.maxY + 1) >= 0
+						&& StructureSiteTerrain.reserveLand(world, footprint) ? height : -2;
 			}
 			return hpos >= 0;
 		}
@@ -123,7 +129,7 @@ public class BunkerComponents {
 		
 		@Override
 		public boolean addComponentParts(World world, Random rand, StructureBoundingBox box) {
-			if(!prepareEntrance(world)) return false;
+			if(hpos < 0) return false;
 			
 			fillWithAir(world, box, 1, 1, 1, 6, 3, 6);
 			//floor

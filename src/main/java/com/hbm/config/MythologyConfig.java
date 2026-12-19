@@ -10,7 +10,10 @@ public final class MythologyConfig {
     public static final Creature CHIMERA = new Creature("chimera", 125, 9, 3, 55);
 
     public static int fleeceRegrowth = 48000;
-    public static float whirlpoolRange = 18;
+    public static final float DEFAULT_WHIRLPOOL_RADIUS = 11.5F;
+    public static float whirlpoolRange = DEFAULT_WHIRLPOOL_RADIUS;
+    public static int cetusSpawnChance = 120, charybdisSpawnChance = 180;
+    public static int cetusSeparation = 384, charybdisSeparation = 512;
     public static float whirlpoolStrength = 0.12F;
     public static int whirlpoolDuration = 160;
     public static boolean minotaurBreaksBlocks = true;
@@ -27,7 +30,11 @@ public final class MythologyConfig {
         fleeceRegrowth = config.get(RAM.category, "fleeceRegrowthTicks", 48000, "Loaded grazing ticks required before fleece can be sheared again.", 24000, 2400000).getInt();
         minotaurBreaksBlocks = config.get(MINOTAUR.category, "chargeBreaksWeakBlocks", true, "Charges break weak obstacles when mobGriefing is enabled.").getBoolean(true);
         cetusBreaksBlocks = config.get(CETUS.category, "breaksWeakCoastalBlocks", true, "Surface strikes break weak coastal blocks when mobGriefing is enabled.").getBoolean(true);
-        whirlpoolRange = number(config, CHARYBDIS.category, "whirlpoolRange", 18, 6, 32, "Radius of the whirlpool in blocks.");
+        whirlpoolRange = number(config, CHARYBDIS.category, "whirlpoolRange", DEFAULT_WHIRLPOOL_RADIUS, 6, 32, "Radius of the whirlpool in blocks.");
+        cetusSpawnChance = oceanChance(config, CETUS, 120);
+        charybdisSpawnChance = oceanChance(config, CHARYBDIS, 180);
+        cetusSeparation = oceanSeparation(config, CETUS, 384);
+        charybdisSeparation = oceanSeparation(config, CHARYBDIS, 512);
         whirlpoolStrength = number(config, CHARYBDIS.category, "whirlpoolStrength", 0.12, 0.02, 0.3, "Maximum added speed per tick near the mouth.");
         whirlpoolDuration = config.get(CHARYBDIS.category, "whirlpoolTicks", 160, "Duration of one whirlpool in ticks, including feeding.", 60, 320).getInt();
         chimeraVenom = config.get(CHIMERA.category, "venom", true, "Enable the snake head's venom.").getBoolean(true);
@@ -37,6 +44,16 @@ public final class MythologyConfig {
     private static float number(Configuration config, String category, String key,
             double fallback, double minimum, double maximum, String comment) {
         return (float) config.get(category, key, fallback, comment, minimum, maximum).getDouble();
+    }
+
+    private static int oceanChance(Configuration config, Creature creature, int fallback) {
+        return config.get(creature.category, "spawnAttemptChance", fallback,
+            "One in this many 1,200-tick Overworld rolls may attempt a single natural spawn. Zero disables attempts.", 0, 100000).getInt();
+    }
+
+    private static int oceanSeparation(Configuration config, Creature creature, int fallback) {
+        return config.get(creature.category, "minimumSeparation", fallback,
+            "Horizontal distance in blocks required between natural spawn sites and living creatures of this species.", 128, 2048).getInt();
     }
 
     public static final class Creature {
@@ -66,6 +83,7 @@ public final class MythologyConfig {
             damage = number(config, category, "attackDamage", defaultDamage, 0, 100, "Base damage dealt before individual attacks apply their modifiers.");
             String spawnDescription = this == MINOTAUR ? "Percentage chance that a completed labyrinth contains a Minotaur."
                 : this == RAM ? "Chance out of 240 for a Golden Ram spawn attempt every 600 ticks in the Overworld."
+                : this == CETUS || this == CHARYBDIS ? "Legacy enable switch for aquatic encounters. Use spawnAttemptChance to set rarity."
                 : "Relative weight in the biome's natural spawn list.";
             spawnWeight = config.get(category, "spawnWeight", defaultWeight, spawnDescription + " Zero prevents natural spawning.", 0, 100).getInt();
             cooldown = config.get(category, "specialCooldownTicks", defaultCooldown, "Minimum recovery before the next special ability.", 20, 72000).getInt();

@@ -1,8 +1,5 @@
 package com.hbm.handler;
 
-import com.hbm.entity.mob.EntityRestaurantVillager;
-import com.hbm.inventory.container.ContainerRestaurant;
-import com.hbm.inventory.gui.GUIRestaurant;
 import com.hbm.items.machine.ItemStapler;
 import com.hbm.tileentity.IGUIProvider;
 
@@ -18,10 +15,6 @@ public class GUIHandler implements IGuiHandler {
 
 	@Override
 	public Object getServerGuiElement(int ID, EntityPlayer player, World world, int x, int y, int z) {
-		if(ID == ContainerRestaurant.GUI_ID) {
-			Entity cashier = world.getEntityByID(x);
-			return cashier instanceof EntityRestaurantVillager ? new ContainerRestaurant(player, (EntityRestaurantVillager) cashier) : null;
-		}
 		if(ID == ItemStapler.GUI_ID) {
 			ItemStack held = player.getHeldItem();
 			return held != null && held.getItem() instanceof ItemStapler
@@ -60,10 +53,6 @@ public class GUIHandler implements IGuiHandler {
 
 	@Override
 	public Object getClientGuiElement(int ID, EntityPlayer player, World world, int x, int y, int z) {
-		if(ID == ContainerRestaurant.GUI_ID) {
-			Entity cashier = world.getEntityByID(x);
-			return cashier instanceof EntityRestaurantVillager ? new GUIRestaurant(player, (EntityRestaurantVillager) cashier) : null;
-		}
 		if(ID == ItemStapler.GUI_ID) {
 			ItemStack held = player.getHeldItem();
 			return held != null && held.getItem() instanceof ItemStapler

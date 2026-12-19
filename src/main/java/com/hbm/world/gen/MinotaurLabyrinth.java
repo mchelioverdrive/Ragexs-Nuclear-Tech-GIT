@@ -8,6 +8,7 @@ import com.hbm.config.MythologyConfig;
 import com.hbm.config.StructureConfig.Feature;
 import com.hbm.entity.mob.mythology.EntityMinotaur;
 import com.hbm.world.squirrelstapler.StaplerWorldType;
+import com.hbm.world.gen.structure.StructureSiteTerrain;
 
 import cpw.mods.fml.common.IWorldGenerator;
 import net.minecraft.block.Block;
@@ -16,6 +17,7 @@ import net.minecraft.init.Blocks;
 import net.minecraft.world.EnumDifficulty;
 import net.minecraft.world.World;
 import net.minecraft.world.chunk.IChunkProvider;
+import net.minecraft.world.gen.structure.StructureBoundingBox;
 
 public final class MinotaurLabyrinth implements IWorldGenerator {
     private static final int GRID = 3;
@@ -30,10 +32,14 @@ public final class MinotaurLabyrinth implements IWorldGenerator {
                 || !feature.roll(world, random, chunkX, chunkZ, feature.frequency())) return;
         int x = (chunkX << 4) + 1, z = (chunkZ << 4) + 1;
         int entranceX = x + 1, entranceZ = z + 1;
-        int surface = world.getTopSolidOrLiquidBlock(entranceX, entranceZ);
+        int surface = StructureSiteTerrain.landSurface(world, entranceX, entranceZ);
         int y = surface - 16 - random.nextInt(10);
+        StructureBoundingBox footprint = new StructureBoundingBox(x, y, z, x + SIZE - 1, surface + 1, z + SIZE - 1);
         if (surface < 48 || surface > world.getHeight() - 4 || !feature.acceptsHeight(y)
-                || !feature.acceptsBiome(world, entranceX, entranceZ) || !canBuild(world, x, y, z, entranceX, entranceZ, surface)) return;
+                || !feature.acceptsBiome(world, entranceX, entranceZ)
+                || StructureSiteTerrain.landAverage(world, footprint, 16, y + HEIGHT + 2) < 0
+                || !canBuild(world, x, y, z, entranceX, entranceZ, surface)
+                || !StructureSiteTerrain.reserveLand(world, footprint)) return;
 
         boolean[][] open = new boolean[SIZE][SIZE];
         for (int cx = 0; cx < GRID; cx++) {

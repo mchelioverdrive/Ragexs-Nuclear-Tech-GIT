@@ -10,6 +10,7 @@ import net.minecraft.block.Block;
 import net.minecraft.block.material.Material;
 import net.minecraft.init.Blocks;
 import net.minecraft.world.World;
+import net.minecraft.world.biome.BiomeGenBase;
 import net.minecraft.world.chunk.Chunk;
 
 /** Computes the earthwork and authored layers before any placement begins. */
@@ -35,11 +36,16 @@ final class SettlementTerrain {
         if(!inBounds(world, column)) return "world limits";
 
         int ground = -1;
+        BiomeGenBase biome = null;
         if(forced) {
-            top = forcedCeiling(world, chunk, column, clearanceTop);
+            top = forcedCeiling(world, chunk, column, column instanceof MassivePyramid.PyramidColumn ? top : clearanceTop);
             ground = top;
         } else {
-            if(StructureSiteTerrain.drySurface(chunk, column.x, column.z) < 0) return "water or missing surface support";
+            if(StructureSiteTerrain.landSurface(chunk, column.x, column.z) < 0) return "ocean, water or missing surface support";
+            biome = chunk.getBiomeGenForWorldCoords(x, z, world.getWorldChunkManager());
+            if(column instanceof MassivePyramid.PyramidColumn
+                    && (!MassivePyramid.desert(biome) || !com.hbm.config.StructureConfig.Feature.MASSIVE_PYRAMID.acceptsBiome(biome)))
+                return "outside suitable desert terrain";
             for(int y = top(world, chunk); y >= 0; y--) {
                 Block block = chunk.getBlock(x, y, z);
                 if(block == Blocks.air) continue;
@@ -67,7 +73,7 @@ final class SettlementTerrain {
         for(int y = bottom; y <= top; y++) {
             Block existing = chunk.getBlock(x, y, z);
             int meta = chunk.getBlockMetadata(x, y, z);
-            if(!forced && !replaceable(world, existing, column.x, y, column.z))
+            if(!forced && !replaceable(world, biome, existing, column.x, y, column.z))
                 return "protected natural obstruction " + Block.blockRegistry.getNameForObject(existing) + " at Y=" + y;
             State desired = y < floor ? FILL : column.at(y - column.y);
             boolean different = existing != desired.block || meta != desired.meta;
@@ -78,7 +84,7 @@ final class SettlementTerrain {
                 else if(desired.block == Blocks.air) result.cleared++;
             }
         }
-        if(column.livestock != null) slice.add(address, column.y + 1, Blocks.air, 0, SettlementPlan.AIR, column.livestock);
+        if(column.livestock != null) slice.add(address, column.y + column.spawnLayer, Blocks.air, 0, SettlementPlan.AIR, column.livestock);
         return null;
     }
 
@@ -130,8 +136,9 @@ final class SettlementTerrain {
                 || block == Blocks.cactus || block == Blocks.reeds || block.isWood(world, x, y, z) || block.isLeaves(world, x, y, z);
     }
 
-    private static boolean replaceable(World world, Block block, int x, int y, int z) {
-        return block == Blocks.air || soil(block) || vegetation(world, block, x, y, z);
+    private static boolean replaceable(World world, BiomeGenBase biome, Block block, int x, int y, int z) {
+        return block == Blocks.air || soil(block) || block == biome.topBlock || block == biome.fillerBlock
+            || vegetation(world, block, x, y, z);
     }
 
     static boolean naturallyChanged(World world, Block before, Block current, int x, int y, int z) {

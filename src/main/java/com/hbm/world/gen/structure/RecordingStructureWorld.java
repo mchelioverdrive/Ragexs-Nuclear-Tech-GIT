@@ -176,6 +176,9 @@ public class RecordingStructureWorld extends World {
 		for(Placement record : blocks) {
 			if(!slice.isVecInside(record.x, record.y, record.z)) continue;
 			world.setBlock(record.x, record.y, record.z, record.block, record.meta, 2);
+			if(record.tile != null && world.getBlock(record.x, record.y, record.z) == record.block
+					&& world.getBlockMetadata(record.x, record.y, record.z) != record.meta)
+				world.setBlockMetadataWithNotify(record.x, record.y, record.z, record.meta, 2);
 			if(record.tile != null) {
 				TileEntity tile = TileEntity.createAndLoadEntity((NBTTagCompound)record.tile.copy());
 				if(tile != null) world.setTileEntity(record.x, record.y, record.z, tile);

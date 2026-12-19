@@ -123,3 +123,11 @@ Large fallout jobs can leave black rain in their existing footprint for a config
 2026-12-18 20:54 — Add configurable seasons
 
 Worlds can cycle through spring, summer, autumn, and winter. Each enabled dimension saves its own calendar. Seasons affect natural growth for supported crops, rain and snowfall, and client vegetation colors. Server owners can configure season lengths and biome and dimension strengths. Existing worlds can opt in without regenerating chunks.
+
+2026-12-19 09:58 — Expand civilian sites, sea monsters, and pyramid dungeons
+
+McDonald's employees sell the U.S. menu through vanilla villager trades. Paid takeout orders retain the original dialogue and correct-order chance. The existing delayed food effects cover eligible new servings. The Meat Processing Plant and NEI support processing Flesh into human meat and animal fat.
+
+New neighborhoods and scattered residences feature furnished floor plans, accessible doors and stairs, and household loot. Land sites check their full foundations and reserve space before populating across chunks. New small tombs and Great Pyramids include burial routes, traps, and mummies. The rare Massive Pyramid reaches Y127 in natural generation and has a creative placement wand. Its construction uses the settlement work queue.
+
+Charybdis now appears as an animated ocean funnel with a submerged mouth. Cetus has an articulated serpentine body and corresponding hit regions. Both use separate rare deep-ocean spawn rolls with configurable local separation. Existing saved creatures and manually spawned encounters remain available.

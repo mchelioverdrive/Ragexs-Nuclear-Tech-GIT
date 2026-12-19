@@ -8,6 +8,7 @@ import com.hbm.itempool.ItemPoolsComponent;
 import com.hbm.itempool.ItemPoolsLegacy;
 import com.hbm.lib.HbmChestContents;
 import com.hbm.util.LootGenerator;
+import com.hbm.world.gen.structure.ResidentialComponent;
 
 import net.minecraft.block.BlockStairs;
 import net.minecraft.init.Blocks;
@@ -34,11 +35,11 @@ public class CivilianFeatures {
 	}
 
 	/** Sandstone Ruin 1 */
-	public static class NTMHouse1 extends Component {
+	public static class NTMHouse1 extends ResidentialComponent {
 
 		private boolean hasPlacedChest;
 
-		private static Sandstone RandomSandstone = new Sandstone();
+		private static final Component.Sandstone RandomSandstone = new Component.Sandstone();
 
 		public NTMHouse1() {
 			super();
@@ -46,7 +47,7 @@ public class CivilianFeatures {
 
 		/** Constructor for this feature; takes coordinates for bounding box */
 		public NTMHouse1(Random rand, int minX, int minZ) {
-			super(rand, minX, 64, minZ, 9, 4, 6);
+			super(rand, minX, minZ);
 			this.hasPlacedChest = false;
 		}
 
@@ -67,6 +68,7 @@ public class CivilianFeatures {
 		 */
 		@Override
 		public boolean addComponentParts(World world, Random rand, StructureBoundingBox box) {
+			if(residentialPlan) return placeResidence(world, box, 0, true);
 			/*
 			 * Places block at current position. Dependent on coordinate mode, i.e. will allow for random rotation, so use this instead of setBlock!
 			 * this.placeBlockAtCurrentPosition(world, block, minX, metadata, x, y, z, box);
@@ -132,9 +134,9 @@ public class CivilianFeatures {
 
 	}
 
-	public static class NTMHouse2 extends Component {
+	public static class NTMHouse2 extends ResidentialComponent {
 
-		private static Sandstone RandomSandstone = new Sandstone();
+		private static final Component.Sandstone RandomSandstone = new Component.Sandstone();
 
 		private boolean[] hasPlacedLoot = new boolean[2];
 
@@ -143,7 +145,7 @@ public class CivilianFeatures {
 		}
 
 		public NTMHouse2(Random rand, int minX, int minZ) {
-			super(rand, minX, 64, minZ, 15, 5, 9);
+			super(rand, minX, minZ);
 			this.hasPlacedLoot[0] = false;
 			this.hasPlacedLoot[1] = false;
 		}
@@ -164,6 +166,7 @@ public class CivilianFeatures {
 
 		@Override
 		public boolean addComponentParts(World world, Random rand, StructureBoundingBox box) {
+			if(residentialPlan) return placeResidence(world, box, 1, true);
 
 			//System.out.print(this.coordBaseMode);
 			if(!this.setAverageHeight(world, box, this.boundingBox.minY)) {
@@ -714,18 +717,19 @@ public class CivilianFeatures {
 	}
 
 
-	public static class RuralHouse1 extends Component {
+	public static class RuralHouse1 extends ResidentialComponent {
 
 		public RuralHouse1() {
 			super();
 		}
 
 		public RuralHouse1(Random rand, int minX, int minZ) {
-			super(rand, minX, 64, minZ, 14, 8, 14);
+			super(rand, minX, minZ);
 		}
 
 		@Override
 		public boolean addComponentParts(World world, Random rand, StructureBoundingBox box) {
+			if(residentialPlan) return placeResidence(world, box, 2, false);
 
 			if(!this.setAverageHeight(world, box, this.boundingBox.minY)) {
 				return false;

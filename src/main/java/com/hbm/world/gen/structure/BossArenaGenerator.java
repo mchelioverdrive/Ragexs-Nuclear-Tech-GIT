@@ -52,7 +52,8 @@ public final class BossArenaGenerator implements IWorldGenerator {
             if(inWindow(chunkX - cx) && inWindow(chunkZ - cz) && candidate.boss.isEnabled()
                 && world.getActualHeight() > roof(candidate.boss) + 4 && data.hasSeparation(candidate.boss, candidate.x, candidate.z)
                 && (dimension != 0 || !OceanTempleGenerator.intersectsArena(world, candidate.x, candidate.z))
-                && StructurePopulation.untouched(world, cx, cz, chunkX, chunkZ) && hasFoundation(world, candidate)) {
+                && StructurePopulation.untouched(world, cx, cz, chunkX, chunkZ) && hasFoundation(world, candidate)
+                && (dimension != 0 || StructureSiteTerrain.reserveLand(world, landFootprint(candidate)))) {
                 arena = data.reserve(candidate.boss, candidate.x, candidate.z);
             }
         }
@@ -150,13 +151,20 @@ public final class BossArenaGenerator implements IWorldGenerator {
     private static boolean hasFoundation(World world, Arena candidate) {
         int x = candidate.x, z = candidate.z;
         if(candidate.boss == Boss.GIANT_ENDERMAN)
-            return StructureSiteTerrain.supports(world, new StructureBoundingBox(x - 30, 0, z - 30, x + 30, 255, z + 30), 55);
+            return StructureSiteTerrain.landAverage(world, landFootprint(candidate), 28, 55) >= 0;
         if(candidate.boss == Boss.GIANT_MAGMA_GOLEM) {
             x += SHAFT_X;
             z += SHAFT_Z;
-            return StructureSiteTerrain.supports(world, new StructureBoundingBox(x - 2, 0, z - 2, x + 2, 255, z + 2), roof(candidate.boss));
+            return StructureSiteTerrain.landAverage(world, landFootprint(candidate), 28, roof(candidate.boss)) >= 0
+                && StructureSiteTerrain.landAverage(world, new StructureBoundingBox(x - 2, 0, z - 2, x + 2, 255, z + 2),
+                    8, roof(candidate.boss)) >= 0;
         }
         return true;
+    }
+
+    private static StructureBoundingBox landFootprint(Arena arena) {
+        return new StructureBoundingBox(arena.x - EXTENT, 0, arena.z - EXTENT,
+            arena.x + EXTENT - 1, 255, arena.z + EXTENT - 1);
     }
 
     public static boolean isLoaded(World world, Arena arena) {

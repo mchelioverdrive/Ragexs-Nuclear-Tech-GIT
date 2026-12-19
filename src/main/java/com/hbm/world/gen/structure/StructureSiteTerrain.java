@@ -4,6 +4,8 @@ import net.minecraft.block.Block;
 import net.minecraft.block.material.Material;
 import net.minecraft.init.Blocks;
 import net.minecraft.world.World;
+import net.minecraft.world.biome.BiomeGenBase;
+import net.minecraft.world.biome.BiomeGenOcean;
 import net.minecraft.world.chunk.Chunk;
 import net.minecraft.world.chunk.IChunkProvider;
 import net.minecraft.world.chunk.storage.AnvilChunkLoader;
@@ -11,6 +13,7 @@ import net.minecraft.world.gen.ChunkProviderFlat;
 import net.minecraft.world.gen.ChunkProviderGenerate;
 import net.minecraft.world.gen.ChunkProviderServer;
 import net.minecraft.world.gen.structure.StructureBoundingBox;
+import net.minecraftforge.common.BiomeDictionary;
 
 /** Surveys foundations before a structure writes its first population slice. */
 public final class StructureSiteTerrain {
@@ -39,6 +42,45 @@ public final class StructureSiteTerrain {
         return survey(world, footprint, -1, 0);
     }
 
+    public static boolean isOcean(BiomeGenBase biome) {
+        return biome instanceof BiomeGenOcean || BiomeDictionary.isBiomeOfType(biome, BiomeDictionary.Type.OCEAN);
+    }
+
+    public static int landSurface(Chunk chunk, int x, int z) {
+        if(isOcean(chunk.getBiomeGenForWorldCoords(x & 15, z & 15, chunk.worldObj.getWorldChunkManager()))) return -1;
+        int surface = drySurface(chunk, x, z);
+        if(surface < 4) return -1;
+        int support = 0;
+        // Reject thin ledges and floating caps while allowing small cavities under sound ground.
+        for(int y = surface - 1; y >= Math.max(1, surface - 8); y--) {
+            Block block = chunk.getBlock(x & 15, y, z & 15);
+            if(block.getMaterial().blocksMovement() && block.getMaterial() != Material.leaves) support++;
+        }
+        return support >= Math.min(5, surface - 1) ? surface : -1;
+    }
+
+    public static int landSurface(World world, int x, int z) {
+        Chunk chunk = terrain(world, x >> 4, z >> 4);
+        return chunk == null ? -1 : landSurface(chunk, x, z);
+    }
+
+    public static int landAverage(World world, StructureBoundingBox footprint, int maximumRise, int minimumY) {
+        return survey(world, footprint, -1, minimumY, maximumRise);
+    }
+
+    /** Share the settlement footprint index with structures placed by vanilla population windows. */
+    public static boolean reserveLand(World world, StructureBoundingBox footprint) {
+        SettlementData data = SettlementData.get(world);
+        return data.reserveFootprint(footprint);
+    }
+
+    public static long windowBit(StructureBoundingBox footprint, StructureBoundingBox window) {
+        int x = ((window.minX - 8) >> 4) - ((footprint.minX - 8) >> 4);
+        int z = ((window.minZ - 8) >> 4) - ((footprint.minZ - 8) >> 4);
+        if(x < 0 || x >= 8 || z < 0 || z >= 8) return 0;
+        return 1L << (z * 8 + x);
+    }
+
     public static boolean supports(World world, StructureBoundingBox footprint, int minimumY) {
         return survey(world, footprint, -1, minimumY) >= 0;
     }
@@ -48,8 +90,13 @@ public final class StructureSiteTerrain {
     }
 
     private static int survey(World world, StructureBoundingBox footprint, int waterY, int minimumY) {
+        return survey(world, footprint, waterY, minimumY, -1);
+    }
+
+    private static int survey(World world, StructureBoundingBox footprint, int waterY, int minimumY, int maximumRise) {
         int total = 0;
         int columns = 0;
+        int low = 256, high = 0;
         for(int cx = footprint.minX >> 4; cx <= footprint.maxX >> 4; cx++) {
             for(int cz = footprint.minZ >> 4; cz <= footprint.maxZ >> 4; cz++) {
                 Chunk chunk = terrain(world, cx, cz);
@@ -58,8 +105,12 @@ public final class StructureSiteTerrain {
                 int firstZ = Math.max(footprint.minZ, cz << 4), lastZ = Math.min(footprint.maxZ, (cz << 4) + 15);
                 for(int x = firstX; x <= lastX; x++) {
                     for(int z = firstZ; z <= lastZ; z++) {
-                        int y = waterY < 0 ? drySurface(chunk, x, z) : waterSurface(chunk, x & 15, z & 15, waterY);
+                        int y = maximumRise >= 0 ? landSurface(chunk, x, z)
+                            : waterY < 0 ? drySurface(chunk, x, z) : waterSurface(chunk, x & 15, z & 15, waterY);
                         if(y < minimumY) return -1;
+                        low = Math.min(low, y);
+                        high = Math.max(high, y);
+                        if(maximumRise >= 0 && high - low > maximumRise) return -1;
                         total += y;
                         columns++;
                     }

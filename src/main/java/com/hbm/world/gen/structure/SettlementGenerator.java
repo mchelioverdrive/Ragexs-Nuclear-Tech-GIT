@@ -18,7 +18,10 @@ import com.hbm.blocks.BlockDummyable;
 import com.hbm.config.SettlementConfig;
 import com.hbm.config.SettlementConfig.Values;
 import com.hbm.config.StructureConfig;
+import com.hbm.config.StructureConfig.Feature;
 import com.hbm.main.MainRegistry;
+import com.hbm.itempool.ItemPool;
+import com.hbm.util.LootGenerator;
 import com.hbm.tileentity.network.TileEntityPylonBase;
 import com.hbm.util.fauxpointtwelve.Rotation;
 import com.hbm.world.gen.structure.SettlementData.Operation;
@@ -50,6 +53,7 @@ import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityList;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.init.Blocks;
+import net.minecraft.inventory.IInventory;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
 import net.minecraft.server.MinecraftServer;
@@ -65,6 +69,7 @@ import net.minecraft.world.chunk.EmptyChunk;
 import net.minecraft.world.chunk.IChunkProvider;
 import net.minecraft.world.chunk.storage.AnvilChunkLoader;
 import net.minecraft.world.gen.ChunkProviderServer;
+import net.minecraft.world.gen.structure.StructureBoundingBox;
 import net.minecraftforge.common.IPlantable;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.common.util.BlockSnapshot;
@@ -76,7 +81,8 @@ import net.minecraftforge.event.world.WorldEvent;
 
 public final class SettlementGenerator implements IWorldGenerator {
     private static final SettlementGenerator INSTANCE = new SettlementGenerator();
-    private static final SettlementKind[] KINDS = SettlementKind.values();
+    private static final SettlementKind[] KINDS = { SettlementKind.RESTAURANT, SettlementKind.STORE,
+            SettlementKind.DATA_CENTER, SettlementKind.FARM, SettlementKind.HOUSE };
     private static final int SURVEY_COST = 64;
     private static final int PLACEMENT_COST = 4;
     private static final int CHUNK_TIMEOUT = 200;
@@ -105,20 +111,22 @@ public final class SettlementGenerator implements IWorldGenerator {
         if(chunk == null || session.progress(chunk).seeded || !session.fresh(chunk) || chunk.inhabitedTime != 0) return;
         session.progress(chunk).seeded = true;
 
+        considerPyramid(world, session, chunk, cx, cz);
+
         Values config = SettlementConfig.settings;
         boolean any = false;
         for(SettlementKind kind : KINDS) if(kind.frequency(world, config) > 0) { any = true; break; }
         if(!any) return;
         Random random = new Random(world.getSeed() ^ (long) cx * 341873128712L ^ (long) cz * 132897987541L ^ 0x73B604C1326F20E7L);
-        int start = random.nextInt(KINDS.length - 1);
-        for(int i = 0; i < KINDS.length - 1; i++) {
-            SettlementKind kind = KINDS[(start + i) % (KINDS.length - 1)];
+        int start = random.nextInt(KINDS.length);
+        for(int i = 0; i < KINDS.length; i++) {
+            SettlementKind kind = KINDS[(start + i) % KINDS.length];
             int frequency = kind.frequency(world, config);
             if(frequency == 0 || random.nextInt(frequency) != 0) continue;
             int x = (cx << 4) + 8, z = (cz << 4) + 8;
             if(Math.abs(x) >= 29999600 || Math.abs(z) >= 29999600) return;
             BiomeGenBase biome = world.getWorldChunkManager().getBiomeGenAt(x, z);
-            int y = StructureSiteTerrain.drySurface(chunk, x, z) - 1;
+            int y = StructureSiteTerrain.landSurface(chunk, x, z) - 1;
             if(y < 0 || !kind.feature().acceptsBiome(biome) || !kind.feature().acceptsHeight(y)) continue;
             Candidate candidate = new Candidate(SettlementDistrict.alternatives(world, kind, x, z, random.nextLong(), config),
                     y, world.getTotalWorldTime());
@@ -130,6 +138,21 @@ public final class SettlementGenerator implements IWorldGenerator {
             diagnostic(world, "queued", candidate.description(), "awaiting naturally populated chunks");
             return;
         }
+    }
+
+    private static void considerPyramid(World world, Session session, Chunk chunk, int cx, int cz) {
+        Feature feature = Feature.MASSIVE_PYRAMID;
+        if(!feature.enabled(world) || !feature.acceptsChunk(world, cx, cz) || session.pyramids.size() >= 4) return;
+        long seed = world.getSeed() ^ (long)cx * 341873128712L ^ (long)cz * 132897987541L ^ 0x30D8612B86636F81L;
+        if(new Random(seed).nextInt(feature.frequency()) != 0) return;
+        int x = (cx << 4) + 8, z = (cz << 4) + 8;
+        if(Math.abs(x) >= 29999600 || Math.abs(z) >= 29999600 || MassivePyramid.APEX >= world.getActualHeight()) return;
+        BiomeGenBase biome = world.getWorldChunkManager().getBiomeGenAt(x, z);
+        int y = StructureSiteTerrain.landSurface(chunk, x, z) - 1;
+        if(!MassivePyramid.desert(biome) || !feature.acceptsBiome(biome) || !feature.acceptsHeight(y)
+                || y < MassivePyramid.MIN_BASE || y > MassivePyramid.MAX_BASE) return;
+        Placement placement = new Placement(SettlementKind.MASSIVE_PYRAMID, 0, Rotation.NONE, null, x, y, z, null, 1);
+        session.pyramids.addLast(new PyramidCandidate(placement, world.getTotalWorldTime() + 2400));
     }
 
     /** Authorize the complete footprint before persisting the wand request. */
@@ -145,6 +168,14 @@ public final class SettlementGenerator implements IWorldGenerator {
             return;
         }
         SettlementData data = INSTANCE.session(world).data(world);
+        if(kind == SettlementKind.MASSIVE_PYRAMID) {
+            int highestBase = Math.min(256, world.getActualHeight()) - MassivePyramid.MANUAL_RISE - 1;
+            if(highestBase < -MassivePyramid.MIN_LAYER) {
+                chat(player, "height");
+                return;
+            }
+            y = Math.max(-MassivePyramid.MIN_LAYER, Math.min(highestBase, y));
+        }
         Placement placement = new Placement(kind, variant, rotation, kind == SettlementKind.ROAD ? profile : null, x, y, z, player.getUniqueID(), 1);
         if(data.queued(placement)) {
             chat(player, "duplicate");
@@ -194,6 +225,7 @@ public final class SettlementGenerator implements IWorldGenerator {
         Values config = SettlementConfig.settings;
         long now = world.getTotalWorldTime();
         boolean natural = naturalAllowed(world);
+        if(!natural || !Feature.MASSIVE_PYRAMID.enabled(world)) session.pyramids.clear();
         session.requestedChunk = false;
         session.keepChunks(provider);
         session.candidates.removeIf(candidate -> {
@@ -204,15 +236,20 @@ public final class SettlementGenerator implements IWorldGenerator {
 
         // Serialize terrain mutation so overlapping wand jobs apply in order.
         Site site = session.data(world).nextPlacement();
-        if(site != null && (!site.natural || natural && (site.placement == null || site.placement.kind.frequency(world, config) > 0))) {
+        if(site != null && (!site.natural || site.placement != null && site.placement.kind == SettlementKind.MASSIVE_PYRAMID
+                || natural && (site.placement == null || site.placement.kind.frequency(world, config) > 0))) {
             place(world, provider, session, site, config.workPerTick);
             return;
         }
         Placement request = session.data.request();
         if(request != null && session.draft != null && session.draft.site.natural) {
             Draft deferred = session.draft;
-            deferred.candidate.layouts.add(0, deferred.district);
-            session.candidates.addLast(deferred.candidate);
+            if(deferred.candidate != null) {
+                deferred.candidate.layouts.add(0, deferred.district);
+                session.candidates.addLast(deferred.candidate);
+            } else {
+                session.pyramids.addFirst(new PyramidCandidate(deferred.site.placement, now + 2400));
+            }
             session.draft = null;
             session.release(world, provider);
             diagnostic(world, "queued", description(deferred.site), "survey deferred for a wand request");
@@ -229,10 +266,36 @@ public final class SettlementGenerator implements IWorldGenerator {
                     tell(request.owner, "failed", 0, reason(failure));
                 }
             } else if(natural) {
-                startNatural(world, provider, session, config);
+                if(!startPyramid(world, provider, session, config)) startNatural(world, provider, session, config);
             }
         }
         if(session.draft != null) survey(world, provider, session, config.workPerTick);
+    }
+
+    private static boolean startPyramid(WorldServer world, ChunkProviderServer provider, Session session, Values config) {
+        int candidates = session.pyramids.size();
+        while(candidates-- > 0) {
+            PyramidCandidate candidate = session.pyramids.removeFirst();
+            if(world.getTotalWorldTime() > candidate.expiry) continue;
+            Placement placement = candidate.placement;
+            StructureBoundingBox bounds = MassivePyramid.naturalBounds(placement.x, placement.y, placement.z);
+            if(session.data.tooClose(bounds, config.separation)) continue;
+            Availability available = session.pyramidAvailability(provider, bounds);
+            if(available == Availability.WAITING) session.pyramids.addLast(candidate);
+            if(available != Availability.READY) continue;
+            int separation = Feature.MASSIVE_PYRAMID.minimumSpacingBlocks();
+            if(separation > 0 && session.data.nearPyramid(placement, separation)) continue;
+            try {
+                Draft draft = new Draft(placement.build(world.getSeed()), placement, null, null, config.terrainDepth, world.getTotalWorldTime());
+                session.holdFootprint(provider, draft.site);
+                session.draft = draft;
+                diagnostic(world, "generating", placement.description(), "surveying royal necropolis");
+                return true;
+            } catch(RuntimeException failure) {
+                diagnostic(world, "rejected", placement.description(), reason(failure));
+            }
+        }
+        return false;
     }
 
     private static void startNatural(WorldServer world, ChunkProviderServer provider, Session session, Values config) {
@@ -280,7 +343,10 @@ public final class SettlementGenerator implements IWorldGenerator {
     private static void survey(WorldServer world, ChunkProviderServer provider, Session session, int budget) {
         Draft draft = session.draft;
         boolean natural = draft.site.natural;
-        if(natural && (draft.changed || !naturalAllowed(world) || !draft.district.enabled(world, SettlementConfig.settings, draft.candidate.surfaceY))) {
+        boolean pyramid = draft.site.placement.kind == SettlementKind.MASSIVE_PYRAMID;
+        boolean enabled = !natural || (pyramid ? Feature.MASSIVE_PYRAMID.enabled(world)
+                : draft.district.enabled(world, SettlementConfig.settings, draft.candidate.surfaceY));
+        if(natural && (draft.changed || !naturalAllowed(world) || !enabled)) {
             rejectSurvey(world, provider, session, draft, "site edited or natural generation disabled during survey", false);
             return;
         }
@@ -321,7 +387,8 @@ public final class SettlementGenerator implements IWorldGenerator {
             surveyProgress(world, draft);
             return;
         }
-        if(natural && (session.availability(provider, draft.district) != Availability.READY || session.data.overlaps(draft.site))) {
+        if(natural && ((pyramid ? session.pyramidAvailability(provider, draft.site.bounds) : session.availability(provider, draft.district))
+                != Availability.READY || session.data.overlaps(draft.site))) {
             rejectSurvey(world, provider, session, draft, "site unloaded, changed or reserved before construction", false);
             return;
         }
@@ -339,7 +406,7 @@ public final class SettlementGenerator implements IWorldGenerator {
         diagnostic(world, failed ? "failed" : "rejected", description(draft.site), reason + " after " + draft.surveyed + " columns, " + draft.earthwork);
         if(draft.candidate != null) {
             if(!draft.candidate.layouts.isEmpty()) session.candidates.addLast(draft.candidate);
-        } else {
+        } else if(!draft.site.natural) {
             session.data.finishRequest();
             tell(draft.site.placement.owner, "failed", 0, reason);
         }
@@ -476,12 +543,18 @@ public final class SettlementGenerator implements IWorldGenerator {
         Entity animal = com.hbm.entity.mob.EntityRestaurantVillager.SPAWN_MARKER.equals(name)
                 ? new com.hbm.entity.mob.EntityRestaurantVillager(world) : EntityList.createEntityByName(name, world);
         if(animal == null) throw new IllegalStateException("unknown livestock " + name);
+        if(animal instanceof com.hbm.entity.mob.EntityPyramidMummy) {
+            if(world.difficultySetting == net.minecraft.world.EnumDifficulty.PEACEFUL) return;
+            ((com.hbm.entity.mob.EntityPyramidMummy)animal).func_110163_bv();
+        }
         animal.setLocationAndAngles(x + .5D, y + .05D, z + .5D, 0, 0);
         if(!world.spawnEntityInWorld(animal)) throw new IllegalStateException("server rejected spawning " + name);
     }
 
     private static boolean matches(Chunk chunk, int x, int y, int z, State expected, boolean mature) {
         Block block = chunk.getBlock(x, y, z);
+        if(mature && expected.block == com.hbm.blocks.ModBlocks.brick_jungle_trap
+                && block == com.hbm.blocks.ModBlocks.brick_jungle) return true;
         if(block != expected.block) return false;
         int meta = chunk.getBlockMetadata(x, y, z);
         if(meta == expected.meta || block == Blocks.air) return true;
@@ -538,6 +611,8 @@ public final class SettlementGenerator implements IWorldGenerator {
 
     private static boolean hasDetails(World world, State state, Operation op, int x, int y, int z) {
         if(!state.block.hasTileEntity(state.meta)) return true;
+        if(state.block == com.hbm.blocks.ModBlocks.brick_jungle_trap
+                && world.getBlock(x, y, z) == com.hbm.blocks.ModBlocks.brick_jungle) return true;
         TileEntity tile = world.getTileEntity(x, y, z);
         if(op.sign == null) return tile != null;
         if(!(tile instanceof TileEntitySign)) return false;
@@ -552,6 +627,7 @@ public final class SettlementGenerator implements IWorldGenerator {
         Block block = chunk.getBlock(lx, y, lz);
         int meta = chunk.getBlockMetadata(lx, y, lz);
         boolean forced = !slice.site.natural;
+        boolean newInventory = block != after.block || forced && initial;
         if(!forced && block != after.block) {
             State before = slice.state(op.before);
             if((block != before.block || meta != before.meta) && !SettlementTerrain.naturallyChanged(world, before.block, block, x, y, z))
@@ -574,6 +650,7 @@ public final class SettlementGenerator implements IWorldGenerator {
             world.setBlockMetadataWithNotify(x, y, z, after.meta, 2);
         }
         if(!matches(chunk, lx, y, lz, after, !initial)) throw new IllegalStateException("block state did not settle");
+        if(newInventory && op.lootPool != null) fillLoot(world, x, y, z, op.lootPool);
         if(op.sign != null) {
             TileEntity tile = world.getTileEntity(x, y, z);
             if(!(tile instanceof TileEntitySign)) throw new IllegalStateException("missing sign tile entity");
@@ -585,6 +662,14 @@ public final class SettlementGenerator implements IWorldGenerator {
             world.markBlockForUpdate(x, y, z);
         }
         if(!hasDetails(world, after, op, x, y, z)) throw new IllegalStateException("missing tile entity or sign text");
+    }
+
+    static void fillLoot(World world, int x, int y, int z, String pool) {
+        TileEntity tile = world.getTileEntity(x, y, z);
+        if(!(tile instanceof IInventory)) return;
+        long seed = world.getSeed() ^ (x * 341873128712L + z * 132897987541L + y * 73428767L);
+        LootGenerator.fillStructureInventory(new Random(seed), (IInventory) tile, ItemPool.getPool(pool), 4);
+        tile.markDirty();
     }
 
     private static String blockState(Block block, int meta) {
@@ -795,6 +880,7 @@ public final class SettlementGenerator implements IWorldGenerator {
     private static final class Session {
         final Map<Chunk, ChunkProgress> chunks = new WeakHashMap<>();
         final ArrayDeque<Candidate> candidates = new ArrayDeque<>();
+        final ArrayDeque<PyramidCandidate> pyramids = new ArrayDeque<>();
         final Set<Long> releaseChunks = new HashSet<>();
         final Set<Long> heldChunks = new HashSet<>();
         SettlementData data;
@@ -836,6 +922,16 @@ public final class SettlementGenerator implements IWorldGenerator {
             Availability result = Availability.READY;
             for(long key : district.chunks) {
                 int x = (int) key, z = (int) (key >>> 32);
+                Chunk chunk = loaded(provider, x, z);
+                if(chunk != null && !fresh(chunk)) return Availability.USED;
+                if(!populated(provider, x, z)) result = Availability.WAITING;
+            }
+            return result;
+        }
+
+        Availability pyramidAvailability(ChunkProviderServer provider, StructureBoundingBox bounds) {
+            Availability result = Availability.READY;
+            for(int x = bounds.minX >> 4; x <= bounds.maxX >> 4; x++) for(int z = bounds.minZ >> 4; z <= bounds.maxZ >> 4; z++) {
                 Chunk chunk = loaded(provider, x, z);
                 if(chunk != null && !fresh(chunk)) return Availability.USED;
                 if(!populated(provider, x, z)) result = Availability.WAITING;
@@ -984,6 +1080,16 @@ public final class SettlementGenerator implements IWorldGenerator {
         String description(SettlementDistrict district, int attempt) {
             return "natural " + district.kind.variantName(district.variant()) + " at " + district.x + "," + surfaceY + "," + district.z
                     + " attempt=" + attempt + " " + district.description();
+        }
+    }
+
+    private static final class PyramidCandidate {
+        final Placement placement;
+        final long expiry;
+
+        PyramidCandidate(Placement placement, long expiry) {
+            this.placement = placement;
+            this.expiry = expiry;
         }
     }
 }

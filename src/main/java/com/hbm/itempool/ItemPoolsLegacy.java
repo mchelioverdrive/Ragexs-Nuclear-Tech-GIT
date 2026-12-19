@@ -13,6 +13,7 @@ import static com.hbm.lib.HbmChestContents.*;
 
 import com.hbm.blocks.ModBlocks;
 
+import net.minecraft.init.Blocks;
 import net.minecraft.init.Items;
 import net.minecraft.util.WeightedRandomChestContent;
 
@@ -24,6 +25,7 @@ import net.minecraft.util.WeightedRandomChestContent;
 public class ItemPoolsLegacy {
 
 	public static final String POOL_GENERIC = "POOL_GENERIC";
+	public static final String POOL_HOUSEHOLD = "POOL_HOUSEHOLD";
 	public static final String POOL_ANTENNA = "POOL_ANTENNA";
 	public static final String POOL_EXPENSIVE = "POOL_EXPENSIVE";
 	public static final String POOL_NUKE_TRASH = "POOL_NUKE_TRASH";
@@ -32,6 +34,38 @@ public class ItemPoolsLegacy {
 	public static final String POOL_SPACESHIP = "POOL_SPACESHIP";
 
 	public static void init() {
+		new ItemPool(POOL_HOUSEHOLD) {{
+			this.pool = new WeightedRandomChestContent[] {
+				weighted(Items.bread, 0, 1, 3, 12), weighted(Items.apple, 0, 1, 3, 10),
+				weighted(Items.cooked_beef, 0, 1, 2, 6), weighted(Items.paper, 0, 2, 6, 8),
+				weighted(Items.book, 0, 1, 2, 8), weighted(Items.string, 0, 2, 5, 8),
+				weighted(Items.leather, 0, 1, 2, 6), weighted(Items.coal, 0, 1, 3, 7),
+				weighted(Items.iron_ingot, 0, 1, 2, 3), weighted(Items.flower_pot, 0, 1, 2, 4),
+				weighted(Blocks.torch, 0, 2, 6, 7), weighted(ModItems.bottle_opener, 0, 1, 1, 3)
+			};
+		}};
+		new ItemPool("PYRAMID_ARROWS") {{
+			this.pool = new WeightedRandomChestContent[] { weighted(Items.arrow, 0, 2, 3, 1) };
+		}};
+		new ItemPool("PYRAMID_OFFERINGS") {{
+			this.pool = new WeightedRandomChestContent[] {
+				weighted(Items.gold_nugget, 0, 2, 6, 6), weighted(Items.bone, 0, 1, 3, 6),
+				weighted(Items.bread, 0, 1, 3, 4), weighted(Items.gold_ingot, 0, 1, 2, 2)
+			};
+		}};
+		new ItemPool("PYRAMID_BURIAL") {{
+			this.pool = new WeightedRandomChestContent[] {
+				weighted(Items.gold_ingot, 0, 2, 4, 6), weighted(Items.emerald, 0, 1, 2, 3),
+				weighted(Items.golden_apple, 0, 1, 1, 2), weighted(Items.diamond, 0, 1, 1, 1)
+			};
+		}};
+		new ItemPool("PYRAMID_ROYAL") {{
+			this.pool = new WeightedRandomChestContent[] {
+				weighted(Items.gold_ingot, 0, 3, 7, 5), weighted(Items.emerald, 0, 2, 4, 4),
+				weighted(Items.diamond, 0, 1, 3, 3), weighted(Items.golden_apple, 0, 1, 2, 2),
+				weighted(Items.golden_horse_armor, 0, 1, 1, 1)
+			};
+		}};
 
 		//"generic" set, found commonly in chests in many structures
 		new ItemPool(POOL_GENERIC) {{

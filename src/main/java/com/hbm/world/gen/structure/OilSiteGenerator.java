@@ -20,8 +20,7 @@ import net.minecraft.init.Blocks;
 import net.minecraft.world.World;
 import net.minecraft.world.biome.BiomeGenBase;
 import net.minecraft.world.chunk.IChunkProvider;
-import net.minecraftforge.common.BiomeDictionary;
-import net.minecraftforge.common.BiomeDictionary.Type;
+import net.minecraft.world.gen.structure.StructureBoundingBox;
 import net.minecraftforge.common.util.ForgeDirection;
 
 /** Builds above actual oil ore after terrain and normal decoration are in place. */
@@ -44,7 +43,7 @@ public final class OilSiteGenerator implements IWorldGenerator {
         int x = baseX + DRILL_X;
         int z = baseZ + DRILL_Z;
         BiomeGenBase biome = world.getBiomeGenForCoords(x, z);
-        boolean offshore = BiomeDictionary.isBiomeOfType(biome, Type.OCEAN);
+        boolean offshore = StructureSiteTerrain.isOcean(biome);
         Feature feature = offshore ? Feature.OFFSHORE_OIL_RIG : Feature.LAND_OIL_WELL;
         if(!feature.acceptsBiome(biome) || !feature.roll(world, random, chunkX, chunkZ, feature.frequency())) return;
 
@@ -55,6 +54,8 @@ public final class OilSiteGenerator implements IWorldGenerator {
         int floor = offshore ? surface + 4 : landFloor(world, baseX, baseZ);
         if(floor <= oilY || floor >= world.getHeight() - 10 || !feature.acceptsHeight(floor + 1)) return;
         if(!clearFootprint(world, baseX, baseZ, floor, offshore)) return;
+        if(!offshore && !StructureSiteTerrain.reserveLand(world, new StructureBoundingBox(baseX + MIN, oilY,
+                baseZ + MIN, baseX + MAX, floor + 10, baseZ + MAX))) return;
 
         if(offshore) {
             int[] seabed = new int[LEGS.length];
@@ -86,14 +87,14 @@ public final class OilSiteGenerator implements IWorldGenerator {
             for(int dz = MIN; dz <= MAX; dz++) {
                 int x = baseX + dx;
                 int z = baseZ + dz;
-                int y = world.getHeightValue(x, z) - 1;
-                if(!naturalGround(world.getBlock(x, y, z))) return -1;
+                int y = StructureSiteTerrain.landSurface(world, x, z) - 1;
+                if(y < 0 || !naturalGround(world.getBlock(x, y, z))) return -1;
                 low = Math.min(low, y);
                 high = Math.max(high, y);
             }
         }
-        int approach = world.getHeightValue(baseX + MAX + 1, baseZ + DRILL_Z) - 1;
-        return high - low <= 1 && Math.abs(high - approach) <= 1
+        int approach = StructureSiteTerrain.landSurface(world, baseX + MAX + 1, baseZ + DRILL_Z) - 1;
+        return approach >= 0 && high - low <= 1 && Math.abs(high - approach) <= 1
             && naturalGround(world.getBlock(baseX + MAX + 1, approach, baseZ + DRILL_Z)) ? high : -1;
     }
 

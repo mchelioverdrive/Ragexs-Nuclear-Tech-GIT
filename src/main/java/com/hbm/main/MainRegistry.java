@@ -325,6 +325,7 @@ public class MainRegistry {
 		proxy.registerPreRenderInfo();
 		ModBlocks.mainRegistry();
 		ModItems.mainRegistry();
+		com.hbm.items.food.RestaurantMenu.register();
 		MinecraftForge.EVENT_BUS.register(ModItems.cattle_prod);
 		com.hbm.items.MythologyItems.register();
 		com.hbm.world.squirrelstapler.StaplerMode.registerItems();

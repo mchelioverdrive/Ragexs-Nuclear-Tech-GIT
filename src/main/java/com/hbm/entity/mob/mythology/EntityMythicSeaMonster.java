@@ -18,6 +18,7 @@ import net.minecraft.world.World;
 abstract class EntityMythicSeaMonster extends EntityWaterMob implements IBossDisplayData {
     private final MythicAction action = new MythicAction(this);
     private int moveDelay;
+    private boolean naturalEncounter;
     private double swimX, swimY, swimZ;
     protected int specialCooldown;
 
@@ -88,7 +89,7 @@ abstract class EntityMythicSeaMonster extends EntityWaterMob implements IBossDis
         return entity instanceof EntityBoat || entity instanceof EntityBoatRubber;
     }
 
-    protected final boolean canSwimAt(double dx, double dy, double dz, boolean broach) {
+    protected boolean canSwimAt(double dx, double dy, double dz, boolean broach) {
         AxisAlignedBB box = boundingBox.getOffsetBoundingBox(dx, dy, dz);
         if (box.minY < 1 || box.maxY >= worldObj.getHeight() || !MythicCombat.loaded(worldObj, box.expand(1, 0, 1))) return false;
         int y = MathHelper.floor_double(box.minY + 0.35);
@@ -129,11 +130,24 @@ abstract class EntityMythicSeaMonster extends EntityWaterMob implements IBossDis
         motionZ = motionZ * 0.55 + swimZ * speed * 0.45;
         if (Math.abs(swimX) + Math.abs(swimZ) > 0.05) {
             float yaw = (float) Math.toDegrees(Math.atan2(swimZ, swimX)) - 90;
-            rotationYaw += MathHelper.clamp_float(MathHelper.wrapAngleTo180_float(yaw - rotationYaw), -12, 12);
+            rotationYaw += MathHelper.clamp_float(MathHelper.wrapAngleTo180_float(yaw - rotationYaw), -swimTurnRate(), swimTurnRate());
         }
         float pitch = (float) -Math.toDegrees(Math.asin(MathHelper.clamp_double(swimY, -1, 1)));
         rotationPitch += MathHelper.clamp_float(pitch - rotationPitch, -5, 5);
         rotationYawHead = renderYawOffset = rotationYaw;
+    }
+
+    protected float swimTurnRate() { return 12; }
+
+    final void markNaturalEncounter() {
+        naturalEncounter = true;
+        func_110163_bv();
+    }
+
+    @Override
+    public void setDead() {
+        if (!worldObj.isRemote && naturalEncounter && !isDead) MythicOceanTerritories.get(worldObj).release(this);
+        super.setDead();
     }
 
     private void chooseDirection(double dx, double dy, double dz, boolean broach) {
@@ -189,11 +203,13 @@ abstract class EntityMythicSeaMonster extends EntityWaterMob implements IBossDis
     public void writeEntityToNBT(NBTTagCompound nbt) {
         super.writeEntityToNBT(nbt);
         nbt.setInteger("MythicCooldown", specialCooldown);
+        nbt.setBoolean("NaturalOceanEncounter", naturalEncounter);
     }
 
     @Override
     public void readEntityFromNBT(NBTTagCompound nbt) {
         super.readEntityFromNBT(nbt);
         specialCooldown = Math.max(40, nbt.getInteger("MythicCooldown"));
+        naturalEncounter = nbt.getBoolean("NaturalOceanEncounter");
     }
 }

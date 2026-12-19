@@ -357,6 +357,9 @@ public class NBTStructure {
 	private void placeBlock(World world, int x, int y, int z, BlockState state) {
 		if(state == null) return;
 		boolean changed = world.setBlock(x, y, z, state.definition.block, state.definition.meta, 2);
+		if((state.nbt != null || state.lootPool != null) && world.getBlock(x, y, z) == state.definition.block
+				&& world.getBlockMetadata(x, y, z) != state.definition.meta)
+			world.setBlockMetadataWithNotify(x, y, z, state.definition.meta, 2);
 		if(state.lootPool != null && changed) {
 			TileEntity tile = world.getTileEntity(x, y, z);
 			if(tile instanceof IInventory) {
@@ -475,32 +478,24 @@ public class NBTStructure {
 			if(definition != null && definition.feature != null && !definition.feature.enabled(world)) return true;
 			boolean graded = definition != null && definition.heightStrategy == HeightStrategy.GRADED_SURFACE;
 			if(!heightSet) {
-				int total = 0;
-				int samples = 0;
-				int wet = 0;
-				int lowest = 256, highest = 0;
-				int minX = graded ? Math.max(box.minX, boundingBox.minX) : box.minX;
-				int maxX = graded ? Math.min(box.maxX, boundingBox.maxX) : box.maxX;
-				int minZ = graded ? Math.max(box.minZ, boundingBox.minZ) : box.minZ;
-				int maxZ = graded ? Math.min(box.maxZ, boundingBox.maxZ) : box.maxZ;
-				for(int z = minZ; z <= maxZ; z++) {
-					for(int x = minX; x <= maxX; x++) {
-						int surface = world.getTopSolidOrLiquidBlock(x, z) - 1;
-						if(graded && (world.getBlock(x, surface, z).getMaterial().isLiquid()
-							|| world.getBlock(x, surface + 1, z).getMaterial().isLiquid())) wet++;
-						lowest = Math.min(lowest, surface);
-						highest = Math.max(highest, surface);
-						total += surface;
-						samples++;
-					}
-				}
-				int y = samples == 0 ? 63 : Math.floorDiv(total, samples);
 				if(graded) {
-					y -= structure.groundLevel;
-					if(samples == 0 || wet * 4 > samples || highest - lowest > 8 || y < 1
-						|| y + structure.size.y > world.getActualHeight()) return false;
+					int surface = com.hbm.world.gen.structure.StructureSiteTerrain.landAverage(world, boundingBox, 8, 4);
+					int y = surface - 1 - structure.groundLevel;
+					if(y < 1 || y + structure.size.y > world.getActualHeight()
+							|| definition.feature != null && !definition.feature.acceptsHeight(y)
+							|| !com.hbm.world.gen.structure.StructureSiteTerrain.reserveLand(world, boundingBox)) return false;
+					setHeight(y);
+				} else {
+					int total = 0;
+					int samples = 0;
+					for(int z = box.minZ; z <= box.maxZ; z++) {
+						for(int x = box.minX; x <= box.maxX; x++) {
+							total += world.getTopSolidOrLiquidBlock(x, z) - 1;
+							samples++;
+						}
+					}
+					setHeight(samples == 0 ? 63 : Math.floorDiv(total, samples));
 				}
-				setHeight(y);
 			}
 			if(definition != null && definition.feature != null && !definition.feature.acceptsHeight(boundingBox.minY)) return true;
 			if(!graded) return structure.build(world, boundingBox, box, false);

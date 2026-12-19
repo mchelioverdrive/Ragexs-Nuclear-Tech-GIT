@@ -347,7 +347,10 @@ public class EntityMappings {
 		com.hbm.entity.mob.mythology.MythologySpawning.registerEntities(id);
 		id = com.hbm.world.underworld.UnderworldEvents.registerEntities(id + 5);
 		EntityRegistry.registerModEntity(com.hbm.entity.mob.EntityRestaurantVillager.class, "restaurant_villager", id++, MainRegistry.instance, 64, 3, true);
-		com.hbm.entity.mob.alien.AlienSpawning.registerEntities(id);
+		id = com.hbm.entity.mob.alien.AlienSpawning.registerEntities(id);
+		registerGeminiEgg(com.hbm.entity.mob.EntityPyramidMummy.class, "pyramid_mummy", 0x8E774F, 0xD7C9A0);
+		EntityRegistry.registerModEntity(com.hbm.entity.mob.EntityPyramidMummy.class, "pyramid_mummy", id++, MainRegistry.instance, 64, 3, true);
+		EntityRegistry.registerModEntity(com.hbm.entity.mob.mythology.EntityCetusPart.class, "cetus_part", id, MainRegistry.instance, 208, 40, false);
 	}
 
 	private static final java.util.Set<Class<?>> GEMINI_ENTITIES = new java.util.HashSet<Class<?>>();

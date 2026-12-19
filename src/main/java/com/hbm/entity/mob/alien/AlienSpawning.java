@@ -87,10 +87,11 @@ public final class AlienSpawning {
         }
     }
 
-    public static void registerEntities(int id) {
+    public static int registerEntities(int id) {
         EntityRegistry.registerModEntity(EntityAlien.PrismGrazer.class, "prism_grazer", id++, MainRegistry.instance, 80, 3, true);
         EntityRegistry.registerModEntity(EntityAlien.Rillback.class, "rillback", id++, MainRegistry.instance, 80, 3, true);
-        EntityRegistry.registerModEntity(EntityAlien.CinderSkitter.class, "cinder_skitter", id, MainRegistry.instance, 80, 3, true);
+        EntityRegistry.registerModEntity(EntityAlien.CinderSkitter.class, "cinder_skitter", id++, MainRegistry.instance, 80, 3, true);
+        return id;
     }
 
     @SubscribeEvent

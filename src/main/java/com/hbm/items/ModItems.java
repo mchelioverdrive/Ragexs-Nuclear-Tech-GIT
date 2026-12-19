@@ -1459,6 +1459,7 @@ public class ModItems {
 	public static Item can_empty;
 	public static Item can_smart;
 	public static Item processed_meat;
+	public static Item processed_human_meat;
 	public static Item animal_fat;
 	public static Item can_creature;
 	public static Item can_redbomb;
@@ -2808,6 +2809,7 @@ public class ModItems {
 	public static Item structure_randomly;
 	public static Item structure_custommachine;
 	public static Item structure_wand_mcdonalds, structure_wand_walmart, structure_wand_data_center;
+	public static Item structure_wand_massive_pyramid;
 	public static Item structure_wand_farm, structure_wand_suburban_house, structure_wand_road;
 
 	public static Item rod_of_discord;
@@ -4821,6 +4823,8 @@ public class ModItems {
 		can_empty = new Item().setUnlocalizedName("can_empty").setCreativeTab(MainRegistry.consumableTab).setTextureName(RefStrings.MODID + ":can_empty");
 		can_smart = new ItemEnergy().makeCan().setUnlocalizedName("can_smart").setTextureName(RefStrings.MODID + ":can_smart");
 		processed_meat = new ItemFood(6, 0.8F, true).setUnlocalizedName("processed_meat").setCreativeTab(MainRegistry.consumableTab).setTextureName(RefStrings.MODID + ":processed_meat");
+		processed_human_meat = new ItemFood(6, 0.65F, false).setUnlocalizedName("processed_human_meat")
+				.setCreativeTab(MainRegistry.consumableTab).setTextureName(RefStrings.MODID + ":processed_human_meat");
 		animal_fat = new Item().setUnlocalizedName("animal_fat").setCreativeTab(MainRegistry.partsTab).setTextureName(RefStrings.MODID + ":animal_fat");
 		can_creature = new ItemEnergy().makeCan().setUnlocalizedName("can_creature").setTextureName(RefStrings.MODID + ":can_creature");
 		can_redbomb = new ItemEnergy().makeCan().setUnlocalizedName("can_redbomb").setTextureName(RefStrings.MODID + ":can_redbomb");
@@ -6273,6 +6277,7 @@ public class ModItems {
 		structure_randomly = new ItemStructureRandomly().setUnlocalizedName("structure_randomly").setMaxStackSize(1).setCreativeTab(MainRegistry.partsTab).setFull3D().setTextureName(RefStrings.MODID + ":structure_randomly");
 		structure_custommachine = new ItemCMStructure().setUnlocalizedName("structure_custommachine").setMaxStackSize(1).setCreativeTab(MainRegistry.consumableTab).setFull3D().setTextureName(RefStrings.MODID + ":structure_custommachine");
 		structure_wand_mcdonalds = new ItemSettlementWand(SettlementKind.RESTAURANT, "wand");
+		structure_wand_massive_pyramid = new ItemSettlementWand(SettlementKind.MASSIVE_PYRAMID, "wand");
 		structure_wand_walmart = new ItemSettlementWand(SettlementKind.STORE, "wand_s");
 		structure_wand_data_center = new ItemSettlementWand(SettlementKind.DATA_CENTER, "wand_d");
 		structure_wand_farm = new ItemSettlementWand(SettlementKind.FARM, "structure_randomized");
@@ -9829,6 +9834,7 @@ public class ModItems {
 		GameRegistry.registerItem(can_empty, can_empty.getUnlocalizedName());
 		GameRegistry.registerItem(can_smart, can_smart.getUnlocalizedName());
 		GameRegistry.registerItem(processed_meat, processed_meat.getUnlocalizedName());
+		GameRegistry.registerItem(processed_human_meat, processed_human_meat.getUnlocalizedName());
 		GameRegistry.registerItem(animal_fat, animal_fat.getUnlocalizedName());
 		GameRegistry.registerItem(can_creature, can_creature.getUnlocalizedName());
 		GameRegistry.registerItem(can_redbomb, can_redbomb.getUnlocalizedName());
@@ -10234,6 +10240,7 @@ public class ModItems {
 		GameRegistry.registerItem(structure_randomly, structure_randomly.getUnlocalizedName());
 		GameRegistry.registerItem(structure_custommachine, structure_custommachine.getUnlocalizedName());
 		GameRegistry.registerItem(structure_wand_mcdonalds, structure_wand_mcdonalds.getUnlocalizedName());
+		GameRegistry.registerItem(structure_wand_massive_pyramid, structure_wand_massive_pyramid.getUnlocalizedName());
 		GameRegistry.registerItem(structure_wand_walmart, structure_wand_walmart.getUnlocalizedName());
 		GameRegistry.registerItem(structure_wand_data_center, structure_wand_data_center.getUnlocalizedName());
 		GameRegistry.registerItem(structure_wand_farm, structure_wand_farm.getUnlocalizedName());

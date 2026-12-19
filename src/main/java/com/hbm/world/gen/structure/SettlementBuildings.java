@@ -12,6 +12,7 @@ import net.minecraft.init.Blocks;
 
 /** Furnished, north-facing lots. The road joins each lot at local (0, 0). */
 final class SettlementBuildings {
+    private static final String HOUSEHOLD_LOOT = com.hbm.itempool.ItemPoolsLegacy.POOL_HOUSEHOLD;
     private static final int NORTH = 0, EAST = 1, SOUTH = 2, WEST = 3;
     private static final int WHITE = 0, YELLOW = 4, LIGHT_GRAY = 8, BLUE = 11, RED = 14;
 
@@ -25,7 +26,7 @@ final class SettlementBuildings {
         case STORE: store(plot, variant, random); break;
         case DATA_CENTER: dataCenter(plot, variant); break;
         case FARM: farm(plot, variant, random); break;
-        case HOUSE: house(plot, variant, random); break;
+        case HOUSE: house(plot, variant, random, false); break;
         default: throw new IllegalArgumentException("Expected a building lot");
         }
     }
@@ -219,91 +220,137 @@ final class SettlementBuildings {
         p.block(x, 3, z, Blocks.redstone_lamp);
     }
 
-    private static void house(Plot p, int variant, Random random) {
-        boolean attached = variant == 3, detached = variant == 4, twoStories = variant == 1;
-        int left = detached ? -10 : -8, right = attached ? 3 : detached ? 1 : 8;
-        int front = 7, rear = variant == 0 ? 17 : 19, roof = twoStories ? 9 : 5;
-        int door = attached || detached ? -2 : 0, siding = random.nextInt(3);
-        Block wall = variant == 2 ? Blocks.brick_block : siding == 0 ? Blocks.planks : ModBlocks.concrete_colored;
-        int wallMeta = variant == 2 ? 0 : siding == 0 ? 2 + random.nextInt(2) : siding == 1 ? WHITE : LIGHT_GRAY;
-        p.fill(-1, 0, 0, 1, 0, 5, ModBlocks.concrete_smooth);
-        p.fill(Math.min(-1, door - 1), 0, 5, 1, 0, 6, ModBlocks.concrete_smooth);
-        shell(p, left, front, right, rear, 1, roof, wall, wallMeta, Blocks.planks, random.nextInt(3), Blocks.planks, 1);
-        p.door(door, 1, front, false, NORTH, false);
-        p.fill(left + 2, 2, front, door - 2, 3, front, Blocks.glass_pane);
-        p.fill(door + 2, 2, front, right - 1, 3, front, Blocks.glass_pane);
-        p.fill(left, 2, front + 2, left, 3, front + 4, Blocks.glass_pane);
-        p.fill(left + 2, 2, rear, left + 4, 3, rear, Blocks.glass_pane);
-        gable(p, left - 1, front - 1, right + 1, rear + 1, roof, variant == 2 ? Blocks.brick_stairs : Blocks.spruce_stairs, wall, wallMeta);
-        p.door(door, 1, rear, false, SOUTH, false);
-        p.fill(door - 1, 0, rear + 1, door + 1, 0, rear + 2, Blocks.stonebrick);
+    static void house(Plot p, int variant, Random random, boolean desert) {
+        boolean attached = variant == 3, detached = variant == 4, upstairs = variant == 1;
+        int left = variant == 0 ? -7 : detached ? -10 : -8;
+        int right = attached ? 3 : detached ? 1 : upstairs ? 7 : 8;
+        int front = 6, rear = variant == 0 ? 17 : 19, ceiling = upstairs ? 8 : 4, entry = (left + right) / 2;
+        Block wall = desert ? Blocks.sandstone : variant == 2 ? Blocks.brick_block
+            : variant == 0 || detached ? Blocks.planks : ModBlocks.concrete_colored;
+        int siding = desert || wall == Blocks.planks ? 2 : wall == ModBlocks.concrete_colored && !upstairs ? LIGHT_GRAY : 0;
+        Block roof = desert ? Blocks.sandstone_stairs : variant == 2 ? Blocks.brick_stairs : Blocks.spruce_stairs;
+        Block foundation = desert ? Blocks.sandstone : Blocks.stonebrick;
 
-        int kitchen = random.nextBoolean() && right >= 7 && !twoStories ? right - 1 : left + 1;
-        p.facing(kitchen, 1, front + 3, Blocks.furnace, kitchen < 0 ? EAST : WEST);
-        p.block(kitchen, 1, front + 4, Blocks.cauldron, 3);
-        p.block(kitchen, 1, front + 5, Blocks.crafting_table);
-        p.block(kitchen, 2, front + 5, ModBlocks.deco_toaster);
-        p.stairs(door + 2, 1, front + 3, Blocks.oak_stairs, SOUTH);
-        p.stairs(door + 3, 1, front + 3, Blocks.oak_stairs, SOUTH);
-        p.block(door + 2, 1, front + 4, Blocks.carpet, 9);
-        p.block(door + 3, 1, front + 4, Blocks.carpet, 9);
-        p.cardinal(door + 3, 1, front + 5, ModBlocks.deco_crt, NORTH);
-        p.fill(left + 1, 1, front + 6, right - 1, 3, front + 6, wall, wallMeta);
-        p.door(door, 1, front + 6, false, NORTH, false);
-        p.bed(left + 2, 1, rear - 2, SOUTH);
-        p.facing(left + 4, 1, rear - 1, Blocks.chest, NORTH);
-        restroom(p, right - 4, rear - 4, right - 1, rear - 1, 1);
-        if(twoStories) {
+        p.fill(-1, 0, 0, 1, 0, 3, ModBlocks.concrete_smooth);
+        p.fill(Math.min(entry - 1, -1), 0, 3, Math.max(entry + 1, 1), 0, front - 1, ModBlocks.concrete_smooth);
+        p.fill(left, -1, front, right, -1, rear, foundation);
+        shell(p, left, front, right, rear, 1, ceiling, wall, siding, Blocks.planks, 2, Blocks.planks, 1);
+        p.door(entry, 1, front, false, NORTH, false);
+        p.door(entry, 1, rear, false, SOUTH, false);
+        p.fill(entry - 1, 0, rear + 1, entry + 1, 0, rear + 2, foundation);
+        p.fill(entry - 2, 3, front - 1, entry + 2, 3, front - 1, Blocks.wooden_slab, 9);
+        p.block(entry - 1, 3, front, Blocks.glowstone);
+        p.block(entry + 1, 3, rear, Blocks.glowstone);
+        houseWindows(p, left, right, front, rear, entry, 2);
+        if(variant == 2 || variant == 5) hipRoof(p, left - 1, front - 1, right + 1, rear + 1, ceiling, roof, wall, siding);
+        else gable(p, left - 1, front - 1, right + 1, rear + 1, ceiling, roof, wall, siding);
+
+        int hall = rear - 6;
+        p.fill(left + 1, 1, hall, right - 1, 3, hall, Blocks.planks, 2);
+        p.door(entry, 1, hall, false, NORTH, false);
+        p.door(left + 2, 1, hall, false, NORTH, true);
+        p.fill(entry - 2, 1, hall + 1, entry - 2, 3, rear - 1, Blocks.planks, 2);
+        p.bed(left + 1, 1, rear - 2, SOUTH);
+        p.chest(left + 2, 1, rear - 1, NORTH, HOUSEHOLD_LOOT);
+        p.block(left + 2, 3, rear - 2, Blocks.glowstone);
+
+        int bathLeft = Math.max(entry + 2, right - 4);
+        p.fill(bathLeft, 1, rear - 4, right - 1, 3, rear - 4, Blocks.quartz_block);
+        p.fill(bathLeft, 1, rear - 3, bathLeft, 3, rear - 1, Blocks.quartz_block);
+        p.door(bathLeft + 1, 1, rear - 4, false, NORTH, false);
+        p.block(right - 1, 1, rear - 1, Blocks.cauldron, 3);
+        p.stairs(bathLeft + 1, 1, rear - 1, Blocks.quartz_stairs, SOUTH);
+        p.block(bathLeft + 1, 3, rear - 2, Blocks.glowstone);
+
+        p.stairs(left + 1, 1, front + 2, Blocks.oak_stairs, SOUTH);
+        p.stairs(left + 2, 1, front + 2, Blocks.oak_stairs, SOUTH);
+        p.fill(left + 1, 1, front + 3, left + 2, 1, front + 3, Blocks.carpet, desert ? 14 : 9);
+        p.cardinal(left + 1, 1, front + 4, ModBlocks.deco_crt, NORTH);
+        p.block(left + 4, 1, front + 3, Blocks.wooden_slab, 8);
+        p.facing(right - 1, 1, front + 1, Blocks.furnace, WEST);
+        p.block(right - 1, 1, front + 2, Blocks.cauldron, 3);
+        p.block(right - 1, 1, front + 3, Blocks.crafting_table);
+        p.block(right - 1, 2, front + 3, ModBlocks.deco_toaster);
+        p.chest(right - (upstairs ? 3 : 2), 1, front + 1, SOUTH, HOUSEHOLD_LOOT);
+        p.block(entry, 3, front + 2, Blocks.glowstone);
+        p.block(entry + 1, 3, rear - 2, Blocks.glowstone);
+
+        if(upstairs) {
+            int stairX = right - 2;
             p.fill(left + 1, 4, front + 1, right - 1, 4, rear - 1, Blocks.planks, 1);
-            p.fill(right - 1, 4, front + 1, right - 1, 4, front + 6, Blocks.air);
-            p.fill(right - 1, 1, front + 6, right - 1, 3, front + 6, Blocks.air);
-            for(int i = 0; i < 4; i++) p.stairs(right - 1, i + 1, front + 2 + i, Blocks.spruce_stairs, SOUTH);
-            p.fill(right - 2, 5, front + 1, right - 2, 5, front + 6, Blocks.fence);
-            p.bed(left + 3, 5, front + 3, NORTH);
-            p.bed(left + 3, 5, rear - 2, SOUTH);
-            p.facing(left + 5, 5, rear - 1, Blocks.chest, NORTH);
-            p.fill(left + 1, 5, front + 6, right - 3, 7, front + 6, wall, wallMeta);
-            p.door(-1, 5, front + 6, false, NORTH, false);
-            p.fill(left + 2, 6, front, 1, 7, front, Blocks.glass_pane);
-            p.fill(left + 2, 6, rear, 1, 7, rear, Blocks.glass_pane);
-            lights(p, left + 2, front + 2, right - 2, rear - 2, roof, 5);
-        } else {
-            lights(p, left + 2, front + 2, right - 2, rear - 2, roof, 5);
+            p.fill(stairX, 4, front + 2, stairX, 4, front + 5, Blocks.air);
+            for(int i = 0; i < 4; i++) p.stairs(stairX, 1 + i, front + 2 + i, Blocks.spruce_stairs, SOUTH);
+            p.fill(stairX - 1, 5, front + 2, stairX - 1, 5, front + 5, Blocks.fence);
+            p.fill(left + 1, 5, front + 6, stairX - 2, 7, front + 6, Blocks.planks, 2);
+            p.door(entry, 5, front + 6, false, NORTH, false);
+            p.bed(left + 2, 5, front + 2, NORTH);
+            p.bed(left + 2, 5, rear - 2, SOUTH);
+            p.chest(left + 3, 5, rear - 1, NORTH, HOUSEHOLD_LOOT);
+            houseWindows(p, left, right, front, rear, entry, 6);
+            p.block(entry, 7, front + 3, Blocks.glowstone);
+            p.block(entry, 7, rear - 3, Blocks.glowstone);
         }
-        if(attached || detached) garage(p, attached ? 3 : 5, attached ? 10 : 12, attached ? front : 11, wall, wallMeta, attached);
+        if(attached) garage(p, right, 10, front, wall, siding, true);
+        if(detached) garage(p, 5, 12, 10, wall, siding, false);
         if(variant == 5) basement(p, left, right, front, rear);
+        if(variant == 2) p.fill(right - 3, 4, rear - 2, right - 3, 9, rear - 2, Blocks.brick_block);
+        p.fill(-p.halfWidth + 1, 1, rear + 2, -p.halfWidth + 1, 1, p.depth - 2, Blocks.fence);
+        p.fill(p.halfWidth - 1, 1, rear + 2, p.halfWidth - 1, 1, p.depth - 2, Blocks.fence);
+        p.fill(-p.halfWidth + 1, 1, p.depth - 2, p.halfWidth - 1, 1, p.depth - 2, Blocks.fence);
+        p.block(entry, 1, p.depth - 2, Blocks.fence_gate);
+        if(!desert) tree(p, -p.halfWidth + 3, rear + 3, 0);
+        for(int x = left + 1; x <= left + 3; x++) {
+            p.block(x, 1, front - 2, desert ? Blocks.deadbush : Blocks.red_flower, desert ? 0 : random.nextInt(9));
+        }
+    }
 
-        p.fill(-p.halfWidth + 1, 1, rear + 2, -p.halfWidth + 1, 1, 24, Blocks.fence);
-        p.fill(p.halfWidth - 1, 1, rear + 2, p.halfWidth - 1, 1, 24, Blocks.fence);
-        p.fill(-p.halfWidth + 1, 1, 24, p.halfWidth - 1, 1, 24, Blocks.fence);
-        p.block(0, 1, 24, Blocks.fence_gate);
-        tree(p, -p.halfWidth + 3, rear + 3, 0);
-        p.fill(-7, 0, 3, -4, 0, 4, Blocks.dirt, 2);
-        for(int x = -7; x <= -4; x++) p.block(x, 1, 3 + random.nextInt(2), Blocks.red_flower, random.nextInt(9));
+    private static void houseWindows(Plot p, int left, int right, int front, int rear, int entry, int y) {
+        p.fill(left + 1, y, front, entry - 2, y + 1, front, Blocks.glass_pane);
+        p.fill(entry + 2, y, front, right - 1, y + 1, front, Blocks.glass_pane);
+        p.fill(left, y, front + 2, left, y + 1, front + 4, Blocks.glass_pane);
+        p.fill(right, y, rear - 4, right, y + 1, rear - 2, Blocks.glass_pane);
+        p.fill(left + 1, y, rear, entry - 2, y + 1, rear, Blocks.glass_pane);
+    }
+
+    private static void hipRoof(Plot p, int left, int front, int right, int rear, int y,
+            Block stair, Block wall, int meta) {
+        for(int row = 0; row < 4; row++, left++, front++, right--, rear--, y++) {
+            for(int x = left; x <= right; x++) {
+                p.stairs(x, y, front, stair, SOUTH);
+                p.stairs(x, y, rear, stair, NORTH);
+            }
+            for(int z = front + 1; z < rear; z++) {
+                p.stairs(left, y, z, stair, EAST);
+                p.stairs(right, y, z, stair, WEST);
+            }
+        }
+        p.fill(left, y, front, right, y, rear, wall, meta);
     }
 
     private static void garage(Plot p, int x1, int x2, int front, Block wall, int meta, boolean attached) {
-        p.fill(-2, 0, 1, x2 - 1, 0, 4, ModBlocks.concrete_smooth);
-        p.fill(x1 + 1, 0, 4, x2 - 1, 0, front - 1, ModBlocks.concrete_smooth);
-        shell(p, x1, front, x2, front + 7, 1, 5, wall, meta, ModBlocks.concrete, 0, Blocks.planks, 1);
+        p.fill(x1 + 1, 0, 0, x2 - 1, 0, front - 1, ModBlocks.concrete_smooth);
+        p.fill(x1, -1, front, x2, -1, front + 7, Blocks.stonebrick);
+        shell(p, x1, front, x2, front + 7, 1, 4, wall, meta, ModBlocks.concrete, 0, Blocks.planks, 1);
         p.fill(x1 + 1, 1, front, x2 - 1, 3, front, Blocks.air);
         p.fillFacing(x1 + 1, 4, front, x2 - 1, 4, front, ModBlocks.steel_wall, NORTH);
         p.fill(x1 + 2, 1, front + 6, x2 - 1, 1, front + 6, ModBlocks.crate_steel);
         p.block(x2 - 1, 1, front + 5, Blocks.crafting_table);
+        p.block(x2 - 1, 3, front + 4, Blocks.glowstone);
         if(attached) p.door(x1, 1, front + 4, false, WEST, false);
     }
 
     private static void basement(Plot p, int left, int right, int front, int rear) {
-        p.fill(left + 1, -4, front + 1, right - 1, -4, rear - 1, Blocks.stonebrick);
-        p.fill(left + 1, -3, front + 1, left + 1, -1, rear - 1, Blocks.stonebrick);
-        p.fill(right - 1, -3, front + 1, right - 1, -1, rear - 1, Blocks.stonebrick);
-        p.fill(left + 1, -3, front + 1, right - 1, -1, front + 1, Blocks.stonebrick);
-        p.fill(left + 1, -3, rear - 1, right - 1, -1, rear - 1, Blocks.stonebrick);
-        p.fill(right - 1, 0, rear - 4, right - 1, 1, rear - 4, Blocks.stonebrick);
-        for(int y = -3; y <= 1; y++) p.facing(right - 2, y, rear - 4, Blocks.ladder, WEST);
-        p.fill(left + 3, -3, rear - 2, left + 6, -3, rear - 2, ModBlocks.crate_steel);
-        p.fill(-2, 0, front + 3, 2, 0, front + 3, Blocks.glowstone);
+        p.fill(left + 1, -5, front + 1, right - 1, -1, rear - 1, Blocks.stonebrick);
+        p.fill(left + 2, -4, front + 2, right - 2, -1, rear - 2, Blocks.air);
+        int x = right - 3, first = front + 3;
+        p.fill(x, -4, first, x, 0, first + 3, Blocks.air);
+        for(int step = 0; step < 4; step++) p.stairs(x, -1 - step, first + step, Blocks.stone_brick_stairs, NORTH);
+        p.fill(x - 1, 1, first, x - 1, 1, first + 3, Blocks.fence);
+        p.chest(left + 3, -4, rear - 2, NORTH, HOUSEHOLD_LOOT);
+        p.fill(left + 4, -4, rear - 2, left + 6, -4, rear - 2, ModBlocks.crate_steel);
+        p.block(right - 2, -2, rear - 3, Blocks.glowstone);
     }
+
 
     private static void farm(Plot p, int variant, Random random) {
         boolean industrial = variant == 3;

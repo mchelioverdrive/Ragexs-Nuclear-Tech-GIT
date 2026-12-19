@@ -43,6 +43,11 @@ public final class MeatProcessingRecipes extends SerializableRecipe {
         register(Items.beef, 1, Items.leather);
         register(Items.porkchop, 2, null);
         register(Items.chicken, 1, Items.feather);
+        add(new ComparableStack(ModItems.flesh, 2), new ItemStack[] {
+            new ItemStack(ModItems.processed_human_meat, 2),
+            new ItemStack(ModItems.animal_fat),
+            null
+        });
     }
 
     private void register(Item input, int fat, Item byproduct) {

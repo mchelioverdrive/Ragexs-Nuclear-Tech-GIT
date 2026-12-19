@@ -95,6 +95,13 @@ public final class SettlementData extends WorldSavedData {
         return false;
     }
 
+    boolean reserveFootprint(StructureBoundingBox footprint) {
+        Site reservation = new Site(footprint);
+        if(overlaps(reservation)) return false;
+        accept(reservation);
+        return true;
+    }
+
     boolean tooClose(StructureBoundingBox bounds, int gap) {
         for(int rx = (bounds.minX - gap) >> 7; rx <= (bounds.maxX + gap) >> 7; rx++) {
             for(int rz = (bounds.minZ - gap) >> 7; rz <= (bounds.maxZ + gap) >> 7; rz++) {
@@ -104,6 +111,23 @@ public final class SettlementData extends WorldSavedData {
                     StructureBoundingBox box = site.bounds;
                     if(box.maxX + gap >= bounds.minX && box.minX - gap <= bounds.maxX
                             && box.maxZ + gap >= bounds.minZ && box.minZ - gap <= bounds.maxZ) return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    boolean nearPyramid(Placement candidate, int distance) {
+        long minimumSquared = (long)distance * distance;
+        for(int rx = (candidate.x - distance) >> 7; rx <= (candidate.x + distance) >> 7; rx++) {
+            for(int rz = (candidate.z - distance) >> 7; rz <= (candidate.z + distance) >> 7; rz++) {
+                List<Site> region = byRegion.get(ChunkCoordIntPair.chunkXZ2Int(rx, rz));
+                if(region == null) continue;
+                for(Site site : region) {
+                    Placement placement = site.placement;
+                    if(placement == null || placement.kind != SettlementKind.MASSIVE_PYRAMID) continue;
+                    long dx = (long)candidate.x - placement.x, dz = (long)candidate.z - placement.z;
+                    if(dx * dx + dz * dz < minimumSquared) return true;
                 }
             }
         }
@@ -234,6 +258,7 @@ public final class SettlementData extends WorldSavedData {
         }
 
         SettlementPlan build(long worldSeed) {
+            if(kind == SettlementKind.MASSIVE_PYRAMID) return MassivePyramid.build(x, y, z, rotation, owner == null);
             if(kind == SettlementKind.ROAD) return SettlementRoads.component(x, y, z, rotation, profile, variant);
             SettlementPlan plan = new SettlementPlan();
             long seed = worldSeed ^ (long) x * 341873128712L ^ (long) z * 132897987541L ^ y;
@@ -255,6 +280,21 @@ public final class SettlementData extends WorldSavedData {
         long id;
         int remaining, savedWork, savedCompleted, savedUnchanged, totalWork;
         boolean placed;
+
+        Site(StructureBoundingBox footprint) {
+            placement = null;
+            natural = true;
+            placed = true;
+            bounds = new StructureBoundingBox(footprint.minX, footprint.minY, footprint.minZ,
+                footprint.maxX, footprint.maxY, footprint.maxZ);
+            includeBoundsChunks();
+            for(Slice slice : slices.values()) {
+                int minX = Math.max(bounds.minX, slice.x << 4), maxX = Math.min(bounds.maxX, (slice.x << 4) + 15);
+                int minZ = Math.max(bounds.minZ, slice.z << 4), maxZ = Math.min(bounds.maxZ, (slice.z << 4) + 15);
+                for(int z = minZ; z <= maxZ; z++)
+                    slice.footprint.set(columnIndex(minX, z), columnIndex(maxX, z) + 1);
+            }
+        }
 
         Site(SettlementPlan plan, Placement placement) {
             this.placement = placement;
@@ -362,6 +402,7 @@ public final class SettlementData extends WorldSavedData {
                 Operation op = operations.get(step);
                 if(entry.hasKey("LegacyStep")) op.legacyStep = entry.getInteger("LegacyStep");
                 if(entry.hasKey("Animal")) op.animal = entry.getString("Animal");
+                if(entry.hasKey("LootPool")) op.lootPool = entry.getString("LootPool");
                 if(entry.hasKey("Line0")) {
                     op.sign = new String[4];
                     for(int line = 0; line < 4; line++) op.sign[line] = entry.getString("Line" + line);
@@ -396,7 +437,9 @@ public final class SettlementData extends WorldSavedData {
         }
 
         void add(int column, int y, Block previous, int meta, State target, String animal) {
-            operations.add(new Operation(y << 8 | column, palette(previous, meta), palette(target.block, target.meta), target.sign, animal));
+            Operation operation = new Operation(y << 8 | column, palette(previous, meta), palette(target.block, target.meta), target.sign, animal);
+            operation.lootPool = target.lootPool;
+            operations.add(operation);
         }
 
         private int palette(Block block, int meta) {
@@ -460,10 +503,11 @@ public final class SettlementData extends WorldSavedData {
                 steps[i * 3] = op.position;
                 steps[i * 3 + 1] = op.before;
                 steps[i * 3 + 2] = op.after;
-                if(op.sign == null && op.animal == null) continue;
+                if(op.sign == null && op.animal == null && op.lootPool == null) continue;
                 NBTTagCompound entry = new NBTTagCompound();
                 entry.setInteger("Step", i);
                 if(op.animal != null) entry.setString("Animal", op.animal);
+                if(op.lootPool != null) entry.setString("LootPool", op.lootPool);
                 if(op.legacyStep >= 0) entry.setInteger("LegacyStep", op.legacyStep);
                 if(op.sign != null) for(int line = 0; line < op.sign.length; line++) entry.setString("Line" + line, op.sign[line]);
                 extras.appendTag(entry);
@@ -479,6 +523,7 @@ public final class SettlementData extends WorldSavedData {
         final int position, before, after;
         String[] sign;
         String animal;
+        String lootPool;
         int legacyStep = -1;
 
         Operation(int position, int before, int after, String[] sign, String animal) {

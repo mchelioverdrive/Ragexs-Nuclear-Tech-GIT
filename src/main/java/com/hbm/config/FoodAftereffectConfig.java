@@ -2,6 +2,7 @@ package com.hbm.config;
 
 import com.hbm.items.ModItems;
 import com.hbm.items.food.ItemConserve.EnumFoodType;
+import com.hbm.items.food.RestaurantMenu;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.potion.Potion;
@@ -37,7 +38,8 @@ public final class FoodAftereffectConfig {
 		SMART("can_smart", () -> ModItems.can_smart, 8, 0, 0, 30),
 		CREATURE("can_creature", () -> ModItems.can_creature, 0, 25, 0, 45),
 		REDBOMB("can_redbomb", () -> ModItems.can_redbomb, 0, 20, 0, 40),
-		OVERCHARGE("can_overcharge", () -> ModItems.can_overcharge, 12, 30, 0, 60);
+		OVERCHARGE("can_overcharge", () -> ModItems.can_overcharge, 12, 30, 0, 60),
+		MCDONALDS("mcdonalds", () -> null, 12, 20, 35, 0);
 
 		private final String key;
 		private final Supplier<Item> item;
@@ -66,6 +68,7 @@ public final class FoodAftereffectConfig {
 		}
 
 		public static Food forStack(ItemStack stack) {
+			if(RestaurantMenu.hasAftereffects(stack)) return MCDONALDS;
 			for(Food food : values()) {
 				if(stack.getItem() == food.item.get() && stack.getItemDamage() == food.metadata) return food;
 			}
