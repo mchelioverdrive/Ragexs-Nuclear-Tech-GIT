@@ -1292,6 +1292,7 @@ public class ModEventHandlerClient {
 	@SideOnly(Side.CLIENT)
 	@SubscribeEvent
 	public void onRenderWorldLastEvent(RenderWorldLastEvent event) {
+		com.hbm.render.entity.effect.RenderFallout.renderBlackRain(event.partialTicks);
 
 		GL11.glPushMatrix();
 

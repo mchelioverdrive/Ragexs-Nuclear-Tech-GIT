@@ -456,6 +456,14 @@ For most properties RTM strips the numeric key prefix and retains the descriptiv
 | `1.99_enableExpensiveMode` | `false` | Enables expensive-mode balance. |
 | `6.XX_enableChunkLoading` | `true` | Allows procedural explosions to keep the central chunk loaded. |
 
+### Nuclear aftermath
+
+In `gameplay.explosions`, use `6.05_falloutRainDuration` to set the black rain duration in world ticks. It defaults to zero, which disables the effect. Black rain starts when a fallout job with a radius greater than 150 blocks finishes in a dimension with a sky and sufficient atmosphere. It uses that job's center and radius and leaves vanilla weather settings alone.
+
+`6.06_falloutRainRadiation` sets the deposit in hundredths of a RAD per second for one sky-exposed column per loaded chunk in the rain footprint. It defaults to zero for visual-only rain. Deposits use the configured chunk radiation system. The rain region survives chunk unloads and server restarts for its remaining world ticks. Chunks that load during the rain can receive deposits on subsequent ticks.
+
+`6.13_nuclearRemainsLimit` defaults to eight and accepts values from zero to sixteen. It limits decorative skull blocks from eligible humanoid casualties per nuclear detonation. Zero disables new markers. Placement uses suitable space in loaded chunks after explosion terrain work, and the markers yield no items.
+
 ### Missile production and existing saves
 
 Weld a named airframe in the Arc Welder. At the Missile Assembly Station, install its matching targeting circuit, warhead, and airframe in the first three slots, then press Assemble. NEI shows both steps. Hover over the empty circuit and warhead slots after inserting an airframe to see the required parts. Recover any old fins or thruster still stored in the two former input slots.

@@ -32,6 +32,10 @@ public final class NuclearEntityDamage {
 	private NuclearEntityDamage() { }
 
 	public static void detonate(World world, double x, double y, double z, int radius, double minimumBlastRadius) {
+		detonate(world, x, y, z, radius, minimumBlastRadius, null);
+	}
+
+	public static void detonate(World world, double x, double y, double z, int radius, double minimumBlastRadius, NuclearRemains remains) {
 		if(radius <= 0 || !hasSourceChunk(world, x, z)) return;
 		NuclearDetonationSpec spec = NuclearBurstResolver.entityDamageSpec(world, x, y, z, radius);
 		NuclearEffectsProfile profile = NuclearEffectsSolver.solve(spec);
@@ -39,10 +43,14 @@ public final class NuclearEntityDamage {
 			profile.lightBlastRadius = Math.max(profile.lightBlastRadius, minimumBlastRadius);
 			profile.moderateBlastRadius = Math.max(profile.moderateBlastRadius, minimumBlastRadius * .65D);
 		}
-		apply(world, x, y, z, spec, profile);
+		apply(world, x, y, z, spec, profile, remains);
 	}
 
 	public static void detonateSmall(World world, double x, double y, double z, double craterRadius, double killRadius) {
+		detonateSmall(world, x, y, z, craterRadius, killRadius, null);
+	}
+
+	public static void detonateSmall(World world, double x, double y, double z, double craterRadius, double killRadius, NuclearRemains remains) {
 		if(killRadius <= 0D || !hasSourceChunk(world, x, z)) return;
 		double size = craterRadius > 0D ? craterRadius : killRadius / 3D;
 		NuclearDetonationSpec spec = NuclearBurstResolver.entityDamageSpec(world, x, y, z, Math.max(1, (int)Math.ceil(size)));
@@ -53,14 +61,14 @@ public final class NuclearEntityDamage {
 			profile.lightBlastRadius = killRadius;
 			profile.moderateBlastRadius = killRadius * .65D;
 		}
-		apply(world, x, y, z, spec, profile);
+		apply(world, x, y, z, spec, profile, remains);
 	}
 
 	private static boolean hasSourceChunk(World world, double x, double z) {
 		return !world.isRemote && ExplosionTerrainAccess.loaded(world, MathHelper.floor_double(x) >> 4, MathHelper.floor_double(z) >> 4) != null;
 	}
 
-	private static void apply(World world, double x, double y, double z, NuclearDetonationSpec spec, NuclearEffectsProfile profile) {
+	private static void apply(World world, double x, double y, double z, NuclearDetonationSpec spec, NuclearEffectsProfile profile, NuclearRemains remains) {
 		double fireball = profile.fireballRadius;
 		double thermal = spec.contained || spec.burstType == BurstType.UNDERWATER || spec.burstType == BurstType.VACUUM ? 0D : profile.thermalRadius;
 		double severeThermal = Math.max(fireball, thermal * .5D);
@@ -105,7 +113,10 @@ public final class NuclearEntityDamage {
 						&& transmission(world, x, y, z, entity.posX, oppositeY, entity.posZ, 0D) == 1D) exposedSq = oppositeSq;
 			}
 			if(exposedSq <= fireballSq) {
-				if(incinerate(entity) && effectsSent < MAX_INCINERATION_EFFECTS && sendIncinerationEffect(entity, targetY)) effectsSent++;
+				if(incinerate(entity)) {
+					if(remains != null) remains.record(entity);
+					if(effectsSent < MAX_INCINERATION_EFFECTS && sendIncinerationEffect(entity, targetY)) effectsSent++;
+				}
 				continue;
 			}
 
@@ -127,8 +138,10 @@ public final class NuclearEntityDamage {
 			double exposedPressure = pressure * transmission;
 			float blastDamage = (float)(exposedPressure * 2.5D);
 			// One hit with the dominant damage source keeps native armor and potion handling.
-			if(thermalDamage > blastDamage) hit(entity, ModDamageSource.nuclearThermal, thermalDamage);
-			else if(blastDamage > 0F) hit(entity, ModDamageSource.nuclearBlast, blastDamage);
+			boolean applied = false;
+			if(thermalDamage > blastDamage) applied = hit(entity, ModDamageSource.nuclearThermal, thermalDamage);
+			else if(blastDamage > 0F) applied = hit(entity, ModDamageSource.nuclearBlast, blastDamage);
+			if(applied && remains != null && entity.getHealth() <= 0F) remains.record(entity);
 			if(entity.isEntityAlive() && exposedPressure > 0D) {
 				double distance = Math.sqrt(dx * dx + dy * dy + dz * dz);
 				if(distance > 0D) {

@@ -18,6 +18,7 @@ import com.hbm.explosion.nuclear.NuclearDetonationSpec;
 import com.hbm.explosion.nuclear.NuclearEffectsProfile;
 import com.hbm.explosion.nuclear.NuclearEffectsSolver;
 import com.hbm.explosion.nuclear.NuclearEntityDamage;
+import com.hbm.explosion.nuclear.NuclearRemains;
 import com.hbm.main.MainRegistry;
 import com.hbm.world.progression.UAPEncounters;
 import com.hbm.packet.PacketDispatcher;
@@ -140,6 +141,7 @@ public class EntityNukeExplosionMK5 extends EntityExplosionChunkloading {
 		}
 	};
 	private boolean falloutSpawned;
+	private NuclearRemains nuclearRemains = new NuclearRemains();
 	private boolean seismicSent;
 	private boolean terrainSkipReported;
 	private long detonationStartedAt = System.nanoTime();
@@ -164,7 +166,7 @@ public class EntityNukeExplosionMK5 extends EntityExplosionChunkloading {
 		if(worldObj.isRemote) return;
 		if(nuclearEntityDamage && !immediateDamageApplied) {
 			immediateDamageApplied = true;
-			NuclearEntityDamage.detonate(worldObj, posX, posY, posZ, Math.max(1, length), minimumEntityBlastRadius);
+			NuclearEntityDamage.detonate(worldObj, posX, posY, posZ, Math.max(1, length), minimumEntityBlastRadius, nuclearRemains);
 		}
 		if(!worldObj.isRemote) loadChunk((int)Math.floor(posX / 16D), (int)Math.floor(posZ / 16D));
 		activeWorkTick = ExplosionWorkScheduler.currentTick();
@@ -512,6 +514,7 @@ public class EntityNukeExplosionMK5 extends EntityExplosionChunkloading {
 		if(breachSearch != null && !spec.breachConfirmationComplete) return;
 		if(!trySpawnFallout()) return;
 		if(ignitionJob != null && !groundIgnitionComplete) return;
+		nuclearRemains.place(worldObj);
 		clearChunkLoader(); setDead();
 	}
 
@@ -559,6 +562,7 @@ public class EntityNukeExplosionMK5 extends EntityExplosionChunkloading {
 		// an older job has not passed classification or applied its first entity effects.
 		nuclearEntityDamage = nbt.hasKey("nuclearEntityDamage") ? nbt.getBoolean("nuclearEntityDamage") : pendingNuclearMilestone;
 		immediateDamageApplied = nbt.getBoolean("immediateDamageApplied");
+		nuclearRemains.read(nbt);
 		minimumEntityBlastRadius = nbt.getDouble("minimumEntityBlastRadius");
 		detonationStartedAt = System.nanoTime() - nbt.getLong("detonationElapsedNanos");
 		ignitionTerrain().read(nbt.getCompoundTag("ignitionTerrainRequest"));
@@ -586,6 +590,7 @@ public class EntityNukeExplosionMK5 extends EntityExplosionChunkloading {
 		}
 	}
 	@Override protected void writeEntityToNBT(NBTTagCompound nbt) {
+		nuclearRemains.write(nbt);
 		nbt.setBoolean("pendingNuclearMilestone", pendingNuclearMilestone);
 		nbt.setBoolean("nuclearEntityDamage", nuclearEntityDamage);
 		nbt.setBoolean("immediateDamageApplied", immediateDamageApplied);
@@ -632,4 +637,8 @@ public class EntityNukeExplosionMK5 extends EntityExplosionChunkloading {
 	public static EntityNukeExplosionMK5 statFacSalted(World world, int r, double x, double y, double z) { EntityNukeExplosionMK5 mk5 = statFac(world, r, x, y, z); mk5.salted = true; return mk5; }
 	public EntityNukeExplosionMK5 moreFallout(int fallout) { falloutAdd = fallout; return this; }
 	public EntityNukeExplosionMK5 withMinimumEntityBlastRadius(double radius) { minimumEntityBlastRadius = radius; return this; }
+	public EntityNukeExplosionMK5 withNuclearRemains(NuclearRemains remains) {
+		if(remains != null) nuclearRemains = remains;
+		return this;
+	}
 }

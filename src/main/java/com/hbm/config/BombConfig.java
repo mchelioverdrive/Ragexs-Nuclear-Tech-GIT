@@ -49,6 +49,7 @@ public class BombConfig {
 	public static int fDelay = 4;
 	public static int limitExplosionLifespan = 0;
 	public static int rain = 0;
+	public static int nuclearRemainsLimit = 8;
 	public static int cont = 0;
 	public static boolean chunkloading = true;
 
@@ -143,11 +144,16 @@ public class BombConfig {
 		fDelay = falloutDelayProp.getInt();
 
 		Property radRain = config.get(CATEGORY_NUKE, "6.05_falloutRainDuration", 0);
-		radRain.comment = "Duration of the thunderstorm after fallout in ticks (only large explosions)";
-		rain = radRain.getInt();
+		radRain.comment = "Local black rain duration in ticks after fallout with a radius greater than 150 blocks. Zero disables black rain.";
+		rain = Math.max(0, radRain.getInt());
 		Property rainCont = config.get(CATEGORY_NUKE, "6.06_falloutRainRadiation", 0);
-		rainCont.comment = "Radiation in 100th RADs created by fallout rain";
-		cont = rainCont.getInt();
+		rainCont.comment = "Hundredths of a RAD deposited per second at an exposed column in each loaded black rain chunk. Zero makes black rain visual only.";
+		cont = Math.max(0, rainCont.getInt());
+		Property remains = config.get(CATEGORY_NUKE, "6.13_nuclearRemainsLimit", 8);
+		remains.comment = "Maximum decorative skull remains per nuclear detonation (0 to 16). Zero disables placement.";
+		remains.setMinValue(0);
+		remains.setMaxValue(16);
+		nuclearRemainsLimit = Math.max(0, Math.min(16, remains.getInt()));
 
 		Property workBudget = config.get(CATEGORY_NUKE, "6.07_explosionWorkBudgetMs", 5);
 		workBudget.comment = "Positive server-wide milliseconds per tick shared by thermal ground ignition, MK5 terrain and fallout across all dimensions. Round-robin slices are at most 1 ms. Synchronous chunk loads and block callbacks cannot be interrupted and may overrun a slice or the shared budget; no further governed work starts after it expires.";

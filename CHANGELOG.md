@@ -103,3 +103,7 @@ Added screwworm and botfly infestations, bubonic plague, anthrax, hoof rot, and 
 2026-12-18 16:38 — Add altitude-dependent background radiation
 
 The Overworld and celestial dimensions gain background radiation at high altitude. Orbit uses its own threshold and multiplier. The existing environmental exposure pass combines background and chunk radiation and applies existing radiation resistance.
+
+2026-12-18 20:54 — Localize nuclear black rain and add skeletal remains
+
+Large fallout jobs can leave black rain in their existing footprint for a configurable duration. The rain replaces the old global fallout thunderstorm, deposits radiation in loaded chunks, and resumes for its remaining duration after reload. Nuclear casualties can leave a configurable number of decorative skull blocks after the terrain work.

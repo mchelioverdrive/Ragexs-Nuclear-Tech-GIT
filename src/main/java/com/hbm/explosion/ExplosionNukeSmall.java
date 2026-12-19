@@ -4,6 +4,7 @@ import com.hbm.config.BombConfig;
 import com.hbm.entity.logic.EntityNukeExplosionMK5;
 import com.hbm.explosion.ExplosionNT.ExAttrib;
 import com.hbm.explosion.nuclear.NuclearEntityDamage;
+import com.hbm.explosion.nuclear.NuclearRemains;
 import com.hbm.handler.radiation.ChunkRadiationManager;
 import com.hbm.main.MainRegistry;
 import com.hbm.packet.PacketDispatcher;
@@ -23,8 +24,10 @@ public class ExplosionNukeSmall {
 
 	public static void explode(World world, double posX, double posY, double posZ, MukeParams params, boolean nuclearWeapon) {
 		if(world.isRemote) return;
+		NuclearRemains remains = null;
 		if(nuclearWeapon && params.miniNuke && !params.visual && params.killRadius > 0F) {
-			NuclearEntityDamage.detonateSmall(world, posX, posY, posZ, params.blastRadius, params.killRadius);
+			remains = new NuclearRemains();
+			NuclearEntityDamage.detonateSmall(world, posX, posY, posZ, params.blastRadius, params.killRadius, remains);
 		}
 
 		// spawn particles, if present
@@ -47,8 +50,10 @@ public class ExplosionNukeSmall {
 		boolean craterStarted = false;
 		if(params.miniNuke && !params.safe && params.blastRadius > 0F) {
 			boolean ignite = java.util.Arrays.asList(params.explosionAttribs).contains(ExAttrib.FIRE);
-			craterStarted = world.spawnEntityInWorld(EntityNukeExplosionMK5.smallCrater(world, params.blastRadius, posX, posY, posZ, ignite));
+			craterStarted = world.spawnEntityInWorld(EntityNukeExplosionMK5.smallCrater(world, params.blastRadius, posX, posY, posZ, ignite)
+					.withNuclearRemains(remains));
 		}
+		if(!craterStarted && remains != null) remains.place(world);
 		if(!nuclearWeapon && params.killRadius > 0F) ExplosionNukeGeneric.dealDamage(world, posX, posY, posZ, params.killRadius);
 		if(!params.miniNuke) world.spawnEntityInWorld(EntityNukeExplosionMK5.statFac(world, (int) params.blastRadius, posX, posY, posZ, nuclearWeapon)
 				.withMinimumEntityBlastRadius(nuclearWeapon ? params.killRadius : 0F));

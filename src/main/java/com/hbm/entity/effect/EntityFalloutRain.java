@@ -10,7 +10,7 @@ import com.hbm.entity.logic.EntityExplosionChunkloading;
 import com.hbm.explosion.ExplosionWorkScheduler;
 import com.hbm.explosion.ExplosionTerrainAccess;
 import com.hbm.explosion.FalloutCollapseManager;
-import com.hbm.saveddata.AuxSavedData;
+import com.hbm.explosion.nuclear.BlackRain;
 import com.hbm.world.WorldUtil;
 import com.hbm.world.biome.BiomeGenCraterBase;
 
@@ -24,7 +24,6 @@ import net.minecraft.world.World;
 import net.minecraft.world.biome.BiomeGenBase;
 import net.minecraft.world.chunk.Chunk;
 import net.minecraft.world.chunk.storage.ExtendedBlockStorage;
-import net.minecraft.world.storage.WorldInfo;
 import net.minecraftforge.common.util.ForgeDirection;
 
 
@@ -85,8 +84,6 @@ public class EntityFalloutRain extends EntityExplosionChunkloading {
 		this.isImmuneToFire = true;
 	}
 
-	//TODO idea: weather2 compat - spread fallout based on wind and actual fallout rain mechanic
-
 	public EntityFalloutRain(World p_i1582_1_, int maxAge) {
 		super(p_i1582_1_);
 		this.setSize(4, 20);
@@ -112,12 +109,7 @@ public class EntityFalloutRain extends EntityExplosionChunkloading {
 	private void finishFallout() {
 		com.hbm.explosion.ExplosionNukeRayBatched.falloutFinished(worldObj, getUniqueID());
 		clearChunkLoader(); setDead();
-		if(BombConfig.rain > 0 && getScale() > 150) {
-			WorldInfo info = worldObj.getWorldInfo();
-			info.setRaining(true); info.setThundering(true);
-			info.setRainTime(BombConfig.rain); info.setThunderTime(BombConfig.rain);
-			AuxSavedData.setThunder(worldObj, BombConfig.rain);
-		}
+		BlackRain.start(worldObj, posX, posZ, getScale());
 	}
 
 	/** Gather progress proves only completed inner rings; queued columns and

@@ -12,6 +12,7 @@ import com.hbm.entity.effect.EntityFalloutRain;
 import com.hbm.explosion.ExplosionFleija;
 import com.hbm.explosion.ExplosionHurtUtil;
 import com.hbm.explosion.nuclear.NuclearEntityDamage;
+import com.hbm.explosion.nuclear.NuclearRemains;
 import com.hbm.explosion.ExplosionNukeAdvanced;
 import com.hbm.explosion.ExplosionNukeGeneric;
 import com.hbm.explosion.ExplosionSolinium;
@@ -43,6 +44,7 @@ public class EntityNukeExplosionMK3 extends EntityExplosionChunkloading {
 	public boolean did2 = false;
 	public boolean waste = true;
 	private boolean immediateDamageApplied;
+	private final NuclearRemains nuclearRemains = new NuclearRemains();
 	//Extended Type
 	public int extType = 0;
 
@@ -57,6 +59,7 @@ public class EntityNukeExplosionMK3 extends EntityExplosionChunkloading {
 		did2 = nbt.getBoolean("did2");
 		waste = nbt.getBoolean("waste");
 		immediateDamageApplied = nbt.hasKey("immediateDamageApplied") ? nbt.getBoolean("immediateDamageApplied") : did;
+		nuclearRemains.read(nbt);
 		extType = nbt.getInteger("extType");
 		
 		long time = nbt.getLong("milliTime");
@@ -100,6 +103,7 @@ public class EntityNukeExplosionMK3 extends EntityExplosionChunkloading {
 		nbt.setBoolean("did2", did2);
 		nbt.setBoolean("waste", waste);
 		nbt.setBoolean("immediateDamageApplied", immediateDamageApplied);
+		nuclearRemains.write(nbt);
 		nbt.setInteger("extType", extType);
 		
 		nbt.setLong("milliTime", System.currentTimeMillis());
@@ -128,7 +132,7 @@ public class EntityNukeExplosionMK3 extends EntityExplosionChunkloading {
 		if(!worldObj.isRemote) loadChunk((int) Math.floor(posX / 16D), (int) Math.floor(posZ / 16D));
 		if(!worldObj.isRemote && waste && !immediateDamageApplied) {
 			immediateDamageApplied = true;
-			NuclearEntityDamage.detonate(worldObj, posX, posY, posZ, destructionRange, 0D);
+			NuclearEntityDamage.detonate(worldObj, posX, posY, posZ, destructionRange, 0D, nuclearRemains);
 		}
         	
         if(!this.did)
@@ -203,12 +207,12 @@ public class EntityNukeExplosionMK3 extends EntityExplosionChunkloading {
 				fallout.setScale((int)(this.destructionRange * 1.8));
 
 				this.worldObj.spawnEntityInWorld(fallout);
-				//this.worldObj.getWorldInfo().setRaining(true);
 				
 				did2 = true;
 			}
 		}
 
+		if(waste && flag3) nuclearRemains.place(worldObj);
 		age++;
 	}
 	
