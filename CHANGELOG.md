@@ -103,3 +103,7 @@ Added screwworm and botfly infestations, bubonic plague, anthrax, hoof rot, and 
 2026-12-18 16:38 — Add altitude-dependent background radiation
 
 The Overworld and celestial dimensions gain background radiation at high altitude. Orbit uses its own threshold and multiplier. The existing environmental exposure pass combines background and chunk radiation and applies existing radiation resistance.
+
+2026-12-18 20:49 — Expand the outer solar system
+
+Added playable surfaces for Pluto, Charon, Ganymede, Callisto, Enceladus, Titan, Titania, and Triton with individual terrain and environmental profiles. The Stardar programs landing drives for these surfaces and station transfer drives for the four giants. New IDs are configurable and existing drive metadata and giant dimension IDs remain valid. Titan uses the existing Tekto dimension.

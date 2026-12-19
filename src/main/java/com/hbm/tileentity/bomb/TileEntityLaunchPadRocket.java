@@ -320,6 +320,7 @@ public class TileEntityLaunchPadRocket extends TileEntityMachineBase implements 
 		Target from = CelestialBody.getTarget(worldObj, xCoord, zCoord);
 		Target to = ItemVOTVdrive.getTarget(slots[1], worldObj);
 
+		if(!to.inOrbit && !to.isValid) return false;
 		if(!to.isValid && rocket.capsule.part != ModItems.rp_station_core_20) return false;
 		if(to.isValid && rocket.capsule.part == ModItems.rp_station_core_20) return false;
 
@@ -436,6 +437,10 @@ public class TileEntityLaunchPadRocket extends TileEntityMachineBase implements 
 		Target from = CelestialBody.getTarget(worldObj, xCoord, zCoord);
 		Target to = ItemVOTVdrive.getTarget(slots[1], worldObj);
 
+		if(!to.inOrbit && !to.isValid) {
+			issues.add(EnumChatFormatting.RED + com.hbm.util.I18nUtil.resolveKey("space.orbitOnly"));
+			return issues;
+		}
 		if(to.inOrbit && !to.isValid && rocket.capsule.part != ModItems.rp_station_core_20) {
 			issues.add(EnumChatFormatting.RED + "Station not yet launched");
 		}

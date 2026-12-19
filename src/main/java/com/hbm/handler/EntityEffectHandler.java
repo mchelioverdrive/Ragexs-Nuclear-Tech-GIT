@@ -8,6 +8,7 @@ import com.hbm.config.BombConfig;
 import com.hbm.config.GeneralConfig;
 import com.hbm.config.RadiationConfig;
 import com.hbm.config.WorldConfig;
+import com.hbm.dim.CelestialBody;
 import com.hbm.dim.WorldProviderCelestial;
 import com.hbm.dim.orbit.WorldProviderOrbit;
 import com.hbm.dim.trait.CBT_Atmosphere;
@@ -267,6 +268,10 @@ public class EntityEffectHandler {
 				rad = (float) RadiationConfig.hellRad;
 
 			rad += getAltitudeBackgroundRadiation(world, iy);
+			if(world.provider instanceof WorldProviderCelestial && !(world.provider instanceof WorldProviderOrbit)) {
+				float surfaceRad = CelestialBody.getBody(world).surfaceRadiation;
+				if(surfaceRad > 0F && world.canBlockSeeTheSky(ix, iy, iz)) rad += surfaceRad;
+			}
 
 			if(rad > 0) {
 				ContaminationUtil.contaminate(entity, HazardType.RADIATION, ContaminationType.CREATIVE, rad / 20F);

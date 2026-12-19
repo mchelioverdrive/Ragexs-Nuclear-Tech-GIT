@@ -23,6 +23,25 @@ Space systems in RNTM are late-game infrastructure. Before attempting launch, es
 
 Space and planetary bodies can differ in atmosphere, pressure, water-table behavior, radiation, and environmental hazards. Wear sealable armor with PLSS support where required, carry oxygen and power reserves, and scout a destination before placing expensive infrastructure.
 
+## Outer solar system
+
+Use the Stardar to select a destination, then chart a landing site and prepare the drive with a tier-3 Drive Processor. Gravity follows each body's mass and radius. Radiation from the local surface profile applies under open sky and uses standard radiation shielding.
+
+| Destination | Surface and environment |
+| --- | --- |
+| Ganymede | Mixed ice and darker regolith, an oxygen exosphere, and the strongest open-sky radiation of the new surfaces. |
+| Callisto | Dark, heavily cratered regolith, scattered ice, and weaker radiation than Ganymede. |
+| Enceladus | Bright ice and snow with low gravity and vacuum. |
+| Titan | Sandy lowlands over basalt beneath a dense nitrogen–methane atmosphere and amber haze. The atmosphere is unbreathable. |
+| Titania | Higher-relief rock and exposed ice in vacuum. |
+| Triton | Frozen plains with a trace nitrogen atmosphere and Neptune overhead. |
+| Pluto | Bright frost plains and exposed highlands beneath a trace nitrogen atmosphere. Charon holds its position in the sky. |
+| Charon | Cratered rock and ice in vacuum, with Pluto fixed in the sky. |
+
+Jupiter, Saturn, Uranus, and Neptune are orbital station destinations. Select one in the Stardar and process its drive with a tier-3 Drive Processor. Use the processed drive on a station computer with enough propulsion for the transfer. Giant destinations skip the landing map.
+
+The Stardar's OpenComputers queries accept the lowercase names `pluto`, `ganymede`, `callisto`, `enceladus`, and `titan` as aliases for the existing registry names.
+
 ## Sirocco and the Sandworm
 
 Sirocco is a desert planet orbiting Khepri, outside the solar system. It has wide sand flats, wind-shaped dunes, rocky plateaus, deep sand deposits and periodic sandstorms. Expeditions left mining outposts, research ruins, survey wrecks and partially exposed excavations. Signs warn about tremors, and winding surface scars mark previous emergence sites.
@@ -44,7 +63,9 @@ Star visibility follows local sky brightness rather than switching at sunrise an
 
 ## Server notes
 
-Server owners should review dimension IDs and space-related configuration before a long-term world starts. Avoid changing orbit or celestial dimension IDs after stations, satellites, or player bases exist.
+Server owners should review dimension IDs and space-related configuration before a long-term world starts. Avoid changing orbit or celestial dimension IDs after stations, satellites, or player bases exist. The seven new dimensions use fixed configurable IDs under `17.17_plutoDimension` through `17.23_tritonDimension` and share a configurable eight-ID biome range starting at `16.30_outerSystemBiomeBase`. Use the same values on clients and the server. If a new ID conflicts on upgrade, assign the new destination an unused ID before opening the save.
+
+Titan uses the existing Tekto dimension ID. Its updated terrain generates in new chunks. The legacy giant dimensions remain registered under their existing IDs to load saved chunks and players. Their drives now serve station transfer and can no longer start surface-bound rocket flights.
 
 ## Orbital station thruster balancing
 

@@ -148,10 +148,10 @@ public class BlockOre extends Block implements IBlockMultiPass, IBlockMulti {
 		// blockIcon is the ore texture
 		super.registerBlockIcons(reg);
 
-		stoneIcons = new IIcon[SolarSystem.Body.values().length];
+		stoneIcons = new IIcon[SolarSystem.Body.ORE_VARIANTS];
 		stoneIcons[0] = reg.registerIcon("stone");
 
-		for(int i = 1; i < SolarSystem.Body.values().length; i++) {
+		for(int i = 1; i < SolarSystem.Body.ORE_VARIANTS; i++) {
 			SolarSystem.Body body = SolarSystem.Body.values()[i];
 			try {
 				stoneIcons[i] = reg.registerIcon(body.getStoneTexture()
@@ -239,7 +239,7 @@ public class BlockOre extends Block implements IBlockMultiPass, IBlockMulti {
 
 	@Override
 	public int getSubCount() {
-		return SolarSystem.Body.values().length;
+		return SolarSystem.Body.ORE_VARIANTS;
 	}
 
 }

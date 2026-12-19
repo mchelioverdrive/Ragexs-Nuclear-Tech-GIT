@@ -40,6 +40,7 @@ public class CelestialBody {
 	public int dimensionId = 0;
 
 	public boolean canLand = false; // does this body have an associated dimension and a solid surface?
+	public float surfaceRadiation; // RAD/s in direct sky exposure
 
 	public static final double TIME_SCALE = 1.0 / 30.0;
 	public static final double EARTH_DAY_SECONDS = 86_164.0D;
@@ -117,6 +118,21 @@ public class CelestialBody {
 
 
 	// Chainables for construction
+
+	public CelestialBody withoutLanding() {
+		this.canLand = false;
+		return this;
+	}
+
+	public CelestialBody withNameAlias(String alias) {
+		bodyAliases.put(alias, this);
+		return this;
+	}
+
+	public CelestialBody withSurfaceRadiation(float radiation) {
+		this.surfaceRadiation = radiation;
+		return this;
+	}
 
 	public CelestialBody withMassRadius(float kg, float km) {
 		this.massKg = kg;
@@ -407,18 +423,32 @@ public class CelestialBody {
 
 	private static HashMap<Integer, CelestialBody> dimToBodyMap = new HashMap<Integer, CelestialBody>();
 	private static HashMap<String, CelestialBody> nameToBodyMap = new HashMap<String, CelestialBody>();
+	private static final Map<String, CelestialBody> bodyAliases = new HashMap<>();
 
 	public static Collection<CelestialBody> getAllBodies() {
 		return nameToBodyMap.values();
 	}
 
 	public static Collection<CelestialBody> getLandableBodies() {
+		List<CelestialBody> landable = new ArrayList<>();
+		for(CelestialBody body : dimToBodyMap.values()) {
+			if(body.canLand) landable.add(body);
+		}
+		return landable;
+	}
+
+	public static Collection<CelestialBody> getTravelBodies() {
 		return dimToBodyMap.values();
 	}
 
 	public static CelestialBody getBody(String name) {
-		CelestialBody body = nameToBodyMap.get(name);
+		CelestialBody body = getBodyOrNull(name);
 		return body != null ? body : dimToBodyMap.get(0);
+	}
+
+	public static CelestialBody getBodyOrNull(String name) {
+		CelestialBody body = nameToBodyMap.get(name);
+		return body != null ? body : bodyAliases.get(name);
 	}
 
 	public static CelestialBody getBody(int id) {
@@ -465,7 +495,7 @@ public class CelestialBody {
 	}
 
 	public static int getMeta(World world) {
-		return getBody(world).getEnum().ordinal();
+		return getBody(world).getEnum().getOreMetadata();
 	}
 
 	public static double getRotationalPeriod(World world) {
@@ -608,6 +638,7 @@ public class CelestialBody {
 
 	// Loads in the heightmap data for a given chunk
 	public int[] getHeightmap(int chunkX, int chunkZ) {
+		if(!canLand) return null;
 		WorldServer world = DimensionManager.getWorld(dimensionId);
 
 		// Dimension isn't already loaded, try loading it now

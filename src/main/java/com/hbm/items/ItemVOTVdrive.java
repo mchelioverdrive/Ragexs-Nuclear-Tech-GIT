@@ -62,6 +62,11 @@ public class ItemVOTVdrive extends ItemEnumMulti {
 		list.add("Destination: " + EnumChatFormatting.AQUA + I18nUtil.resolveKey("body." + destination.body.name));
 		addEnvironmentTooltip(body, list);
 
+		if(!body.canLand) {
+			if(!getProcessed(stack)) list.add(EnumChatFormatting.GOLD + "Process requirement: Level " + processingLevel);
+			return;
+		}
+
 		if(destination.x == 0 && destination.z == 0) {
 			list.add(EnumChatFormatting.GOLD + "Needs destination coordinates!");
 		} else if(!getProcessed(stack)) {
@@ -80,14 +85,16 @@ public class ItemVOTVdrive extends ItemEnumMulti {
 	private void addEnvironmentTooltip(CelestialBody body, List list) {
 		if(body == null) return;
 
-		list.add(EnumChatFormatting.DARK_GRAY + "Dimension: " + body.dimensionId + (body.canLand ? " (surface)" : " (flyby/orbit only)"));
+		list.add(EnumChatFormatting.DARK_GRAY + (body.canLand ? "Dimension: " + body.dimensionId : I18nUtil.resolveKey("space.orbitOnly")));
 		if(body.parent != null) {
 			list.add(EnumChatFormatting.DARK_GRAY + "Orbits: " + displayBodyName(body.parent));
 		}
 
 		CBT_Atmosphere atmosphere = body.getTrait(CBT_Atmosphere.class);
 		if(atmosphere != null) {
-			list.add(EnumChatFormatting.GRAY + String.format(java.util.Locale.US, "Pressure: %.3f atm", atmosphere.getPressure()));
+			double pressure = atmosphere.getPressure();
+			list.add(EnumChatFormatting.GRAY + String.format(java.util.Locale.US,
+					pressure > 0D && pressure < 0.001D ? "Pressure: %.2e atm" : "Pressure: %.3f atm", pressure));
 			try {
 				list.add(EnumChatFormatting.GRAY + "Main atmosphere: " + atmosphere.getMainFluid().getLocalizedName());
 			} catch(Exception ignored) {
@@ -100,6 +107,12 @@ public class ItemVOTVdrive extends ItemEnumMulti {
 		CBT_Temperature temperature = body.getTrait(CBT_Temperature.class);
 		if(temperature != null) {
 			list.add(EnumChatFormatting.GRAY + String.format(java.util.Locale.US, "Mean temperature: %.0f C", temperature.degrees));
+		}
+
+		if(body.canLand) {
+			list.add(EnumChatFormatting.GRAY + String.format(java.util.Locale.US, "Gravity: %.3f g", body.getSurfaceGravity() / 9.81F));
+			if(body.surfaceRadiation > 0F)
+				list.add(EnumChatFormatting.GRAY + String.format(java.util.Locale.US, "Open-sky radiation: %.2f RAD/s", body.surfaceRadiation));
 		}
 
 		if(body.hasRings) {
@@ -204,7 +217,8 @@ public class ItemVOTVdrive extends ItemEnumMulti {
 
 			return new Target(station.orbiting, true, station.hasStation);
 		} else {
-			return new Target(destination.body.getBody(), false, true);
+			CelestialBody body = destination.body.getBody();
+			return new Target(body, false, body.canLand);
 		}
 	}
 
@@ -265,7 +279,9 @@ public class ItemVOTVdrive extends ItemEnumMulti {
 	@Override
 	public ItemStack onItemRightClick(ItemStack stack, World world, EntityPlayer player) {
 		boolean isProcessed = getProcessed(stack);
-		boolean onDestination = world.provider.dimensionId == getDestination(stack).body.getDimensionId();
+		SolarSystem.Body target = getDestination(stack).body;
+		boolean rocketDestination = target == SolarSystem.Body.ORBIT || target.getBody().canLand;
+		boolean onDestination = rocketDestination && world.provider.dimensionId == target.getDimensionId();
 
 		// If we're on the body (or in creative), immediately process
 		if(!isProcessed && (player.capabilities.isCreativeMode || onDestination)) {
@@ -275,7 +291,7 @@ public class ItemVOTVdrive extends ItemEnumMulti {
 
 		ItemStack newStack = stack;
 
-		if(isProcessed && player.ridingEntity != null && player.ridingEntity instanceof EntityRideableRocket) {
+		if(isProcessed && rocketDestination && player.ridingEntity instanceof EntityRideableRocket) {
 			EntityRideableRocket rocket = (EntityRideableRocket) player.ridingEntity;
 
 			if(rocket.getRocket().stages.size() > 0 || world.provider.dimensionId == SpaceConfig.orbitDimension || rocket.isReusable()) {
@@ -306,7 +322,7 @@ public class ItemVOTVdrive extends ItemEnumMulti {
 	@Override
 	public boolean onItemUse(ItemStack stack, EntityPlayer player, World world, int x, int y, int z, int side, float fx, float fy, float fz) {
 		Destination destination = getDestination(stack);
-		if(destination.body == SolarSystem.Body.ORBIT)
+		if(destination.body == SolarSystem.Body.ORBIT || !destination.body.getBody().canLand)
 			return false;
 
 		boolean onDestination = world.provider.dimensionId == destination.body.getDimensionId();
