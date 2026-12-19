@@ -268,6 +268,15 @@ body.jool=Jupiter
 body.sarnus=Saturn
 body.uranus=Uranus
 body.neptune=Neptune
+body.eeloo=Pluto
+body.charon=Charon
+body.vall=Ganymede
+body.tylo=Callisto
+body.slate=Enceladus
+body.tekto=Titan
+body.titania=Titania
+body.triton=Triton
+space.orbitOnly=Orbital station transfer only
 
 bomb.detonated=Detonated successfully!
 bomb.incompatible=Device can not be triggered!

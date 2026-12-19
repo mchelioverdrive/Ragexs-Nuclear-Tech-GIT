@@ -108,6 +108,10 @@ The Overworld and celestial dimensions gain background radiation at high altitud
 
 Optional Bible mode adds crop-eating locust swarms, villager-to-salt transformations, ground fissures, and supernatural destruction around vanilla villages. Each event has its own interval, and servers can restrict events to selected dimensions and coordinate bounds. Events use loaded chunks and share a block-processing limit. Bible mode defaults to off.
 
+2026-12-18 20:49 — Expand the outer solar system
+
+Added playable surfaces for Pluto, Charon, Ganymede, Callisto, Enceladus, Titan, Titania, and Triton with individual terrain and environmental profiles. The Stardar programs landing drives for these surfaces and station transfer drives for the four giants. New IDs are configurable and existing drive metadata and giant dimension IDs remain valid. Titan uses the existing Tekto dimension.
+
 2026-12-18 20:52 — Add native celestial wildlife
 
 Prism Grazers flee on Laythe's Europa Plains, Rillbacks defend home patches in Duna's lowlands, and Cinder Skitters hunt on Eve's seismic plains. Each species has an original animated model and texture. Natural spawning checks local atmosphere and loaded surface habitat, with separate spawn chances under `space.wildlife`.

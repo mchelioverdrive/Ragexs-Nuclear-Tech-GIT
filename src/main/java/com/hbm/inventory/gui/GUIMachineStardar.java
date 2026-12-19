@@ -17,7 +17,7 @@ import com.hbm.util.I18nUtil;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Random;
+import java.util.Comparator;
 
 import org.lwjgl.input.Keyboard;
 import net.minecraft.client.Minecraft;
@@ -56,20 +56,20 @@ public class GUIMachineStardar extends GuiInfoContainer {
 	private float starX = 0, starY = 0;
 	private float velocityX = 0, velocityY = 0;
 	private List<POI> pList = new ArrayList<>();
-	Random rnd = new Random();
 
 	private final DynamicTexture groundTexture;
 	private final ResourceLocation groundMap;
 	private final int[] groundColors;
 
 	public void init() {
-		for(CelestialBody rody : CelestialBody.getLandableBodies()) {
-			CelestialBody body = CelestialBody.getBody(star.getWorldObj());
-			if(rody != body) {
-				int posX = rnd.nextInt(400) - 200;
-				int posY = rnd.nextInt(400) - 200;
-				pList.add(new POI(posX, posY, rody));
-			}
+		pList.clear();
+		CelestialBody current = CelestialBody.getBody(star.getWorldObj());
+		List<CelestialBody> destinations = new ArrayList<>(CelestialBody.getTravelBodies());
+		destinations.sort(Comparator.comparingInt(body -> body.type.ordinal()));
+		for(CelestialBody body : destinations) {
+			if(body == current) continue;
+			int index = pList.size();
+			pList.add(new POI(14 + index % 6 * 26, 15 + index / 6 * 25, body));
 		}
 	}
 
@@ -176,6 +176,7 @@ public class GUIMachineStardar extends GuiInfoContainer {
 					// Has a small buffer area around the POI to improve click targeting
 					String detail = poi.body.type == SolarSystem.Body.SIROCCO && !star.siroccoUnlocked
 							? I18nUtil.resolveKey("sandworm.alienSteelRequired") : "Processing Tier: " + poi.body.processingLevel;
+					if(!poi.body.canLand) detail += " | " + I18nUtil.resolveKey("space.orbitOnly");
 					drawCustomInfoStat(mx - guiLeft, my - guiTop, px - 2, py - 2, 12, 12, px + 8, py + 10, I18nUtil.resolveKey("body." + poi.body.name), detail);
 				}
 			} else {
@@ -209,9 +210,12 @@ public class GUIMachineStardar extends GuiInfoContainer {
 				fontRendererObj.drawString("Insert drive", 10, 128, 0x00FF00);
 			} else {
 				if(slotStack.getItem() == ModItems.full_drive) {
-					if(ItemVOTVdrive.getDestination(slotStack).body == SolarSystem.Body.ORBIT) {
+					SolarSystem.Body target = ItemVOTVdrive.getDestination(slotStack).body;
+					if(target == SolarSystem.Body.ORBIT) {
 						fontRendererObj.drawString("Orbital station ready", 10, 128, 0x00FF00);
-					} else if(ItemVOTVdrive.getDestination(slotStack).body == SolarSystem.Body.SIROCCO && !star.siroccoUnlocked) {
+					} else if(!target.getBody().canLand) {
+						fontRendererObj.drawString(I18nUtil.resolveKey("space.orbitOnly"), 10, 128, 0x00FF00);
+					} else if(target == SolarSystem.Body.SIROCCO && !star.siroccoUnlocked) {
 						fontRendererObj.drawString(I18nUtil.resolveKey("sandworm.siroccoLocked"), 10, 128, 0xFF5555);
 					} else {
 						fontRendererObj.drawString("Loading heightmap...", 10, 128, 0x00FF00);

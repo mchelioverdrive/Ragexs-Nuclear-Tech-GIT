@@ -1,6 +1,7 @@
 package com.hbm.world;
 
 import com.hbm.config.SpaceConfig;
+import com.hbm.dim.WorldProviderOuterSystem;
 import com.hbm.dim.dres.WorldGeneratorDres;
 import com.hbm.dim.WorldGeneratorCelestial;
 import com.hbm.dim.Ike.WorldGeneratorIke;
@@ -30,6 +31,7 @@ import com.hbm.dim.tekto.WorldGeneratorTekto;
 import com.hbm.dim.tekto.WorldProviderTekto;
 
 import com.hbm.dim.uranus.WorldProviderUranus;
+import com.hbm.dim.SolarSystem.Body;
 import cpw.mods.fml.common.registry.GameRegistry;
 import net.minecraft.world.WorldProvider;
 import net.minecraftforge.common.DimensionManager;
@@ -37,6 +39,8 @@ import net.minecraftforge.common.DimensionManager;
 public class PlanetGen {
 
     public static void init() {
+
+		WorldProviderOuterSystem.registerBiomes();
 
 		// Register our ore providers
 		GameRegistry.registerWorldGenerator(new WorldGeneratorCelestial(), 2);
@@ -73,6 +77,15 @@ public class PlanetGen {
 				|| !DimensionManager.registerProviderType(sirocco, WorldProviderSirocco.class, false))
 			throw new IllegalStateException("Sirocco dimension ID " + sirocco + " is occupied. Choose an unused 17.16_siroccoDimension.");
 		DimensionManager.registerDimension(sirocco, sirocco);
+
+		for(Body body : new Body[] {Body.EELOO, Body.CHARON, Body.VALL, Body.TYLO, Body.SLATE, Body.TITANIA, Body.TRITON}) {
+			int id = body.getDimensionId();
+			if(DimensionManager.isDimensionRegistered(id)
+					|| !DimensionManager.registerProviderType(id, WorldProviderOuterSystem.class, false))
+				throw new IllegalStateException("Outer solar system dimension ID " + id + " is occupied for " + body.name
+					+ ". Set an unused ID in 17.17 through 17.23.");
+			DimensionManager.registerDimension(id, id);
+		}
 
     }
 

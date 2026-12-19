@@ -197,6 +197,7 @@ public class SolarSystem {
 
 				//jupiter
 				new CelestialBody("jool", SpaceConfig.jupiterDimension, Body.JOOL)
+					.withoutLanding()
 					.withMassRadius(1.898e27F, 69_911)
 					.withBlockTextures(RefStrings.MODID + ":textures/blocks/jupiter_storm.png", RefStrings.MODID + ":textures/blocks/jupiter_storm.png")
 
@@ -228,17 +229,27 @@ public class SolarSystem {
 							.withTraits(new CBT_Atmosphere(Fluids.AIR, 0.12D).and(Fluids.HYDROGEN_GAS, 0.15D), new CBT_Water()),
 
 						//Ganymede
-						new CelestialBody("vall") //probably
+						new CelestialBody("vall", SpaceConfig.ganymedeDimension, Body.VALL)
+							.withNameAlias("ganymede")
 							.withMassRadius(1.4819e23F, 2_634)
 							.withSemiMajorAxis(1_070_400D)
 							.withRotationalPeriod(618_153)
+							.withProcessingLevel(3)
+							.withTraits(new CBT_Atmosphere(Fluids.OXYGEN_GAS, 1E-11D), new CBT_Temperature(-163))
+							.withSurfaceRadiation(0.20F)
+							.withBlockTextures("textures/blocks/ice_packed.png", "hbm:textures/blocks/ike_regolith.png")
 							.withTidalLockingTo("jool"),
 
 						//Callisto
-						new CelestialBody("tylo") // what value is this planet gonna add???
+						new CelestialBody("tylo", SpaceConfig.callistoDimension, Body.TYLO)
+							.withNameAlias("callisto")
 							.withMassRadius(1.0759e23F, 2_410)
 							.withSemiMajorAxis(1_882_700D)
 							.withRotationalPeriod(1_441_931)
+							.withProcessingLevel(3)
+							.withTraits(new CBT_Temperature(-139))
+							.withSurfaceRadiation(0.02F)
+							.withBlockTextures("hbm:textures/blocks/ike_stone.png", "hbm:textures/blocks/ike_regolith.png")
 							.withTidalLockingTo("jool"),
 
 						//Amalthea
@@ -269,6 +280,7 @@ public class SolarSystem {
 
 				//saturn
 				new CelestialBody("sarnus", SpaceConfig.saturnDimension, Body.SARNUS)
+					.withoutLanding()
 					.withBlockTextures(RefStrings.MODID + ":textures/blocks/stormcloud.png", RefStrings.MODID + ":textures/blocks/stormcloud.png")
 					.withMassRadius(5.683e26F, 58_232)
 					.withSemiMajorAxis(1_433_530_000D)
@@ -301,21 +313,28 @@ public class SolarSystem {
 						.withTidalLockingTo("sarnus"),
 
 					//Enceladus
-					new CelestialBody("slate") //Subsurface ocean, geysers.
+					new CelestialBody("slate", SpaceConfig.enceladusDimension, Body.SLATE)
+						.withNameAlias("enceladus")
 						.withMassRadius(1.08e20F, 252)
 						.withSemiMajorAxis(237_948D)
 						.withRotationalPeriod(118_386)
+						.withProcessingLevel(3)
+						.withTraits(new CBT_Temperature(-201))
+						.withSurfaceRadiation(0.04F)
+						.withBlockTextures("textures/blocks/ice_packed.png", "textures/blocks/snow.png")
 						.withTidalLockingTo("sarnus"),
 
 					//Titan
-					new CelestialBody("tekto")
-
+					new CelestialBody("tekto", SpaceConfig.tektoDimension, Body.TEKTO)
+						.withNameAlias("titan")
 						.withMassRadius(1.3452e23F, 2_575)
 						.withSemiMajorAxis(1_221_870D)
 						.withRotationalPeriod(1_377_648)
 						.withTidalLockingTo("sarnus")
 						.withAxialTilt(25F)
-						.withTraits(new CBT_Atmosphere(Fluids.TEKTOAIR, 1.5F), new CBT_Temperature(-179)),
+						.withProcessingLevel(3)
+						.withBlockTextures("hbm:textures/blocks/basalt.png", "hbm:textures/blocks/duna_sands.png")
+						.withTraits(new CBT_Atmosphere(Fluids.NITROGEN_GAS, 1.425D).and(Fluids.GAS, 0.075D), new CBT_Temperature(-179)),
 
 					//Iapetus
 					new CelestialBody("iapetus")
@@ -335,7 +354,8 @@ public class SolarSystem {
 
 				//Uranus (retrograde)
 				new CelestialBody("uranus", SpaceConfig.uranusDimension, Body.URANUS)
-					.withBlockTextures("textures/blocks/water_still.png", "textures/blocks/water_flowing.png")
+					.withoutLanding()
+					.withBlockTextures("textures/blocks/ice_packed.png", "minecraft:textures/blocks/water_flow.png")
 					.withMassRadius(8.681e25F, 25_362)
 					.withSemiMajorAxis(2_872_463_000D)
 					.withInitialOrbitalAngle(314.06D)
@@ -360,10 +380,14 @@ public class SolarSystem {
 							.withTidalLockingTo("uranus"),
 
 						//Titania
-						new CelestialBody("titania")
+						new CelestialBody("titania", SpaceConfig.titaniaDimension, Body.TITANIA)
 							.withMassRadius(3.527e21F, 788)
 							.withSemiMajorAxis(435_910D)
 							.withRotationalPeriod(752_198)
+							.withProcessingLevel(3)
+							.withTraits(new CBT_Temperature(-203))
+							.withSurfaceRadiation(0.04F)
+							.withBlockTextures("hbm:textures/blocks/ike_stone.png", "textures/blocks/ice_packed.png")
 							.withTidalLockingTo("uranus"),
 
 						//Oberon
@@ -384,7 +408,8 @@ public class SolarSystem {
 
 				//neptune
 				new CelestialBody("neptune", SpaceConfig.neptuneDimension, Body.NEPTUNE)
-					.withBlockTextures(RefStrings.MODID + ":textures/blocks/water_still.png", RefStrings.MODID + ":textures/blocks/water_flowing.png")
+					.withoutLanding()
+					.withBlockTextures("minecraft:textures/blocks/water_still.png", "minecraft:textures/blocks/water_flow.png")
 					.withMassRadius(1.024e26F, 24_622)
 					.withSemiMajorAxis(4_495_060_000D)
 					.withInitialOrbitalAngle(304.35D)
@@ -401,10 +426,14 @@ public class SolarSystem {
 					.withSatellites(
 
 						//Triton
-						new CelestialBody("triton")
+						new CelestialBody("triton", SpaceConfig.tritonDimension, Body.TRITON)
 							.withMassRadius(2.14e22F, 1_353)
 							.withSemiMajorAxis(354_759D)
 							.withRotationalPeriod(-507_773) // retrograde + tidally locked
+							.withProcessingLevel(3)
+							.withTraits(new CBT_Atmosphere(Fluids.NITROGEN_GAS, 1.4E-5D).and(Fluids.GAS, 3E-8D), new CBT_Temperature(-235))
+							.withSurfaceRadiation(0.04F)
+							.withBlockTextures("textures/blocks/ice_packed.png", "textures/blocks/snow.png")
 							.withTidalLockingTo("neptune"),
 
 						//Proteus
@@ -426,22 +455,29 @@ public class SolarSystem {
 					),
 
 				//Pluto
-				new CelestialBody("eeloo")
-					//todo at some point just go through and change all the annoying KSP names to be correct
-					// but god only knows how many fucking times in this code it's referenced
+				new CelestialBody("eeloo", SpaceConfig.plutoDimension, Body.EELOO)
+					.withNameAlias("pluto")
 					.withMassRadius(1.309e22F, 1_188)
 					.withSemiMajorAxis(5_906_380_000D)
 					.withInitialOrbitalAngle(238.93D)
 					.withRotationalPeriod(-551_857) // retrograde
 					.withAxialTilt(122.53F)
-					.withTraits(new CBT_Temperature(-229))
+					.withProcessingLevel(3)
+					.withTidalLockingTo("charon")
+					.withTraits(new CBT_Atmosphere(Fluids.NITROGEN_GAS, 1E-5D).and(Fluids.GAS, 5E-8D), new CBT_Temperature(-229))
+					.withSurfaceRadiation(0.03F)
+					.withBlockTextures("textures/blocks/ice_packed.png", "textures/blocks/snow.png")
 					.withSatellites(
 						//Charon
-						new CelestialBody("charon")
+						new CelestialBody("charon", SpaceConfig.charonDimension, Body.CHARON)
 							.withMassRadius(1.586e21F, 606)
 							.withSemiMajorAxis(19_596D)
-							.withRotationalPeriod(551_857) // tidally locked
-							.withTidalLockingTo("eeloo") //tidal locking to pluto
+							.withRotationalPeriod(-551_857)
+							.withProcessingLevel(3)
+							.withTraits(new CBT_Temperature(-230))
+							.withSurfaceRadiation(0.03F)
+							.withBlockTextures("hbm:textures/blocks/ike_stone.png", "hbm:textures/blocks/ike_regolith.png")
+							.withTidalLockingTo("eeloo")
 
 					)
 
@@ -482,13 +518,32 @@ public class SolarSystem {
 		SARNUS("sarnus"),
 		URANUS("uranus"),
 		NEPTUNE("neptune"),
-		SIROCCO("sirocco");
-		// TEKTO("tekto");
+		SIROCCO("sirocco"),
+		// Append new values because drive and ore metadata use ordinals.
+		EELOO("eeloo", URANUS),
+		CHARON("charon", IKE),
+		VALL("vall", URANUS),
+		TYLO("tylo", IKE),
+		SLATE("slate", URANUS),
+		TEKTO("tekto", KERBIN),
+		TITANIA("titania", IKE),
+		TRITON("triton", URANUS);
 
+		public static final int ORE_VARIANTS = SIROCCO.ordinal() + 1; // Keep existing four-bit block metadata variants.
 		public String name;
+		private final Body oreVariant;
 
 		Body(String name) {
+			this(name, null);
+		}
+
+		Body(String name, Body oreVariant) {
 			this.name = name;
+			this.oreVariant = oreVariant == null ? this : oreVariant;
+		}
+
+		public int getOreMetadata() {
+			return oreVariant.ordinal();
 		}
 
 		// memoising, since ore rendering would be horrendous otherwise

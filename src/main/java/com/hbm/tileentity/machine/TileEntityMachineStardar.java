@@ -1,8 +1,5 @@
 package com.hbm.tileentity.machine;
 
-import java.util.ArrayList;
-import java.util.List;
-
 import com.hbm.config.SpaceConfig;
 import com.hbm.dim.CelestialBody;
 import com.hbm.dim.SolarSystem;
@@ -96,8 +93,8 @@ public class TileEntityMachineStardar extends TileEntityMachineBase implements I
 	public void onMachineCoarsePoll(int cadence) {
 		if(cadence == 5) {
 			boolean fullDrive = slots[0] != null && slots[0].getItem() == ModItems.full_drive;
-			if(fullDrive != (previousStack != null && previousStack.getItem() == ModItems.full_drive)
-					|| (fullDrive && (heightmap == null || !slots[0].isItemEqual(previousStack))))
+			if(fullDrive != (previousStack != null) || (fullDrive && (!slots[0].isItemEqual(previousStack)
+					|| (heightmap == null && getSurfaceTarget() != null))))
 				markMachineDirty(MachineDirtyCause.INVENTORY);
 		} else if(cadence == 20) {
 			boolean unlocked = BossProgression.canVisitSirocco(worldObj);
@@ -115,41 +112,46 @@ public class TileEntityMachineStardar extends TileEntityMachineBase implements I
 		}
 	}
 
+	private CelestialBody getSurfaceTarget() {
+		CelestialBody body = slots[0] != null && slots[0].getItem() == ModItems.full_drive
+				? ItemVOTVdrive.getDestination(slots[0]).body.getBody() : null;
+		if(body == null || !body.canLand || (body.type == SolarSystem.Body.SIROCCO && !BossProgression.canVisitSirocco(worldObj))) return null;
+		return body;
+	}
+
 	private void refreshHeightmap() {
-		if(slots[0] != null && slots[0].getItem() == ModItems.full_drive) {
-			if(slots[0].getItemDamage() == SolarSystem.Body.SIROCCO.ordinal() && !BossProgression.canVisitSirocco(worldObj)) {
-				if(heightmap != null) {
-					heightmap = null;
-					updateHeightmap = true;
+		CelestialBody body = getSurfaceTarget();
+		if(body == null) {
+			previousStack = slots[0] != null && slots[0].getItem() == ModItems.full_drive ? slots[0] : null;
+			clearHeightmap();
+			return;
+		}
+		if(heightmap != null && slots[0].isItemEqual(previousStack)) return;
+
+		ChunkCoordIntPair chunk = ItemVOTVdrive.getApproximateDestination(slots[0]).getChunk();
+		int[] heightmap = new int[256 * 256];
+		for(int cx = 0; cx < 16; cx++) {
+			for(int cz = 0; cz < 16; cz++) {
+				int[] map = body.getHeightmap(chunk.chunkXPos + cx - 8, chunk.chunkZPos + cz - 8);
+				if(map == null) {
+					clearHeightmap();
+					return;
 				}
-				return;
+				int xOffset = cx * 16;
+				int zOffset = cz * 16;
+				for(int z = 0; z < 16; z++)
+					System.arraycopy(map, z * 16, heightmap, (z + zOffset) * 256 + xOffset, 16);
 			}
-			if(heightmap == null || !slots[0].isItemEqual(previousStack)) {
-				previousStack = slots[0];
-				Destination destination = ItemVOTVdrive.getApproximateDestination(slots[0]);
-				CelestialBody body = destination.body.getBody();
-				ChunkCoordIntPair chunk = destination.getChunk();
-				if(body != null) {
-					heightmap = new int[256 * 256];
-					updateHeightmap = true;
-					for(int cx = 0; cx < 16; cx++) {
-						for(int cz = 0; cz < 16; cz++) {
-							int[] map = body.getHeightmap(chunk.chunkXPos + cx - 8, chunk.chunkZPos + cz - 8);
-							int ox = cx * 16;
-							int oz = cz * 16;
-							for(int x = 0; x < 16; x++) {
-								for(int z = 0; z < 16; z++) heightmap[(z + oz) * 256 + (x + ox)] = map[z * 16 + x];
-							}
-						}
-					}
-				}
-			}
-		} else {
-			previousStack = null;
-			if(heightmap != null) {
-				heightmap = null;
-				updateHeightmap = true;
-			}
+		}
+		this.heightmap = heightmap;
+		previousStack = slots[0];
+		updateHeightmap = true;
+	}
+
+	private void clearHeightmap() {
+		if(heightmap != null) {
+			heightmap = null;
+			updateHeightmap = true;
 		}
 	}
 
@@ -247,7 +249,7 @@ public class TileEntityMachineStardar extends TileEntityMachineBase implements I
 
 		slots[0] = new ItemStack(ModItems.full_drive, 1, meta);
 
-		if((ix != 0 || iz != 0) && worldObj.provider.dimensionId != SpaceConfig.orbitDimension
+		if(body != null && body.canLand && (ix != 0 || iz != 0) && worldObj.provider.dimensionId != SpaceConfig.orbitDimension
 				&& targetDimensionId != SpaceConfig.siroccoDimension) {
 			slots[0].stackTagCompound = new NBTTagCompound();
 			slots[0].stackTagCompound.setInteger("ax", ix);
@@ -279,6 +281,8 @@ public class TileEntityMachineStardar extends TileEntityMachineBase implements I
 
 	private void updateDriveCoords(int x, int z) {
 		if(slots[0] == null || slots[0].getItem() != ModItems.full_drive) return;
+		CelestialBody body = ItemVOTVdrive.getDestination(slots[0]).body.getBody();
+		if(body == null || !body.canLand) return;
 
 		Destination destination = ItemVOTVdrive.getApproximateDestination(slots[0]);
 		ItemVOTVdrive.setCoordinates(slots[0], destination.x + x - 8 * 16, destination.z + z - 8 * 16);
@@ -296,7 +300,7 @@ public class TileEntityMachineStardar extends TileEntityMachineBase implements I
 	@Callback(direct = true)
 	@Optional.Method(modid = "OpenComputers")
 	public Object[] getPlanetStats(Context context, Arguments args) {
-		CelestialBody body = CelestialBody.getBody(args.checkString(0));
+		CelestialBody body = CelestialBody.getBodyOrNull(args.checkString(0));
 		if (body != null) {
 			return new Object[]{
 				// wow, that's a lot (basically give a bunch of info about the planet/body specified)
@@ -331,15 +335,10 @@ public class TileEntityMachineStardar extends TileEntityMachineBase implements I
 	@Callback(direct = true)
 	@Optional.Method(modid = "OpenComputers")
 	public Object[] getSatellites(Context context, Arguments args) {
-		CelestialBody body = CelestialBody.getBody(args.checkString(0));
-		if (body != null) {
-			List<String> returnValues = new ArrayList<>();
-			for (CelestialBody planet : body.satellites) {
-				returnValues.add(planet.name);
-				return returnValues.toArray();
-			}
-		}
-		return new Object[]{null, "No body with that name found."};
+		CelestialBody body = CelestialBody.getBodyOrNull(args.checkString(0));
+		if(body == null) return new Object[] {null, "No body with that name found."};
+
+		return body.satellites.stream().map(satellite -> satellite.name).toArray();
 	}
 
 	// no `method()` or `invoke()` functions here because... this machine doesn't have any proxy blocks??
