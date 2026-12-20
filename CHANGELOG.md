@@ -131,3 +131,7 @@ McDonald's employees sell the U.S. menu through vanilla villager trades. Paid ta
 New neighborhoods and scattered residences feature furnished floor plans, accessible doors and stairs, and household loot. Land sites check their full foundations and reserve space before populating across chunks. New small tombs and Great Pyramids include burial routes, traps, and mummies. The rare Massive Pyramid reaches Y127 in natural generation and has a creative placement wand. Its construction uses the settlement work queue.
 
 Charybdis now appears as an animated ocean funnel with a submerged mouth. Cetus has an articulated serpentine body and corresponding hit regions. Both use separate rare deep-ocean spawn rolls with configurable local separation. Existing saved creatures and manually spawned encounters remain available.
+
+2026-12-19 17:36 — Replace handheld flashlight and spray canister visuals
+
+The flashlight, mace, and bear mace now use original 3D models and inventory sprites. The visible and ultraviolet flashlight beams emerge from the new lens. Pocket mace uses a compact teal canister, and bear mace uses a larger orange canister with a guarded trigger.

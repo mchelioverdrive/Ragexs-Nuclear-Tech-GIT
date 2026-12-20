@@ -3043,16 +3043,16 @@ public class ModItems {
 	public static Item memory;
 
 	private static void initializeRestraintItems() {
-		flashlight = new ItemFlashlight().setUnlocalizedName("flashlight").setCreativeTab(MainRegistry.controlTab).setTextureName("hbm:blowtorch");
+		flashlight = new ItemFlashlight().setUnlocalizedName("flashlight").setCreativeTab(MainRegistry.controlTab).setTextureName("hbm:flashlight");
 		handcuffs = new com.hbm.items.special.ItemRestraint(true).setUnlocalizedName("handcuffs").setCreativeTab(MainRegistry.controlTab).setTextureName("hbm:handcuffs");
 		straight_jacket = new com.hbm.items.special.ItemRestraint(true).setUnlocalizedName("straight_jacket").setCreativeTab(MainRegistry.controlTab).setTextureName("hbm:straight_jacket");
 		tranquilizer_syringe = new com.hbm.items.special.ItemRestraint(false).setUnlocalizedName("tranquilizer_syringe").setCreativeTab(MainRegistry.consumableTab).setTextureName("hbm:tranquilizer_syringe");
 		tranquilizer_dart = new com.hbm.items.weapon.ItemTranquilizerDart().setUnlocalizedName("tranquilizer_dart").setCreativeTab(MainRegistry.weaponTab).setTextureName("hbm:tranquilizer_dart");
 		taser = new com.hbm.items.weapon.ItemTaser().setUnlocalizedName("taser").setCreativeTab(MainRegistry.weaponTab).setTextureName("hbm:gun_spark");
 		mace = new ItemMace(Fluids.MACE_IRRITANT, false);
-		mace.setUnlocalizedName("mace").setCreativeTab(MainRegistry.weaponTab).setTextureName("hbm:canister_empty");
+		mace.setUnlocalizedName("mace").setCreativeTab(MainRegistry.weaponTab).setTextureName("hbm:mace");
 		bear_mace = new ItemMace(Fluids.BEAR_MACE_IRRITANT, true);
-		bear_mace.setUnlocalizedName("bear_mace").setCreativeTab(MainRegistry.weaponTab).setTextureName("hbm:disperser_canister");
+		bear_mace.setUnlocalizedName("bear_mace").setCreativeTab(MainRegistry.weaponTab).setTextureName("hbm:bear_mace");
 		injection_terminal = new com.hbm.items.special.ItemRestraint(false).setUnlocalizedName("injection_terminal").setCreativeTab(MainRegistry.consumableTab).setTextureName("hbm:injection_terminal");
 		ketamine = new ItemCustomLore().setUnlocalizedName("pharmaceutical_base").setCreativeTab(MainRegistry.partsTab).setTextureName("hbm:powder_sodium");
 		pharmaceutical_base = ketamine;
