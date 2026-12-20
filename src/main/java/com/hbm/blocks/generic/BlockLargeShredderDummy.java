@@ -1,10 +1,14 @@
 package com.hbm.blocks.generic;
 
+import java.util.List;
+
+import com.hbm.blocks.ITooltipProvider;
 import com.hbm.tileentity.deco.TileEntityLargeShredderDummy;
 
 import net.minecraft.block.BlockContainer;
 import net.minecraft.block.material.Material;
 import net.minecraft.entity.EntityLivingBase;
+import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.AxisAlignedBB;
@@ -13,7 +17,7 @@ import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
 
 /** A single anchored decorative prop; no machine or multiblock behavior. */
-public class BlockLargeShredderDummy extends BlockContainer {
+public class BlockLargeShredderDummy extends BlockContainer implements ITooltipProvider {
 
 	public BlockLargeShredderDummy() {
 		super(Material.iron);
@@ -29,6 +33,9 @@ public class BlockLargeShredderDummy extends BlockContainer {
 	@Override public boolean isOpaqueCube() { return false; }
 	@Override public boolean renderAsNormalBlock() { return false; }
 	@Override public int damageDropped(int metadata) { return 0; }
+	@Override public void addInformation(ItemStack stack, EntityPlayer player, List list, boolean ext) {
+		addStandardInfo(stack, player, list, ext);
+	}
 
 	@Override
 	public void onBlockPlacedBy(World world, int x, int y, int z, EntityLivingBase player, ItemStack stack) {

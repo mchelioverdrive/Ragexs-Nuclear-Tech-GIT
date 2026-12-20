@@ -39,6 +39,20 @@ public final class RtmConfiguration extends Configuration {
             for(String category : getCategoryNames()) actual += getCategory(category).size();
             if(expected != actual || !Arrays.equals(original, Files.readAllBytes(path)))
                 throw new IOException(file + " was incomplete, duplicated, or changed while being read.");
+            // Move the existing crater controls before any reader consumes them.
+            String oldCrater = "worldgen.structures.hazardous.sellafieldcrater";
+            String impactCrater = "worldgen.structures.impactcrater";
+            if(hasCategory(oldCrater)) {
+                for(String key : getCategory(oldCrater).keySet().toArray(new String[0])) {
+                    Property old = removeAlias(oldCrater, key);
+                    if(find(impactCrater, key) == null) getCategory(impactCrater).put(key, old);
+                }
+            }
+            String wasteTank = "worldgen.structures.hazardous.wastetank";
+            if(hasCategory(wasteTank)) {
+                for(String key : getCategory(wasteTank).keySet().toArray(new String[0])) retire(wasteTank, key);
+            }
+            retire("04_dungeons", "4.12_barrelSpawn");
             String version = getLoadedConfigVersion();
             if(version != null && !VERSION.equals(version))
                 throw new IOException(file + " uses unsupported RTM configuration schema " + version + ".");

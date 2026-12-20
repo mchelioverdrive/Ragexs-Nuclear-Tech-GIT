@@ -231,9 +231,9 @@ public class RecordingStructureWorldTest {
             // Check the builders and helpers selected by the component switch as well.
             for(String name : new String[] {
                     "dungeon.Radio01", "dungeon.Antenna", "dungeon.DesertAtom001", "dungeon.LibraryDungeon",
-                    "dungeon.Relay", "dungeon.Satellite", "dungeon.Factory", "dungeon.Barrel", "dungeon.ArcticVault",
+                    "dungeon.Relay", "dungeon.Satellite", "dungeon.Factory", "dungeon.ArcticVault",
                     "dungeon.AncientTomb", "generator.JungleDungeon", "generator.CellularDungeon",
-                    "generator.CellularDungeonFactory", "generator.TimedGenerator", "generator.DungeonToolbox"}) {
+                    "generator.CellularDungeonFactory", "generator.TimedGenerator", "generator.DungeonToolbox", "gen.terrain.MapGenImpactCrater"}) {
                 String typeName = "com.hbm.world." + name;
                 try(InputStream stream = Checks.class.getClassLoader().getResourceAsStream(typeName.replace('.', '/') + ".class")) {
                     String bytes = new String(read(stream), StandardCharsets.ISO_8859_1);

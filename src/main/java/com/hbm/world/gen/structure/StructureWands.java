@@ -16,7 +16,7 @@ import com.hbm.world.gen.FakeCommandBlockGenerator;
 import com.hbm.world.gen.MapGenNTMFeatures;
 import com.hbm.world.gen.MinotaurLabyrinth;
 import com.hbm.world.gen.terrain.GlacierGenerator;
-import com.hbm.world.gen.terrain.MapGenSellafield;
+import com.hbm.world.gen.terrain.MapGenImpactCrater;
 import com.hbm.world.squirrelstapler.StaplerForest;
 
 import cpw.mods.fml.common.registry.GameRegistry;
@@ -66,7 +66,7 @@ public final class StructureWands {
         add(Feature.MARTIAN_BASE, (player, world, random, x, y, z) -> WorldGeneratorDuna.forceBase(world, x, y, z));
         add(Feature.MINOTAUR_LABYRINTH, (player, world, random, x, y, z) -> MinotaurLabyrinth.force(world, random, x, y, z));
         add(Feature.ICE_SPIKE_CACHE, (player, world, random, x, y, z) -> FakeCommandBlockGenerator.force(world, x, y, z));
-        add(Feature.SELLAFIELD, (player, world, random, x, y, z) -> MapGenSellafield.force(world, random, x, y, z));
+        add(Feature.IMPACT_CRATER, (player, world, random, x, y, z) -> MapGenImpactCrater.force(world, random, x, z));
         addWithResult(Feature.GARDENER_NEST, (player, world, random, x, y, z) ->
             GardenerNests.debugSpawn(player, new ChunkCoordinates(x, y, z), true).status);
         addWithResult(Feature.WRETCH_CAMP, (player, world, random, x, y, z) ->
@@ -76,6 +76,8 @@ public final class StructureWands {
         GameRegistry.registerItem(neighborhood, neighborhood.getUnlocalizedName());
         for(Feature feature : Feature.values()) {
             switch(feature) {
+            case RETIRED_WASTE_TANK:
+                continue;
             case RESTAURANT: case STORE: case DATA_CENTER: case FARM: case HOUSE: case NEIGHBORHOOD: case MASSIVE_PYRAMID:
                 continue; // Save-compatible settlement wands are registered with ModItems.
             default:

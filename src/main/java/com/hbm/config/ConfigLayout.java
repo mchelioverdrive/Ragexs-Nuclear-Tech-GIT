@@ -74,7 +74,7 @@ final class ConfigLayout {
         case "1.03_enableDungeonSpawn": return "worldgen.dungeons";
         case "1.04_enableOresInModdedDimensions": return "worldgen.ores.dimensions";
         case "1.05_enableLandmineSpawn": return "worldgen.structures.hazardous.landmine";
-        case "1.06_enableRadHotspotSpawn": return "worldgen.structures.hazardous.sellafieldCrater";
+        case "1.06_enableRadHotspotSpawn": return "worldgen.structures.impactCrater";
         case "1.07_enableNITANChestSpawn": return "worldgen.structures.powderCaches";
         case "1.15_enableVaultSpawn": return "worldgen.structures.lockedSafe";
         case "1.22_enableCrosshairs":
@@ -124,9 +124,9 @@ final class ConfigLayout {
         case "4.05_relaySpawn": return "worldgen.structures.relay";
         case "4.06_satelliteSpawn": return "worldgen.structures.satelliteDish";
         case "4.09_factorySpawn": return "worldgen.structures.factory";
-        case "4.12_barrelSpawn": return "worldgen.structures.hazardous.wasteTank";
+
         case "4.14_landmineSpawn": return "worldgen.structures.hazardous.landmine";
-        case "4.15_radHotspotSpawn": return "worldgen.structures.hazardous.sellafieldCrater";
+        case "4.15_radHotspotSpawn": return "worldgen.structures.impactCrater";
         case "4.16_vaultSpawn": return "worldgen.structures.lockedSafe";
         case "4.17_geyserWaterSpawn": return "worldgen.environment.waterGeyser";
         case "4.18_geyserChlorineSpawn": return "worldgen.environment.chlorineGeyser";

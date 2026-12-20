@@ -45,7 +45,7 @@ The Forge file is `config/hbm.cfg`. The generated file records schema version 1.
 
 `worldgen.structures.enabled` controls natural structures, including settlements and hazardous sites. `worldgen.dungeons.enabled` controls natural dungeons, underground facilities and boss arenas. Both default to true. Each feature also has its own `enabled` setting. A false master or feature switch blocks natural generation even when its numeric settings are positive. A feature belongs to one master category. Ore and environmental generators have separate settings.
 
-The two `mapFeatures` properties retain the historical world-flag policies. `flag` follows the save's **Generate Structures** option, `true` allows the applicable generators even when the world flag is false, and `false` disables their candidates. The structures policy applies to the scattered pool, settlements, ocean temples and giant arenas. The dungeons policy applies to the legacy Java-built sites, geysers, the locked safe and the Sellafield pass. Those policies are independent of the two master switches. Some special world types and planets also have native eligibility requirements.
+The two `mapFeatures` properties retain the historical world-flag policies. `flag` follows the save's **Generate Structures** option, `true` allows the applicable generators even when the world flag is false, and `false` disables their candidates. The structures policy applies to the scattered pool, settlements, ocean temples and giant arenas. The dungeons policy applies to the legacy Java-built sites, geysers, the locked safe and meteor impact craters. Those policies are independent of the two master switches. Some special world types and planets also have native eligibility requirements.
 
 Most structures accept additional `allowedDimensions` and `allowedBiomes` allowlists. An empty list leaves native eligibility in effect. Numeric IDs restrict candidates within the dimensions and biomes supported by that generator. `minimumY` and `maximumY` are inclusive anchor or floor limits in blocks, with defaults of 0 and 255. Reversing the limits disables that feature until corrected. `minimumSpacingChunks`, where shown, restricts candidate chunks to a seed-shifted grid. Zero leaves native spacing. Settlements, arenas, temples and Gemini camps use their own terrain and spacing rules. Existing structure data and placed blocks remain in their saves. Disabling a structure during construction can leave an unfinished site.
 
@@ -75,7 +75,8 @@ The category paths below appear in lower case in the generated file. Most contro
 | --- | --- |
 | Legacy surface structures | `worldgen.structures.radiostation`, `.antenna`, `.relay`, `.satellitedish`, `.factory`, `.landingcapsule`, `.lockedsafe`, `.powdercaches`, `.icespikecache` |
 | Oil extraction sites | `worldgen.structures.landoilwell` and `worldgen.structures.offshoreoilrig` |
-| Hazardous sites | `worldgen.structures.hazardous` subcategories `powerplant`, `wastetank`, `sellafieldcrater`, `scatteredlabone`, `scatteredlabtwo`, `scatteredsilo` |
+| Meteor impact craters | `worldgen.structures.impactcrater` controls dry-land crater generation. The old `hazardous.sellafieldcrater` settings migrate to this category. |
+| Hazardous sites | `worldgen.structures.hazardous` subcategories `powerplant`, `scatteredlabone`, `scatteredlabtwo`, `scatteredsilo` |
 | Scattered structures | `worldgen.structures.scattered` subcategories `ruinone` through `ruinfour`, `deserthouseone`, `deserthousetwo`, `taigaworkshop`, `ruralhouse`, `office`, `corneroffice`, `meatprocessingfacility` |
 | Dungeons | `worldgen.dungeons.library`, `.jungletemple`, `.oceantemple`, `.minotaurlabyrinth` |
 | Underground facilities | `worldgen.dungeons.underground` subcategories `arcticvault`, `ancienttomb`, `scatteredbunker`, `martianbase`, `gardenernest` |
@@ -92,7 +93,7 @@ Scattered buildings, legacy sites, settlements, and Overworld templates check th
 
 Placement can preview missing base terrain with vanilla Overworld and Superflat generators. With other terrain providers, surveyed footprints must already be loaded.
 
-New configurations roll factories once per 512 eligible chunks, waste tanks and jungle temples once per 768, and small pyramids (ancient tombs) once per 4,096. Scattered silos and bunkers roll once per four and six eligible grid candidates, respectively. Existing numeric settings take precedence.
+New configurations roll factories once per 512 eligible chunks, jungle temples once per 768, and small pyramids (ancient tombs) once per 4,096. Scattered silos and bunkers roll once per four and six eligible grid candidates, respectively. Existing numeric settings take precedence.
 
 ### Oil extraction sites
 
@@ -142,7 +143,7 @@ Set these startup options under `worldgen.environment.glacier` in `config/hbm.cf
 
 ### Structure testing wands
 
-Search the creative inventory for the structure's name and "Structure Wand." A player in Creative mode or with operator permission level 2 can use the placement wands. Standard placement wands anchor to the block adjacent to the clicked face. Settlement and road wands use the clicked top face and retain their variant and rotation controls. Terrain features such as craters use the local surface at the selected X/Z.
+Search the creative inventory for the structure's name and "Structure Wand." A player in Creative mode or with operator permission level 2 can use the placement wands. Standard placement wands anchor to the block adjacent to the clicked face. Settlement and road wands use the clicked top face and retain their variant and rotation controls. The Meteor Impact Crater Structure Wand uses the local surface at the selected X/Z.
 
 Placement uses the production layouts and ignores natural chance, biome, and spacing checks. The wands report the result or queue status in chat. Settlement jobs report progress through their existing work queue. World limits and generator-specific construction requirements still apply. Each neighborhood or complex is placed as a group.
 
@@ -295,7 +296,7 @@ The `worldgen.structures.scattered.meatprocessingfacility` category controls nat
 | `woodchipperProcessingParticles` | `true` | Boolean. Controls wood chips and occupant hit and death effects. |
 | `woodchipperEntityDamage` | 6 | 0–100 health points per 20 powered ticks. Zero disables damage. |
 
-At the default rate of 100 HE/t, the woodchipper draws 1 kW and stores up to 5 kJ. Connect a power cable to the rear port. Feed wood from above and extract biomass from the sides or bottom. A redstone signal pauses material processing and stops entity processing. Material work also pauses without sufficient power or room for the full output. Progress is saved with the current input. Replacing it with a different item resets progress.
+At the default rate of 100 HE/t, the woodchipper draws 1 kW and stores up to 5 kJ. Connect a power cable to the rear, either side, or underside. Feed wood from above and extract biomass from the sides or bottom. A redstone signal pauses material processing and stops entity processing. Material work also pauses without sufficient power or room for the full output. Progress is saved with the current input. Replacing it with a different item resets progress.
 
 The defaults produce 8 biomass from a log, 2 from a plank, and 1 from a stick, sapling, leaf block, or wooden slab. The `hbmWoodchipper.json` recipe override accepts one item from a supported Ore Dictionary tag per recipe, with a biomass yield from 1 to 64. The existing recipe reload command applies recipe changes. See the device guide for occupant controls. [Restraint devices](gameplay/restraints.md#devices)
 

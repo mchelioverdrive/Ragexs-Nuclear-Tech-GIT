@@ -77,10 +77,10 @@ public final class ItemStructurePlacementWand extends Item {
     private static String displayName(Feature feature) {
         switch(feature) {
         case TOMB: return "Small Pyramid";
+        case IMPACT_CRATER: return "Meteor Impact Crater";
         case DESERT_RESEARCH_SITE: return "Dry Basin Field Annex";
         case UNDERGROUND_RESEARCH: return "Underground Research Facility";
         case ATOM: return "Desert Power Plant";
-        case BARREL: return "Waste Tank";
         case RADIO: return "Radio Station";
         case VAULT: return "Arctic Vault";
         case JUNGLE: return "Jungle Temple";

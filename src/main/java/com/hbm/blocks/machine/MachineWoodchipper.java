@@ -2,12 +2,10 @@ package com.hbm.blocks.machine;
 
 import java.util.List;
 
-import com.hbm.handler.restraint.Restraints;
-import com.hbm.main.MainRegistry;
+import com.hbm.blocks.ITooltipProvider;
 import com.hbm.tileentity.machine.TileEntityWoodchipper;
 import com.hbm.util.ItemStackUtil;
 
-import cpw.mods.fml.common.network.internal.FMLNetworkHandler;
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
 import net.minecraft.block.Block;
@@ -17,7 +15,6 @@ import net.minecraft.client.renderer.texture.IIconRegister;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.player.EntityPlayer;
-import net.minecraft.init.Items;
 import net.minecraft.item.ItemStack;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.AxisAlignedBB;
@@ -28,7 +25,7 @@ import net.minecraft.util.Vec3;
 import net.minecraft.world.World;
 import net.minecraftforge.common.util.ForgeDirection;
 
-public final class MachineWoodchipper extends BlockContainer {
+public final class MachineWoodchipper extends BlockContainer implements ITooltipProvider {
     private static final ForgeDirection[] FRONTS = {ForgeDirection.SOUTH, ForgeDirection.WEST, ForgeDirection.NORTH, ForgeDirection.EAST};
     public enum Finish {
         HOUSING("machine_shredder_side_alt"), STEEL("block_steel"), HAZARD("concrete_colored_ext.hazard"),
@@ -104,7 +101,11 @@ public final class MachineWoodchipper extends BlockContainer {
         setStepSound(soundTypeMetal);
     }
 
-    public static ForgeDirection powerSide(int meta) { return FRONTS[meta & 3].getOpposite(); }
+    public static ForgeDirection front(int meta) { return FRONTS[meta & 3]; }
+
+    @Override public void addInformation(ItemStack stack, EntityPlayer player, List list, boolean ext) {
+        addStandardInfo(stack, player, list, ext);
+    }
 
     @Override public TileEntity createNewTileEntity(World world, int meta) { return new TileEntityWoodchipper(); }
     @Override public boolean isOpaqueCube() { return false; }
@@ -147,12 +148,7 @@ public final class MachineWoodchipper extends BlockContainer {
         TileEntity tile = world.getTileEntity(x, y, z);
         if(!(tile instanceof TileEntityWoodchipper)) return false;
         if(world.isRemote) return true;
-        if(Restraints.blocked(player)) return false;
-        ItemStack held = player.getHeldItem();
-        if((held != null && held.getItem() == Items.lead) || (held == null && player.isSneaking()))
-            return ((TileEntityWoodchipper) tile).interact(player);
-        FMLNetworkHandler.openGui(player, MainRegistry.instance, 0, world, x, y, z);
-        return true;
+        return ((TileEntityWoodchipper) tile).interact(player);
     }
 
     @Override public void breakBlock(World world, int x, int y, int z, Block block, int meta) {

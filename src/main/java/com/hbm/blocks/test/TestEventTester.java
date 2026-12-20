@@ -312,9 +312,6 @@ public class TestEventTester extends Block {
     	
     	/*((EntityLivingBase)par5EntityPlayer).addPotionEffect(new PotionEffect(HbmPotion.radiation.id, 100, 0));*/
     	
-    	/*worldObj.setBlockToAir(par2, par3, par4);
-    	(new Sellafield()).generate(worldObj, par2, par4, 50D, 15D);*/
-    	
     	/*switch(itemRand.nextInt(3)) {
     	case 0: 
     		worldObj.playSoundEffect(par2, par3, par4, "hbm:fm.clap", 1.0F, 1.0F); break;
@@ -323,10 +320,6 @@ public class TestEventTester extends Block {
     	case 2: 
     		worldObj.playSoundEffect(par2, par3, par4, "hbm:fm.sample", 1.0F, 1.0F); break;
     	}*/
-    	
-    	/*worldObj.setBlockToAir(par2, par3, par4);
-    	
-    	new Barrel().generate(worldObj, worldObj.rand, par2, par3, par4);*/
 
 
     	/*worldObj.setBlock(par2, par3, par4, ModBlocks.crate_steel, 0, 3);

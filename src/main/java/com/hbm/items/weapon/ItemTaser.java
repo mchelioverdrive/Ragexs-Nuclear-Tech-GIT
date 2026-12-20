@@ -5,13 +5,19 @@ import java.util.List;
 import api.hbm.energymk2.EnergyUnits;
 import api.hbm.energymk2.IBatteryItem;
 import com.hbm.config.RestraintConfig;
+import com.hbm.handler.restraint.Restraints;
+import com.hbm.main.ServerProxy;
+import com.hbm.packet.PacketDispatcher;
+import com.hbm.packet.toclient.PlayerInformPacket;
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.util.ChatComponentTranslation;
 import net.minecraft.util.StatCollector;
 import net.minecraft.world.World;
 
@@ -58,6 +64,15 @@ public final class ItemTaser extends Item implements IBatteryItem {
 
     @Override public long getMaxInputQuantaPerTick() { return DISCHARGE_QUANTA; }
     @Override public long getMaxOutputQuantaPerTick() { return 0; }
+
+    @Override
+    public ItemStack onItemRightClick(ItemStack stack, World world, EntityPlayer player) {
+        if(!world.isRemote && player instanceof EntityPlayerMP && !Restraints.blocked(player)) {
+            PacketDispatcher.wrapper.sendTo(new PlayerInformPacket(new ChatComponentTranslation("item.taser.no_target"),
+                    ServerProxy.ID_TASER_STATUS, 1200), (EntityPlayerMP) player);
+        }
+        return stack;
+    }
 
     @Override
     public void onUpdate(ItemStack stack, World world, Entity entity, int slot, boolean held) {

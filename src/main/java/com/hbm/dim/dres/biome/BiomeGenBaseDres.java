@@ -26,8 +26,8 @@ public abstract class BiomeGenBaseDres extends BiomeGenBaseCelestial {
         this.theBiomeDecorator = new BiomeDecoratorCelestial(ModBlocks.dres_rock);
         this.theBiomeDecorator.generateLakes = false;
         
-        this.topBlock = ModBlocks.sellafield_slaked;
-        this.fillerBlock = ModBlocks.sellafield_slaked;
+        this.topBlock = ModBlocks.impact_rock;
+        this.fillerBlock = ModBlocks.impact_rock;
     }
 
 }
