@@ -1557,6 +1557,9 @@ public class ResourceManager {
 	public static final IModelCustom scaffold = PreparedModelCache.get(new ResourceLocation(RefStrings.MODID, "models/blocks/scaffold.obj"), false, true);
 	public static final IModelCustom taperecorder = PreparedModelCache.get(new ResourceLocation(RefStrings.MODID, "models/blocks/taperecorder.obj"), false, true);
 	public static final IModelCustom beam = PreparedModelCache.get(new ResourceLocation(RefStrings.MODID, "models/blocks/beam.obj"), false, true);
+	public static final IModelCustom wasteOverpack = PreparedModelCache.get(new ResourceLocation(RefStrings.MODID, "models/blocks/waste_overpack.obj"), false, true);
+	public static final IModelCustom wasteCanister = PreparedModelCache.get(new ResourceLocation(RefStrings.MODID, "models/blocks/waste_canister.obj"), false, true);
+	public static final ResourceLocation wasteOverpackTexture = new ResourceLocation(RefStrings.MODID, "textures/blocks/waste_overpack.png");
 	public static final IModelCustom barrel = PreparedModelCache.get(new ResourceLocation(RefStrings.MODID, "models/blocks/barrel.obj"), false, true);
 	public static final IModelCustom pole = PreparedModelCache.get(new ResourceLocation(RefStrings.MODID, "models/blocks/pole.obj"), false, true);
 	public static final IModelCustom barbed_wire = PreparedModelCache.get(new ResourceLocation(RefStrings.MODID, "models/blocks/barbed_wire.obj"), false, true);

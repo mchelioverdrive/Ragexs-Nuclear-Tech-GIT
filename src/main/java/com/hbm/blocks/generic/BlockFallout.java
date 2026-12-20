@@ -7,7 +7,6 @@ import java.util.Random;
 import com.hbm.blocks.ModBlocks;
 import com.hbm.extprop.HbmLivingProps;
 import com.hbm.extprop.HbmLivingProps.ContaminationEffect;
-import com.hbm.handler.radiation.ChunkRadiationManager;
 import com.hbm.items.ModItems;
 import com.hbm.potion.HbmPotion;
 
@@ -32,11 +31,6 @@ public class BlockFallout extends Block {
 		super(mat);
 		this.setBlockBounds(0.0F, 0.0F, 0.0F, 1.0F, 0.125F, 1.0F);
 
-		// Do NOT use random ticking for falling.
-		// Only salted fallout needs random ticking for radiation.
-		if(this == ModBlocks.salted_fallout) {
-			this.setTickRandomly(true);
-		}
 	}
 
 	@Override
@@ -62,12 +56,6 @@ public class BlockFallout extends Block {
 
 	@Override
 	public void updateTick(World world, int x, int y, int z, Random rand) {
-
-		int metadata = world.getBlockMetadata(x, y, z);
-
-		if(this == ModBlocks.salted_fallout) {
-			ChunkRadiationManager.proxy.incrementRad(world, x, y, z, 50 * (metadata + 1));
-		}
 
 		if(!world.isRemote) {
 			this.tryFall(world, x, y, z);

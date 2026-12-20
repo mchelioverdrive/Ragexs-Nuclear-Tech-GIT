@@ -143,7 +143,7 @@ public class TileEntityMoltenSaltReactor extends TileEntityMachineBase implement
 
 		if(!shielded && worldObj.getTotalWorldTime() % 20 == 0) {
 			float rad = 0.25F + corrosion * 0.05F + tanks[1].getFill() / 16_000F;
-			ChunkRadiationManager.proxy.incrementRad(worldObj, xCoord, yCoord, zCoord, rad);
+			ChunkRadiationManager.proxy.emit(worldObj, xCoord, yCoord, zCoord, rad, 20);
 		}
 
 		if(corrosion > 0 && worldObj.getTotalWorldTime() % Math.max(20, 220 - corrosion * 2) == 0) {

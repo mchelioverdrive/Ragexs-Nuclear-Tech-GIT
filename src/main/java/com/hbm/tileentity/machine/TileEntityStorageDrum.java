@@ -1,7 +1,5 @@
 package com.hbm.tileentity.machine;
 
-import java.util.List;
-
 import com.hbm.config.VersatileConfig;
 import com.hbm.hazard.HazardRegistry;
 import com.hbm.hazard.HazardSystem;
@@ -19,22 +17,16 @@ import com.hbm.tileentity.IFluidCopiable;
 import com.hbm.tileentity.IBufPacketReceiver;
 import com.hbm.tileentity.IGUIProvider;
 import com.hbm.tileentity.TileEntityMachineBase;
-import com.hbm.util.ContaminationUtil;
-import com.hbm.util.ContaminationUtil.ContaminationType;
-import com.hbm.util.ContaminationUtil.HazardType;
 
 import api.hbm.fluid.IFluidStandardSender;
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
 import io.netty.buffer.ByteBuf;
-import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.inventory.Container;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
-import net.minecraft.util.AxisAlignedBB;
-import net.minecraft.util.Vec3;
 import net.minecraft.world.World;
 
 public class TileEntityStorageDrum extends TileEntityMachineBase implements IFluidStandardSender, IBufPacketReceiver, IGUIProvider, IFluidCopiable {
@@ -44,6 +36,8 @@ public class TileEntityStorageDrum extends TileEntityMachineBase implements IFlu
 	private static final int[] slots_arr = new int[] { 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23 };
 	public int age = 0;
 	private int inventoryFingerprint;
+	private long radiationSample = Long.MIN_VALUE;
+	private float radiationRate;
 	private static final int TASK_DECAY = 0;
 
 	public TileEntityStorageDrum() {
@@ -116,8 +110,6 @@ public class TileEntityStorageDrum extends TileEntityMachineBase implements IFlu
 
 	private void runDrumStep() {
 			
-			float rad = 0;
-
 			int liquid = 0;
 			int gas = 0;
 			
@@ -126,13 +118,8 @@ public class TileEntityStorageDrum extends TileEntityMachineBase implements IFlu
 				if(slots[i] != null) {
 					
 					Item item = slots[i].getItem();
-					
-					if(worldObj.getTotalWorldTime() % 20 == 0) {
-						rad += HazardSystem.getHazardLevelFromStack(slots[i], HazardRegistry.RADIATION);
-					}
-					
 					int meta = slots[i].getItemDamage();
-					
+
 					if(item == ModItems.nuclear_waste_long && worldObj.rand.nextInt(VersatileConfig.getLongDecayChance()) == 0) {
 						ItemWasteLong.WasteClass wasteClass = ItemWasteLong.WasteClass.values()[ItemWasteLong.rectify(meta)];
 						liquid += wasteClass.liquid;
@@ -211,10 +198,6 @@ public class TileEntityStorageDrum extends TileEntityMachineBase implements IFlu
 			
 			this.sendStandard(25);
 			
-			if(rad > 0) {
-				radiate(worldObj, xCoord, yCoord, zCoord, rad);
-			}
-
 	}
 
 	@Override public void serialize(ByteBuf buf) {
@@ -227,38 +210,22 @@ public class TileEntityStorageDrum extends TileEntityMachineBase implements IFlu
 		tanks[1].deserialize(buf);
 	}
 	
-	private void radiate(World world, int x, int y, int z, float rads) {
-		
-		double range = 32D;
-		
-		List<EntityLivingBase> entities = world.getEntitiesWithinAABB(EntityLivingBase.class, AxisAlignedBB.getBoundingBox(x + 0.5, y + 0.5, z + 0.5, x + 0.5, y + 0.5, z + 0.5).expand(range, range, range));
-		
-		for(EntityLivingBase e : entities) {
-			
-			Vec3 vec = Vec3.createVectorHelper(e.posX - (x + 0.5), (e.posY + e.getEyeHeight()) - (y + 0.5), e.posZ - (z + 0.5));
-			double len = vec.lengthVector();
-			vec = vec.normalize();
-			
-			float res = 0;
-			
-			for(int i = 1; i < len; i++) {
-
-				int ix = (int)Math.floor(x + 0.5 + vec.xCoord * i);
-				int iy = (int)Math.floor(y + 0.5 + vec.yCoord * i);
-				int iz = (int)Math.floor(z + 0.5 + vec.zCoord * i);
-				
-				res += world.getBlock(ix, iy, iz).getExplosionResistance(null);
+	public float getEnvironmentalRate() {
+		long sample = worldObj.getTotalWorldTime() / 5L;
+		if(radiationSample != sample) {
+			radiationSample = sample;
+			float contents = 0;
+			for(ItemStack stack : slots) {
+				if(stack != null) contents += stack.stackSize * HazardSystem.getHazardLevelFromStack(stack, HazardRegistry.RADIATION);
 			}
-			
-			if(res < 1)
-				res = 1;
-			
-			float eRads = rads;
-			eRads /= (float)res;
-			eRads /= (float)(len * len);
-			
-			ContaminationUtil.contaminate(e, HazardType.RADIATION, ContaminationType.CREATIVE, eRads);
+			for(FluidTank tank : tanks) {
+				// Only a small fraction of the stored byproducts contributes to external radiation.
+				contents += tank.getFill() * 0.005F;
+			}
+			// The concrete shell and metal liner transmit a small fraction of the contents' rate.
+			radiationRate = contents * 0.01F;
 		}
+		return radiationRate;
 	}
 
 	@Override

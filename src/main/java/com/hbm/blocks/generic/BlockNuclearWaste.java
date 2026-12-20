@@ -11,6 +11,12 @@ import net.minecraftforge.common.util.ForgeDirection;
 public class BlockNuclearWaste extends BlockHazard {
 
 	@Override
+	public void onBlockAdded(World world, int x, int y, int z) {
+		super.onBlockAdded(world, x, y, z);
+		if(!world.isRemote) world.scheduleBlockUpdate(x, y, z, this, 20);
+	}
+
+	@Override
 	public void updateTick(World world, int x, int y, int z, Random rand) {
 		
 		ForgeDirection dir = ForgeDirection.getOrientation(rand.nextInt(6));
@@ -19,6 +25,6 @@ public class BlockNuclearWaste extends BlockHazard {
 			world.setBlock(x + dir.offsetX, y + dir.offsetY, z + dir.offsetZ, ModBlocks.gas_radon_dense);
 		}
 		
-		super.updateTick(world, x, y, z, rand);
+		world.scheduleBlockUpdate(x, y, z, this, 20);
 	}
 }

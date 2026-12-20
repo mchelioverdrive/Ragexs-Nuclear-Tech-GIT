@@ -532,6 +532,7 @@ public class HazardRegistry {
 		// Large concentrated source
 				HazardSystem.register(yellow_barrel,
 									  makeData(RADIATION, wst * ingot * 6));
+		HazardSystem.register(vitrified_barrel, makeData(RADIATION, 1.8F));
 
 		// Waste billet
 				HazardSystem.register(billet_nuclear_waste,

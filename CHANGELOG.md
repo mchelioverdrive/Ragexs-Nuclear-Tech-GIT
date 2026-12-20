@@ -132,20 +132,14 @@ New neighborhoods and scattered residences feature furnished floor plans, access
 
 Charybdis now appears as an animated ocean funnel with a submerged mouth. Cetus has an articulated serpentine body and corresponding hit regions. Both use separate rare deep-ocean spawn rolls with configurable local separation. Existing saved creatures and manually spawned encounters remain available.
 
-2026-12-19 17:34 — Replace Sellafite geology with meteor impact craters
-
-New Overworld craters use a bowl, raised rim and ejecta apron. Crater deposits reflect the local target rock and include breccia, fractured rock, impact melt, shocked quartz in siliceous rock and occasional iron-nickel fragments. The waste tank tower and its green waste decoration no longer generate. Dres uses rocky breccia at the surface. Existing worlds retain their blocks and item IDs. Legacy ore drops and ore-dictionary processing are preserved, and crater generation settings migrate to the new category.
-
-2026-12-19 17:32 — Fix woodchipper power and input controls
-
-The woodchipper accepts power at the rear, either side, or underneath in every orientation. Lead use works while sneaking and selects an eligible escorted captive with room above the hopper. The inventory explains rejected recipe inputs. Localized descriptions show how to use the woodchipper and place the decorative Large Shredder.
-
-2026-12-19 17:31 — Fix restraint holds and charged taser activation
-
-Entity interactions no longer fall through to a second use packet that interrupts the hold. Handcuffs show the bound Use Item key over eligible targets, and the server-driven progress bar turns green on completion. Handcuffs and straight jackets can be applied to incapacitated villagers while their existing timers continue. Tasers report failed activations and retain their existing charge cost and stun effect.
-
 2026-12-19 22:31 — Space structures and expand placement wands
 
 New RTM sites reserve their full bounding boxes and leave a gap between standalone structures. Seeded selection and extra spacing reduce repeated sites such as Dry Basin Field Annexes. Connected settlements keep their shared roads and layouts, and existing starts keep their saved placement data.
 
 Structure wands now cover the natural structure roster, including procedural dungeons, template sites, glaciers, and the small and massive pyramids. Creative players and operators can place them with their production builders across chunk boundaries. Small pyramids roll less often by default. Massive pyramids have a sandstone foundation and rise 64 blocks including the base. Glacier settings add a percentage attempt mode and optional success logging.
+
+2026-12-19 22:31 — Localize environmental radiation and contain nuclear waste
+
+Placed waste and other emitters irradiate nearby locations according to distance and shielding thickness. Deposited contamination decays independently and persists across chunk reloads. Existing chunk radiation migrates to local deposits. The Geiger counter separates current local rate, recent average exposure, and accumulated dose.
+
+New waste tanks are rarer and have submerged concrete overpacks or visibly breached containment. Exposed canisters remain hazardous, and the shielded decay cask retains its inventory and waste outlets. Existing block IDs and tank spawn settings carry forward.

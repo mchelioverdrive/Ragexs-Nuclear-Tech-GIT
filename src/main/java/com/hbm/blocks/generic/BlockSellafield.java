@@ -4,7 +4,6 @@ import java.util.List;
 import java.util.Random;
 
 import com.hbm.blocks.ModBlocks;
-import com.hbm.handler.radiation.ChunkRadiationManager;
 import com.hbm.lib.RefStrings;
 import com.hbm.potion.HbmPotion;
 import com.hbm.render.icon.RGBMutatorInterpolatedComponentRemap;
@@ -36,7 +35,6 @@ public class BlockSellafield extends BlockHazard {
 	public BlockSellafield(Material mat) {
 		super(mat);
 		this.needsRandomTick = true;
-		this.rad = 0.5F;
 	}
 	
 	@Override
@@ -51,7 +49,6 @@ public class BlockSellafield extends BlockHazard {
 	public void updateTick(World world, int x, int y, int z, Random rand) {
 
 		int meta = world.getBlockMetadata(x, y, z);
-		ChunkRadiationManager.proxy.incrementRad(world, x, y, z, this.rad * (meta + 1));
 		
 		if(rand.nextInt(meta == 0 ? 25 : 15) == 0) {
 			if(meta > 0)

@@ -5,9 +5,6 @@ import java.util.Random;
 
 import com.hbm.blocks.ITooltipProvider;
 import com.hbm.blocks.ModBlocks;
-import com.hbm.handler.radiation.ChunkRadiationManager;
-import com.hbm.hazard.HazardRegistry;
-import com.hbm.hazard.HazardSystem;
 import com.hbm.main.MainRegistry;
 
 import cpw.mods.fml.relauncher.Side;
@@ -24,7 +21,6 @@ import net.minecraftforge.common.util.ForgeDirection;
 
 public class BlockHazard extends Block implements ITooltipProvider {
 
-	protected float rad = 0.0F;
 	private ExtDisplayEffect extEffect = null;
 
 	private boolean beaconable = false;
@@ -115,34 +111,6 @@ public class BlockHazard extends Block implements ITooltipProvider {
 	@Override
 	public boolean isBeaconBase(IBlockAccess worldObj, int x, int y, int z, int beaconX, int beaconY, int beaconZ) {
 		return beaconable;
-	}
-
-	@Override
-	public void updateTick(World world, int x, int y, int z, Random rand) {
-
-		if(this.rad > 0) {
-			ChunkRadiationManager.proxy.incrementRad(world, x, y, z, rad);
-			world.scheduleBlockUpdate(x, y, z, this, this.tickRate(world));
-		}
-	}
-
-	@Override
-	public int tickRate(World world) {
-
-		if(this.rad > 0)
-			return 20;
-
-		return super.tickRate(world);
-	}
-
-	public void onBlockAdded(World world, int x, int y, int z) {
-		super.onBlockAdded(world, x, y, z);
-
-		// who wrote this???
-		rad = HazardSystem.getHazardLevelFromStack(new ItemStack(this), HazardRegistry.RADIATION) * 0.1F;
-
-		if(this.rad > 0)
-			world.scheduleBlockUpdate(x, y, z, this, this.tickRate(world));
 	}
 
 	public static enum ExtDisplayEffect {

@@ -25,12 +25,12 @@ Starter/Heavy Stirling supply up to 10/40 kW. Electric Furnace/Press/Fabrication
 
 ## Radiation basics
 
-Radiation is a persistent environmental and item hazard. Practical rules:
+The Geiger counter shows the current local rate in mSv/s, the last second’s average incident rate in mSv/s, and the accumulated personal dose in mSv. The average can include carried items, contact exposure, and activation. Removing a source lowers the local rate. Deposited contamination and personal dose have their own lifecycles.
 
 - Keep radioactive materials contained and away from living areas.
 - Use protective equipment before working with fuel, waste, fallout, or contaminated zones.
 - Do not store radioactive materials in common player inventory unless you know the shielding behavior.
-- Server administrators can clear or set chunk radiation with `/ntmrad`, but players should assume radiation is persistent unless cleaned up.
+- Stand farther from exposed sources or put water, concrete, steel, lead, or soil between you and the waste. Each layer reduces exposure. Shielding values use the game’s block scale.
 
 ## Electric cattle prod
 

@@ -7,6 +7,7 @@ import com.hbm.blocks.ModBlocks;
 import com.hbm.items.ModItems;
 import com.hbm.packet.PacketDispatcher;
 import com.hbm.packet.toclient.AuxParticlePacketNT;
+import com.hbm.handler.radiation.RadiationShielding;
 import com.hbm.util.ContaminationUtil;
 import com.hbm.util.ContaminationUtil.ContaminationType;
 import com.hbm.util.ContaminationUtil.HazardType;
@@ -86,25 +87,9 @@ public class RBMKDebrisRadiating extends RBMKDebrisBurning {
 
 			Vec3 vec = Vec3.createVectorHelper(e.posX - (x + 0.5), (e.posY + e.getEyeHeight()) - (y + 0.5), e.posZ - (z + 0.5));
 			double len = vec.lengthVector();
-			vec = vec.normalize();
-
-			float res = 0;
-
-			for(int i = 1; i < len; i++) {
-
-				int ix = (int)Math.floor(x + 0.5 + vec.xCoord * i);
-				int iy = (int)Math.floor(y + 0.5 + vec.yCoord * i);
-				int iz = (int)Math.floor(z + 0.5 + vec.zCoord * i);
-
-				res += world.getBlock(ix, iy, iz).getExplosionResistance(null);
-			}
-
-			if(res < 1)
-				res = 1;
-
-			float eRads = rads;
-			eRads /= (float)res;
-			eRads /= (float)(len * len);
+			if(len > range) continue;
+			float unshielded = rads / (float) Math.max(1D, len * len);
+			float eRads = unshielded * RadiationShielding.toEntity(world, x, y, z, e).gamma;
 
 			ContaminationUtil.contaminate(e, HazardType.RADIATION, ContaminationType.CREATIVE, eRads);
 

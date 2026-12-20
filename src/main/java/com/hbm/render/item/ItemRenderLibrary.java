@@ -1027,8 +1027,8 @@ public class ItemRenderLibrary {
 			}
 			public void renderCommon() {
 				GL11.glScaled(2, 2, 2);
-				bindTexture(ResourceManager.waste_drum_tex);
-				ResourceManager.waste_drum.renderAll();
+				bindTexture(ResourceManager.wasteOverpackTexture);
+				ResourceManager.wasteOverpack.renderAll();
 			}});
 
 		renderers.put(Item.getItemFromBlock(ModBlocks.machine_chungus), new ItemRenderBase() {

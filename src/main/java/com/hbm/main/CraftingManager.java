@@ -1242,7 +1242,7 @@ public class CraftingManager {
 		addRecipeAuto(new ItemStack(ModBlocks.ladder_steel, 16), new Object[] { "LLL", "L#L", "LLL", 'L', Blocks.ladder, '#', STEEL.ingot() });
 		addRecipeAuto(new ItemStack(ModBlocks.ladder_tungsten, 16), new Object[] { "LLL", "L#L", "LLL", 'L', Blocks.ladder, '#', W.ingot() });
 
-		addRecipeAuto(new ItemStack(ModBlocks.machine_storage_drum), new Object[] { "LLL", "L#L", "LLL", 'L', PB.plate(), '#', ModItems.tank_steel });
+		addRecipeAuto(new ItemStack(ModBlocks.machine_storage_drum), new Object[] { "CLC", "L#L", "CLC", 'C', ANY_CONCRETE.any(), 'L', PB.plate(), '#', ModItems.tank_steel });
 
 		addRecipeAuto(new ItemStack(ModBlocks.deco_pipe, 8), new Object[] { "PP", 'P', STEEL.pipe() });
 		addShapelessAuto(new ItemStack(ModBlocks.deco_pipe, 1), new Object[] { ModBlocks.deco_pipe_rim });

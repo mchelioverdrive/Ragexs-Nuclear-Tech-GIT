@@ -4,7 +4,6 @@ import java.util.ArrayList;
 import java.util.List;
 
 import com.hbm.handler.CompatHandler;
-import com.hbm.handler.radiation.ChunkRadiationManager;
 import com.hbm.machine.MachineExecutionStrategy;
 import com.hbm.tileentity.TileEntityLoadedBase;
 import com.hbm.util.CompatEnergyControl;
@@ -62,7 +61,7 @@ public class TileEntityGeiger extends TileEntityLoadedBase implements SimpleComp
 	public void updateEntity() { }
 
 	public int check() {
-		int rads = (int)Math.ceil(ChunkRadiationManager.proxy.getRadiation(worldObj, xCoord, yCoord, zCoord));
+		int rads = (int)Math.ceil(ContaminationUtil.getWorldDoseRate(worldObj, xCoord, yCoord, zCoord));
 		return rads;
 	}
 	@Override
@@ -71,7 +70,7 @@ public class TileEntityGeiger extends TileEntityLoadedBase implements SimpleComp
 		return "ntm_geiger";
 	}
 
-	@Callback(direct = true)
+	@Callback
 	@Optional.Method(modid = "OpenComputers")
 	public Object[] getRads(Context context, Arguments args) {
 		return new Object[] {check()};
@@ -79,8 +78,8 @@ public class TileEntityGeiger extends TileEntityLoadedBase implements SimpleComp
 
 	@Override
 	public void provideExtraInfo(NBTTagCompound data) {
-		int rads = check();
-		String chunkPrefix = ContaminationUtil.getPreffixFromRad(rads);
-		data.setString(CompatEnergyControl.S_CHUNKRAD, chunkPrefix + rads + " mSv/s");
+		float rate = ContaminationUtil.getWorldDoseRate(worldObj, xCoord, yCoord, zCoord);
+		String chunkPrefix = ContaminationUtil.getPreffixFromRad(rate);
+		data.setString(CompatEnergyControl.S_CHUNKRAD, chunkPrefix + ContaminationUtil.formatDoseRate(rate) + " mSv/s");
 	}
 }

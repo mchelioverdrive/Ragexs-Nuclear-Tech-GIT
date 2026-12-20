@@ -21,6 +21,7 @@ import com.hbm.machine.MachineExecutionStrategy;
 import com.hbm.tileentity.IGUIProvider;
 import com.hbm.tileentity.TileEntityMachineBase;
 import com.hbm.util.CompatEnergyControl;
+import com.hbm.handler.radiation.RadiationShielding;
 import com.hbm.util.ContaminationUtil;
 import com.hbm.util.ContaminationUtil.ContaminationType;
 import com.hbm.util.ContaminationUtil.HazardType;
@@ -167,32 +168,16 @@ public class TileEntityReactorResearch extends TileEntityMachineBase implements 
 			if(level > 0 && heat > 0 && !(blocksRad(xCoord + 1, yCoord + 1, zCoord) && blocksRad(xCoord - 1, yCoord + 1, zCoord) && blocksRad(xCoord, yCoord + 1, zCoord + 1) && blocksRad(xCoord, yCoord + 1, zCoord - 1))) {
 				float rad = (float) heat / (float) maxHeat * 50F;
 				double range = 25D;
-				ChunkRadiationManager.proxy.incrementRad(worldObj, xCoord, yCoord, zCoord, rad);
+				ChunkRadiationManager.proxy.emit(worldObj, xCoord, yCoord, zCoord, rad, 1);
 				List<EntityLivingBase> entities = worldObj.getEntitiesWithinAABB(EntityLivingBase.class, AxisAlignedBB.getBoundingBox(xCoord + 0.5, yCoord + 0.5, zCoord + 0.5, xCoord + 0.5, yCoord + 0.5, zCoord + 0.5).expand(range, range, range));
 
 				if(!RadiationConfig.disableNeutron) {
 					for(EntityLivingBase e : entities) {
 						Vec3 vec = Vec3.createVectorHelper(e.posX - (xCoord + 0.5), (e.posY + e.getEyeHeight()) - (yCoord + 0.5), e.posZ - (zCoord + 0.5));
 						double len = vec.lengthVector();
-						vec = vec.normalize();
-
-						float res = 0;
-
-						for(int i = 1; i < len; i++) {
-
-							int ix = (int)Math.floor(xCoord + 0.5 + vec.xCoord * i);
-							int iy = (int)Math.floor(yCoord + 0.5 + vec.yCoord * i);
-							int iz = (int)Math.floor(zCoord + 0.5 + vec.zCoord * i);
-
-							res += worldObj.getBlock(ix, iy, iz).getExplosionResistance(null);
-						}
-
-						if(res < 1)
-							res = 1;
-
-						float eRads = rad;
-						eRads /= (float)res;
-						eRads /= (float)(len * len);
+						if(len > range) continue;
+						float unshielded = rad / (float) Math.max(1D, len * len);
+						float eRads = unshielded * RadiationShielding.toEntity(worldObj, xCoord, yCoord, zCoord, e).neutron;
 
 						ContaminationUtil.contaminate(e, HazardType.NEUTRON, ContaminationType.CREATIVE, eRads);
 						if(e instanceof EntityPlayer) {
