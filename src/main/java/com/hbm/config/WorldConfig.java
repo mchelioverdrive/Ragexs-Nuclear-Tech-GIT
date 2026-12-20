@@ -108,7 +108,6 @@ public class WorldConfig {
 	public static int factoryStructure = 512;
 	public static int dudStructure = 500;
 	public static int spaceshipStructure = 1000;
-	public static int barrelStructure = 768;
 	public static int geyserWater = 3000;
 	public static int geyserChlorine = 3000;
 	public static int geyserVapor = 500;
@@ -120,7 +119,7 @@ public class WorldConfig {
 
 	public static int broadcaster = 5000;
 	public static int minefreq = 64;
-	public static int radfreq = 5000;
+	public static int impactCraterFrequency = 5000;
 	public static int vaultfreq = 2500;
 
 	public static boolean enableMeteorStrikes = false;
@@ -263,10 +262,9 @@ public class WorldConfig {
 		factoryStructure = CommonConfig.createConfigInt(config, CATEGORY_DUNGEON, "4.09_factorySpawn", "One-in-N chance per eligible chunk for factory. Higher is rarer. Zero disables generation.", 512);
 		if(config instanceof RtmConfiguration) ((RtmConfiguration) config).retire(CATEGORY_DUNGEON, "4.10_dudSpawn");
 		if(config instanceof RtmConfiguration) ((RtmConfiguration) config).retire(CATEGORY_DUNGEON, "4.11_spaceshipSpawn");
-		barrelStructure = CommonConfig.createConfigInt(config, CATEGORY_DUNGEON, "4.12_barrelSpawn", "One-in-N chance per eligible chunk for waste tank. Higher is rarer. Zero disables generation.", 768);
 		if(config instanceof RtmConfiguration) ((RtmConfiguration) config).retire(CATEGORY_DUNGEON, "4.13_broadcasterSpawn");
 		if(config instanceof RtmConfiguration) ((RtmConfiguration) config).retire(CATEGORY_DUNGEON, "4.14_landmineSpawn");
-		radfreq = CommonConfig.createConfigInt(config, CATEGORY_DUNGEON, "4.15_radHotspotSpawn", "One-in-N chance per eligible chunk for radiation hotspot. Higher is rarer. Zero disables generation.", 5000);
+		impactCraterFrequency = CommonConfig.createConfigInt(config, CATEGORY_DUNGEON, "4.15_radHotspotSpawn", "One-in-N chance per eligible chunk for a meteor impact crater. Higher is rarer. Zero disables generation.", 5000);
 		vaultfreq = CommonConfig.createConfigInt(config, CATEGORY_DUNGEON, "4.16_vaultSpawn", "One-in-N chance per eligible chunk for locked safe. Higher is rarer. Zero disables generation.", 2500);
 		geyserWater = CommonConfig.createConfigInt(config, CATEGORY_DUNGEON, "4.17_geyserWaterSpawn", "One-in-N chance per eligible chunk for water geyser. Higher is rarer. Zero disables generation.", 3000);
 		geyserChlorine = CommonConfig.createConfigInt(config, CATEGORY_DUNGEON, "4.18_geyserChlorineSpawn", "One-in-N chance per eligible chunk for poison geyser. Higher is rarer. Zero disables generation.", 3000);

@@ -6,7 +6,6 @@ import java.util.Random;
 import com.hbm.blocks.ModBlocks;
 import com.hbm.handler.radiation.ChunkRadiationManager;
 import com.hbm.lib.RefStrings;
-import com.hbm.main.MainRegistry;
 import com.hbm.potion.HbmPotion;
 import com.hbm.render.icon.RGBMutatorInterpolatedComponentRemap;
 import com.hbm.render.icon.TextureAtlasSpriteMutatable;
@@ -36,7 +35,6 @@ public class BlockSellafield extends BlockHazard {
 	
 	public BlockSellafield(Material mat) {
 		super(mat);
-		this.setCreativeTab(MainRegistry.blockTab);
 		this.needsRandomTick = true;
 		this.rad = 0.5F;
 	}

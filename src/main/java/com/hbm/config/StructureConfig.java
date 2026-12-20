@@ -26,7 +26,8 @@ public class StructureConfig {
         RADIO(STRUCTURES, "radioStation"), ANTENNA(STRUCTURES, "antenna"),
         ATOM(STRUCTURES, "hazardous.powerPlant"), LIBRARY(DUNGEONS, "library"),
         RELAY(STRUCTURES, "relay"), SATELLITE(STRUCTURES, "satelliteDish"),
-        FACTORY(STRUCTURES, "factory"), BARREL(STRUCTURES, "hazardous.wasteTank"),
+        FACTORY(STRUCTURES, "factory"),
+        RETIRED_WASTE_TANK(STRUCTURES, "hazardous.wasteTank", 0, null),
         VAULT(DUNGEONS, "underground.arcticVault"), TOMB(DUNGEONS, "underground.ancientTomb"),
         JUNGLE(DUNGEONS, "jungleTemple"),
         RUIN_1(STRUCTURES, "scattered.ruinOne", 1, "weight"),
@@ -48,7 +49,7 @@ public class StructureConfig {
         KEYHOLE_STONE(ENVIRONMENT, "keyholeStone", 4, "oneInChunks"),
         CAPSULE(STRUCTURES, "landingCapsule"), SAFE(STRUCTURES, "lockedSafe", true),
         POWDER_CACHES(STRUCTURES, "powderCaches", 1, "oneInWorlds", 1, true),
-        SELLAFIELD(STRUCTURES, "hazardous.sellafieldCrater", true),
+        IMPACT_CRATER(STRUCTURES, "impactCrater", true),
         ICE_SPIKE_CACHE(STRUCTURES, "iceSpikeCache", 32, "oneInChunks", 24),
         OCEAN_TEMPLE(DUNGEONS, "oceanTemple", true),
         GHAST_ARENA(DUNGEONS, "arenas.giantGhast", 1, "oneInCandidates"),
@@ -120,7 +121,7 @@ public class StructureConfig {
             }
             int attempts = defaultAttempts;
             if(this == ICE_SPIKE_CACHE || this == KEYHOLE_STONE || this == CAPSULE || this == SAFE || this == PINK_TREE
-                || this == WATER_GEYSER || this == CHLORINE_GEYSER || this == VAPOR_GEYSER || this == SELLAFIELD) {
+                || this == WATER_GEYSER || this == CHLORINE_GEYSER || this == VAPOR_GEYSER || this == IMPACT_CRATER) {
                 attempts = config.getInt("attemptsPerChunk", category, attempts, 0, 64,
                     "Placement candidates to try after a successful chunk roll. Zero disables generation.");
             }
@@ -209,7 +210,7 @@ public class StructureConfig {
             "Roll bound per Sirocco chunk for the outposts, wrecks, ruins, excavations and worm trench. The chance of each is its weight divided by this bound or the total eligible weight, whichever is larger. Zero disables the pool.");
         staplerLandmarkOneInChunks = config.getInt("oneInChunks", STRUCTURES + ".staplerLandmarks", 40, 0, 1000000,
             "One-in-N chance per eligible Squirrel Stapler chunk to select a landmark. Higher is rarer; zero disables all landmarks.");
-        for(Feature feature : Feature.values()) feature.load(config);
+        for(Feature feature : Feature.values()) if(feature != Feature.RETIRED_WASTE_TANK) feature.load(config);
     }
 
     public static int mapFeatures(Configuration config, String category, String key, String description) {

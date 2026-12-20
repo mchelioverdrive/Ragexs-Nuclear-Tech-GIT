@@ -46,7 +46,7 @@ public class BiomeGenDresCanyon extends BiomeGenBaseDres {
 							if(l <= 0) {
 								block = null;
 								b0 = 0;
-								block1 = ModBlocks.sellafield_slaked;
+								block1 = ModBlocks.impact_rock;
 							} else if(l1 >= 59 && l1 <= 64) {
 								block = this.topBlock;
 								b0 = (byte) (this.field_150604_aj & 255);
@@ -70,14 +70,8 @@ public class BiomeGenDresCanyon extends BiomeGenBaseDres {
 								meta[i2] = b0;
 							} else if(l1 < 68) {
 								block = null;
-								block1 = ModBlocks.sellafield_slaked;
-								if(Math.random() > 0.4) {
-									blocks[i2] = ModBlocks.sellafield_slaked;
-									meta[i2] = 8;
-								} else {
-									blocks[i2] = ModBlocks.sellafield_slaked;
-									meta[i2] = 7;
-								}
+								block1 = ModBlocks.impact_rock;
+								blocks[i2] = rand.nextFloat() < 0.4F ? ModBlocks.dres_rock : ModBlocks.impact_rock;
 							} else {
 								blocks[i2] = block1;
 							}

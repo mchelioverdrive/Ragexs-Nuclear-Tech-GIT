@@ -14,7 +14,6 @@ import com.hbm.world.dungeon.AncientTomb;
 import com.hbm.world.dungeon.AncientTombV1;
 import com.hbm.world.dungeon.Antenna;
 import com.hbm.world.dungeon.ArcticVault;
-import com.hbm.world.dungeon.Barrel;
 import com.hbm.world.dungeon.DesertAtom001;
 import com.hbm.world.dungeon.Factory;
 import com.hbm.world.dungeon.LibraryDungeon;
@@ -49,7 +48,8 @@ public class LegacyStructureGenerator implements IWorldGenerator {
 		TOMB(-AncientTomb.RADIUS, AncientTomb.RADIUS, -AncientTomb.RADIUS, AncientTomb.REACH), JUNGLE(-62, 38, -62, 38);
 
 		final int minX, maxX, minZ, maxZ;
-		final Feature feature = Feature.valueOf(name());
+		// Keep the BARREL ordinal and NBT name so old starts still deserialize.
+		final Feature feature = "BARREL".equals(name()) ? null : Feature.valueOf(name());
 		Kind(int minX, int maxX, int minZ, int maxZ) {
 			this.minX = minX;
 			this.maxX = maxX;
@@ -66,7 +66,6 @@ public class LegacyStructureGenerator implements IWorldGenerator {
 			case RELAY: return WorldConfig.relayStructure;
 			case SATELLITE: return WorldConfig.satelliteStructure;
 			case FACTORY: return WorldConfig.factoryStructure;
-			case BARREL: return WorldConfig.barrelStructure;
 			case VAULT: return WorldConfig.arcticStructure;
 			case TOMB: return WorldConfig.pyramidStructure;
 			case JUNGLE: return WorldConfig.jungleStructure;
@@ -80,8 +79,7 @@ public class LegacyStructureGenerator implements IWorldGenerator {
 			switch(this) {
 			case RADIO: return BiomeDictionary.isBiomeOfType(biome, Type.PLAINS) || BiomeDictionary.isBiomeOfType(biome, Type.SANDY);
 			case ANTENNA: return biome.temperature >= 0.4F && biome.rainfall <= 0.6F;
-			case ATOM:
-			case BARREL: return biome.temperature >= 1.5F && !biome.canSpawnLightningBolt();
+			case ATOM: return biome.temperature >= 1.5F && !biome.canSpawnLightningBolt();
 			case RELAY:
 			case SATELLITE: return biome.temperature >= 0.45F && biome.temperature <= 0.65F
 				|| BiomeDictionary.isBiomeOfType(biome, Type.PLAINS) || biome.temperature >= 1.5F && biome.rainfall <= 0.2F;
@@ -250,7 +248,7 @@ public class LegacyStructureGenerator implements IWorldGenerator {
 				case RELAY: new Relay().generate(recording, random, anchorX, groundY, anchorZ); break;
 				case SATELLITE: new Satellite().generate(recording, random, anchorX, groundY, anchorZ); break;
 				case FACTORY: new Factory().generate(recording, random, anchorX, groundY, anchorZ); break;
-				case BARREL: new Barrel().generate(recording, random, anchorX, groundY, anchorZ); break;
+
 				case VAULT: new ArcticVault().trySpawn(recording, anchorX, 16 + random.nextInt(32), anchorZ); break;
 				case TOMB:
 					if(modernTomb) new AncientTomb().build(recording, random, anchorX, groundY, anchorZ);

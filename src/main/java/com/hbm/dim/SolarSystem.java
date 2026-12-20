@@ -188,7 +188,7 @@ public class SolarSystem {
 					.withSemiMajorAxis(413_700_000D)
 					.withInitialOrbitalAngle(80.30D)
 					.withRotationalPeriod(32_673)
-					.withBlockTextures(RefStrings.MODID + ":textures/blocks/dresbase.png", RefStrings.MODID + ":textures/blocks/sellafield_slaked.png")
+					.withBlockTextures(RefStrings.MODID + ":textures/blocks/dresbase.png", RefStrings.MODID + ":textures/blocks/impact_rock.crystalline_breccia.png")
 					.withTraits(new CBT_Temperature(-105))
 					.withProcessingLevel(2),
 

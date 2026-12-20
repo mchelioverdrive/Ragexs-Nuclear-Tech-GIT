@@ -131,3 +131,7 @@ McDonald's employees sell the U.S. menu through vanilla villager trades. Paid ta
 New neighborhoods and scattered residences feature furnished floor plans, accessible doors and stairs, and household loot. Land sites check their full foundations and reserve space before populating across chunks. New small tombs and Great Pyramids include burial routes, traps, and mummies. The rare Massive Pyramid reaches Y127 in natural generation and has a creative placement wand. Its construction uses the settlement work queue.
 
 Charybdis now appears as an animated ocean funnel with a submerged mouth. Cetus has an articulated serpentine body and corresponding hit regions. Both use separate rare deep-ocean spawn rolls with configurable local separation. Existing saved creatures and manually spawned encounters remain available.
+
+2026-12-19 17:34 — Replace Sellafite geology with meteor impact craters
+
+New Overworld craters use a bowl, raised rim and ejecta apron. Crater deposits reflect the local target rock and include breccia, fractured rock, impact melt, shocked quartz in siliceous rock and occasional iron-nickel fragments. The waste tank tower and its green waste decoration no longer generate. Dres uses rocky breccia at the surface. Existing worlds retain their blocks and item IDs. Legacy ore drops and ore-dictionary processing are preserved, and crater generation settings migrate to the new category.

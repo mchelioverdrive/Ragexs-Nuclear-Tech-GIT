@@ -25,7 +25,7 @@ public class OverworldLargeTerrain {
 
 	private final MapGenBubble oil = new MapGenBubble(WorldConfig.oilSpawn);
 	private final MapGenBubble oilSand = new MapGenBubble(WorldConfig.oilSandOneInChunks);
-	private final MapGenSellafield sellafield = new MapGenSellafield();
+	private final MapGenImpactCrater impactCrater = new MapGenImpactCrater();
 	private final MapGenBedrockOil bedrockOil = new MapGenBedrockOil();
 	private final Set<Chunk> seenTerrain = Collections.newSetFromMap(new WeakHashMap<Chunk, Boolean>());
 
@@ -66,9 +66,9 @@ public class OverworldLargeTerrain {
 			|| (GeneralConfig.enableDungeons != 0 && world.getWorldInfo().isMapFeaturesEnabled());
 		if(world.provider.dimensionId == 0 && dungeons) {
 			oilSand.generate(world.getChunkProvider(), world, chunk);
-			if(WorldConfig.radfreq > 0 && GeneralConfig.enableRad && StructureConfig.Feature.SELLAFIELD.enabled(world)
+			if(WorldConfig.impactCraterFrequency > 0 && GeneralConfig.enableImpactCraters && StructureConfig.Feature.IMPACT_CRATER.enabled(world)
 				&& !com.hbm.world.squirrelstapler.StaplerWorldType.suppressStructures(world))
-				sellafield.generate(world.getChunkProvider(), world, chunk);
+				impactCrater.generate(world.getChunkProvider(), world, chunk);
 		}
 	}
 }
