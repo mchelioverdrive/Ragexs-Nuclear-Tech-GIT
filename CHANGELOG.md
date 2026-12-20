@@ -131,3 +131,7 @@ McDonald's employees sell the U.S. menu through vanilla villager trades. Paid ta
 New neighborhoods and scattered residences feature furnished floor plans, accessible doors and stairs, and household loot. Land sites check their full foundations and reserve space before populating across chunks. New small tombs and Great Pyramids include burial routes, traps, and mummies. The rare Massive Pyramid reaches Y127 in natural generation and has a creative placement wand. Its construction uses the settlement work queue.
 
 Charybdis now appears as an animated ocean funnel with a submerged mouth. Cetus has an articulated serpentine body and corresponding hit regions. Both use separate rare deep-ocean spawn rolls with configurable local separation. Existing saved creatures and manually spawned encounters remain available.
+
+2026-12-19 17:31 — Fix restraint holds and charged taser activation
+
+Entity interactions no longer fall through to a second use packet that interrupts the hold. Handcuffs show the bound Use Item key over eligible targets, and the server-driven progress bar turns green on completion. Handcuffs and straight jackets can be applied to incapacitated villagers while their existing timers continue. Tasers report failed activations and retain their existing charge cost and stun effect.

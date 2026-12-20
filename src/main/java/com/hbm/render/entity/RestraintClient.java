@@ -20,20 +20,26 @@ import cpw.mods.fml.common.gameevent.InputEvent;
 import cpw.mods.fml.common.gameevent.TickEvent;
 import cpw.mods.fml.relauncher.ReflectionHelper;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Gui;
 import net.minecraft.client.model.ModelBase;
 import net.minecraft.client.model.ModelBiped;
 import net.minecraft.client.model.ModelRenderer;
 import net.minecraft.client.model.ModelVillager;
 import net.minecraft.client.renderer.entity.RendererLivingEntity;
+import net.minecraft.client.settings.GameSettings;
+import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.player.EntityPlayer;
-import net.minecraft.init.Items;
 import net.minecraft.item.ItemStack;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.ResourceLocation;
+import net.minecraft.util.StatCollector;
+import net.minecraft.world.World;
+import net.minecraftforge.client.event.RenderGameOverlayEvent;
 import net.minecraftforge.client.event.RenderLivingEvent;
 import net.minecraftforge.event.entity.living.LivingEvent.LivingUpdateEvent;
 import net.minecraftforge.event.entity.player.EntityInteractEvent;
+import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 import org.lwjgl.opengl.GL11;
 
 /** Cosmetic transforms only; authoritative position, AI and damage remain on the server. */
@@ -43,7 +49,13 @@ public final class RestraintClient {
     private final Deque<Frame> frames = new ArrayDeque<Frame>();
     private final Map<Integer, EntityLivingBase> anchored = new HashMap<Integer, EntityLivingBase>();
     private EntityPlayer interactionPlayer;
+    private World interactionWorld;
     private int interactionPress, interactionTarget, pulseDelay;
+    private boolean sendingInput;
+    private static EntityPlayer progressPlayer;
+    private static World progressWorld;
+    private static int progressPress, progressTarget, progressPercent;
+    private static long progressUntil;
     private final ModelRenderer cuffs, jacket, sleeves, seatedLegs, outstretchedArms, spreadLegs;
     public RestraintClient() {
         ModelBase base = new ModelBase() { };
@@ -98,12 +110,29 @@ public final class RestraintClient {
         if(event.entityPlayer != client.thePlayer || !(event.target instanceof EntityLivingBase)
                 || interactionPlayer != null || !useHeld(client)) return;
         ItemStack held = client.thePlayer.getHeldItem();
-        if(held != null && held.getItem() != Items.lead && !Restraints.isApplicationTool(held)) return;
+        if(!Restraints.isApplicationTool(held) && !Restraints.handlesEntityUse((EntityLivingBase) event.target, held)) return;
         interactionPlayer = client.thePlayer;
+        interactionWorld = client.theWorld;
         interactionTarget = event.target.getEntityId();
         if(++interactionPress == 0) ++interactionPress;
+        sendingInput = true;
         sendInput(true);
         pulseDelay = 2;
+    }
+
+    @SubscribeEvent public void suppressAirUse(PlayerInteractEvent event) {
+        Minecraft client = Minecraft.getMinecraft();
+        if(event.entityPlayer != client.thePlayer || event.action != PlayerInteractEvent.Action.RIGHT_CLICK_AIR) return;
+        Entity target = aimedEntity(client);
+        ItemStack held = client.thePlayer.getHeldItem();
+        // A canceled Forge entity interaction reports failure to vanilla. Suppress its second use packet,
+        // which would copy the server's held stack while the restraint session is holding that stack.
+        if(target instanceof EntityLivingBase && (Restraints.isApplicationTool(held)
+                || Restraints.handlesEntityUse((EntityLivingBase) target, held))) event.setCanceled(true);
+    }
+
+    private static Entity aimedEntity(Minecraft client) {
+        return client.objectMouseOver == null ? null : client.objectMouseOver.entityHit;
     }
 
     private static boolean useHeld(Minecraft client) {
@@ -114,18 +143,63 @@ public final class RestraintClient {
         PacketDispatcher.wrapper.sendToServer(new RestraintInputPacket(interactionPress, interactionTarget, held));
     }
 
-    private void stopReleasedInput() {
+    private void updateInput() {
         if(interactionPlayer == null) return;
         Minecraft client = Minecraft.getMinecraft();
-        if(interactionPlayer != client.thePlayer || client.getNetHandler() == null) interactionPlayer = null;
-        else if(!useHeld(client)) {
-            sendInput(false);
+        if(interactionPlayer != client.thePlayer || interactionWorld != client.theWorld || client.getNetHandler() == null) {
+            sendingInput = false;
             interactionPlayer = null;
+            interactionWorld = null;
+            return;
         }
+        boolean held = useHeld(client);
+        Entity aimed = aimedEntity(client);
+        if(sendingInput && (!held || aimed == null || aimed.getEntityId() != interactionTarget)) {
+            sendInput(false);
+            sendingInput = false;
+        }
+        if(!held) { interactionPlayer = null; interactionWorld = null; }
     }
 
-    @SubscribeEvent public void useKey(InputEvent.KeyInputEvent event) { stopReleasedInput(); }
-    @SubscribeEvent public void useMouse(InputEvent.MouseInputEvent event) { stopReleasedInput(); }
+    @SubscribeEvent public void useKey(InputEvent.KeyInputEvent event) { updateInput(); }
+    @SubscribeEvent public void useMouse(InputEvent.MouseInputEvent event) { updateInput(); }
+
+    public static void showProgress(Minecraft client, int press, int target, int percent) {
+        progressPlayer = client.thePlayer;
+        progressWorld = client.theWorld;
+        progressPress = press;
+        progressTarget = target;
+        progressPercent = percent;
+        progressUntil = Minecraft.getSystemTime() + (percent == 100 ? 500 : 650);
+    }
+
+    @SubscribeEvent public void renderInteraction(RenderGameOverlayEvent.Post event) {
+        if(event.type != RenderGameOverlayEvent.ElementType.ALL) return;
+        Minecraft client = Minecraft.getMinecraft();
+        if(client.thePlayer == null || client.currentScreen != null || client.gameSettings.hideGUI) return;
+        boolean showProgress = progressPlayer == client.thePlayer && progressWorld == client.theWorld
+                && progressPress == interactionPress && progressTarget == interactionTarget && progressPercent >= 0
+                && Minecraft.getSystemTime() < progressUntil && (progressPercent == 100 || sendingInput && useHeld(client));
+        Entity aimed = aimedEntity(client);
+        if(!showProgress && (!(aimed instanceof EntityLivingBase)
+                || !Restraints.canPreviewCuffs(client.thePlayer, (EntityLivingBase) aimed))) return;
+
+        String key = GameSettings.getKeyDisplayString(client.gameSettings.keyBindUseItem.getKeyCode());
+        String label = StatCollector.translateToLocalFormatted(progressPercent == 100 && showProgress
+                ? "restraint.complete" : "restraint.hold_use", key);
+        int center = event.resolution.getScaledWidth() / 2;
+        int top = event.resolution.getScaledHeight() / 2 + 15;
+        int halfWidth = Math.max(48, client.fontRenderer.getStringWidth(label) / 2 + 6);
+        Gui.drawRect(center - halfWidth, top, center + halfWidth, top + 22, 0xCC15191D);
+        client.fontRenderer.drawStringWithShadow(label, center - client.fontRenderer.getStringWidth(label) / 2, top + 3, 0xFFFFFF);
+        int left = center - halfWidth + 4;
+        int width = halfWidth * 2 - 8;
+        Gui.drawRect(left, top + 15, left + width, top + 19, 0xFF424A51);
+        if(showProgress && progressPercent > 0) {
+            int color = progressPercent == 100 ? 0xFF54D46A : 0xFFF0BC59;
+            Gui.drawRect(left, top + 15, left + width * progressPercent / 100, top + 19, color);
+        }
+    }
 
     @SubscribeEvent public void entityTick(LivingUpdateEvent event) {
         if(!event.entity.worldObj.isRemote) return;
@@ -150,14 +224,19 @@ public final class RestraintClient {
     }
     @SubscribeEvent public void clientTick(TickEvent.ClientTickEvent event) {
         if(event.phase != TickEvent.Phase.END) return;
-        stopReleasedInput();
-        if(interactionPlayer != null && --pulseDelay == 0) {
+        updateInput();
+        Minecraft client = Minecraft.getMinecraft();
+        if(progressWorld != client.theWorld || progressPlayer != client.thePlayer || Minecraft.getSystemTime() >= progressUntil) {
+            progressWorld = null;
+            progressPlayer = null;
+        }
+        if(sendingInput && --pulseDelay == 0) {
             sendInput(true);
             pulseDelay = 2;
         }
         for(Iterator<EntityLivingBase> it = anchored.values().iterator(); it.hasNext();) {
             EntityLivingBase entity = it.next(); RestraintState state = RestraintState.get(entity);
-            if(entity.worldObj != Minecraft.getMinecraft().theWorld || entity.isDead || !rigid(state)) { it.remove(); continue; }
+            if(entity.worldObj != client.theWorld || entity.isDead || !rigid(state)) { it.remove(); continue; }
             if(state.dimension == entity.worldObj.provider.dimensionId && entity.worldObj.blockExists(state.x, state.y, state.z)) {
                 TileEntity tile = entity.worldObj.getTileEntity(state.x, state.y, state.z);
                 if(tile instanceof TileEntityRestraintDevice && ((TileEntityRestraintDevice) tile).kind().isHanging()) {
