@@ -135,6 +135,20 @@ task prepareCoremodMappings(dependsOn: 'genSrgs') {
 	}
 }
 
+task generateWiki(type: Exec) {
+	group = 'documentation'
+	description = 'Generates the source-backed RTM wiki without changing manual pages.'
+	workingDir projectDir
+	commandLine 'python', 'tools/wiki/generate_wiki.py'
+}
+
+task validateWiki(type: Exec) {
+	group = 'documentation'
+	description = 'Checks wiki coverage, generated-file freshness, source references, and internal links.'
+	workingDir projectDir
+	commandLine 'python', 'tools/wiki/generate_wiki.py', '--validate'
+}
+
 runClient.dependsOn prepareDevMods, prepareCoremodMappings
 
 // A little hack to fix codechicken's crazy maven structure (at least in 1.7.10)

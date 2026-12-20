@@ -102,7 +102,7 @@ Contributions should keep documentation aligned with source code. Verify command
 
 ## Documentation
 
-The [documentation index](docs/index.md) separates **gameplay guides**, **future design**, **current development references** and **historical audits**. Current references cover exact processes, fluids, materials, generation, thermal work and compatibility. Use [CHANGELOG.md](CHANGELOG.md) for completed change history.
+The [local wiki](wiki/index.md) combines automatically generated source catalogs with manually maintained explanations. Regenerate it with `gradlew generateWiki` (`gradlew.bat generateWiki` on Windows) and check it with `gradlew validateWiki` (`gradlew.bat validateWiki`). These tasks require Python 3 and the repository's supported JDK 8 for its legacy Gradle wrapper; they use no external services. The [documentation index](docs/index.md) separates **gameplay guides**, **future design**, **current development references** and **historical audits**. Current references cover exact processes, fluids, materials, generation, thermal work and compatibility. Use [CHANGELOG.md](CHANGELOG.md) for completed change history.
 
 ## License and credits
 
