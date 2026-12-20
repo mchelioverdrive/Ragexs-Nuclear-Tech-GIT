@@ -17,8 +17,8 @@ public class RenderStorageDrum extends TileEntitySpecialRenderer {
 		GL11.glEnable(GL11.GL_LIGHTING);
 		GL11.glEnable(GL11.GL_CULL_FACE);
 		
-		bindTexture(ResourceManager.waste_drum_tex);
-		ResourceManager.waste_drum.renderAll();
+		bindTexture(ResourceManager.wasteOverpackTexture);
+		ResourceManager.wasteOverpack.renderAll();
 
 		GL11.glPopMatrix();
 	}

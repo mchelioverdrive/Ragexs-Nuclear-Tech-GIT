@@ -53,13 +53,19 @@ Useful command:
 /ntmrad set <amount>
 ```
 
+The amount for `/ntmrad set` is the contamination strength in mSv/s at one block. The command places the deposit at the sender’s coordinates. `/ntmrad clear` removes deposited contamination in loaded chunks of the current world. Active blocks and accumulated personal dose remain subject to their own mechanics.
+
+Older chunk or section radiation values migrate to approximate deposits when their chunks load. Those saves combined emissions and contamination into a single value. The migration retains the saved activity and lets it decay. The legacy PRISM switch selects the migration source when both Simple and PRISM values exist.
+
+New waste tanks default to one placement attempt per 3,072 eligible chunks in `worldgen.structures.hazardous.wasteTank`. Existing configured spawn chances still apply.
+
 Recommended incident workflow:
 
 1. Stop players entering the area.
 2. Make a backup if the world is still stable.
 3. Inspect the area in creative/admin mode.
 4. Decide whether to clean, rollback, or quarantine.
-5. Use `/ntmrad clear` only when you intend to clear radiation data broadly for the current world context.
+5. Use `/ntmrad clear` when you intend to remove all loaded contamination deposits in the dimension.
 
 ## Recipe and loot changes
 

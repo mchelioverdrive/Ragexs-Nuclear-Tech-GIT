@@ -5,7 +5,6 @@ import java.util.List;
 import java.util.Random;
 
 import com.hbm.extprop.HbmLivingProps;
-import com.hbm.handler.radiation.ChunkRadiationManager;
 import com.hbm.util.ContaminationUtil;
 
 import net.minecraft.entity.Entity;
@@ -66,7 +65,7 @@ public class ItemGeigerCounter extends Item {
 	}
 
 	public static int check(World world, int x, int y, int z) {
-		int rads = (int)Math.ceil(ChunkRadiationManager.proxy.getRadiation(world, x, y, z));
+		int rads = (int)Math.ceil(ContaminationUtil.getWorldDoseRate(world, x, y, z));
 		return rads;
 	}
 

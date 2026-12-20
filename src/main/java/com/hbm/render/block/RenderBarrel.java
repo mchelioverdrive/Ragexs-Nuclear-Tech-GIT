@@ -2,6 +2,7 @@ package com.hbm.render.block;
 
 import org.lwjgl.opengl.GL11;
 
+import com.hbm.blocks.ModBlocks;
 import com.hbm.blocks.machine.BlockFluidBarrel;
 import com.hbm.main.ResourceManager;
 import com.hbm.render.util.ObjUtil;
@@ -12,6 +13,7 @@ import net.minecraft.client.renderer.RenderBlocks;
 import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.util.IIcon;
 import net.minecraft.world.IBlockAccess;
+import net.minecraftforge.client.model.IModelCustom;
 
 public class RenderBarrel implements ISimpleBlockRenderingHandler {
 
@@ -29,7 +31,7 @@ public class RenderBarrel implements ISimpleBlockRenderingHandler {
 
 		GL11.glTranslated(0, -0.5, 0);
 		tessellator.startDrawingQuads();
-		ObjUtil.renderWithIcon(ResourceManager.barrel, iicon, tessellator, 0, false);
+		ObjUtil.renderWithIcon(model(block), iicon, tessellator, 0, false);
 		tessellator.draw();
 
 		GL11.glPopMatrix();
@@ -49,10 +51,16 @@ public class RenderBarrel implements ISimpleBlockRenderingHandler {
 		}
 
 		tessellator.addTranslation(x + 0.5F, y, z + 0.5F);
-		ObjUtil.renderWithIcon(ResourceManager.barrel, iicon, tessellator, 0, true);
+		ObjUtil.renderWithIcon(model(block), iicon, tessellator, 0, true);
 		tessellator.addTranslation(-x - 0.5F, -y, -z - 0.5F);
 
 		return true;
+	}
+
+	private IModelCustom model(Block block) {
+		if(block == ModBlocks.vitrified_barrel) return ResourceManager.wasteOverpack;
+		if(block == ModBlocks.yellow_barrel) return ResourceManager.wasteCanister;
+		return ResourceManager.barrel;
 	}
 
 	@Override

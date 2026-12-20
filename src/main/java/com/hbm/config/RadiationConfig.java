@@ -1,8 +1,5 @@
 package com.hbm.config;
 
-import com.hbm.handler.radiation.ChunkRadiationHandlerPRISM;
-import com.hbm.handler.radiation.ChunkRadiationManager;
-
 import net.minecraftforge.common.config.Configuration;
 
 public class RadiationConfig {
@@ -47,8 +44,8 @@ public class RadiationConfig {
 
 		final String CATEGORY_NUKE = CommonConfig.CATEGORY_RADIATION;
 
-		fogRad = CommonConfig.createConfigInt(config, CATEGORY_NUKE, "FOG_00_threshold", "Radiation in RADs required for fog to spawn", 100);
-		fogCh = config.get(CATEGORY_NUKE, "FOG_01_threshold", 20, "One-in-N fog chance per eligible chunk check in the simple radiation handler. Higher is rarer. Zero disables fog generation.", 0, Integer.MAX_VALUE).getInt();
+		fogRad = CommonConfig.createConfigInt(config, CATEGORY_NUKE, "FOG_00_threshold", "Local dose rate in mSv/s required for radiation fog to spawn", 100);
+		fogCh = config.get(CATEGORY_NUKE, "FOG_01_threshold", 20, "One-in-N fog chance per eligible contaminated surface check. Higher is rarer. Zero disables fog generation.", 0, Integer.MAX_VALUE).getInt();
 		hellRad = CommonConfig.createConfigDouble(config, CATEGORY_NUKE, "AMBIENT_00_nether", "mSv/s in the nether", 0.1D);
 		altitudeBackgroundRad = config.get(CATEGORY_NUKE, "AMBIENT_01_altitudeBackground", 0.01D,
 				"Base altitude background in mSv/s. Zero disables both profiles.", 0D, Float.MAX_VALUE).getDouble();
@@ -62,13 +59,12 @@ public class RadiationConfig {
 				"Orbital background multiplier.", 0D, Float.MAX_VALUE).getDouble();
 		worldRadEffects = CommonConfig.createConfigBool(config, CATEGORY_NUKE, "RADWORLD_00_toggle", "Whether high radiation levels should perform changes in the world", true);
 		worldRad = CommonConfig.createConfigInt(config, CATEGORY_NUKE, "RADWORLD_01_amount", "How many block operations radiation can perform per tick", 10);
-		worldRadThreshold = CommonConfig.createConfigInt(config, CATEGORY_NUKE, "RADWORLD_02_minimum", "The least amount of RADs required for block modification to happen", 20);
+		worldRadThreshold = CommonConfig.createConfigInt(config, CATEGORY_NUKE, "RADWORLD_02_minimum", "Minimum local dose rate in mSv/s for radiation to modify terrain", 20);
 		cleanupDeadDirt = CommonConfig.createConfigBool(config, CATEGORY_NUKE, "RADWORLD_03_regrow", "Whether dead grass and rad mycelium should decay into dirt", true);
 
 		enableContamination = CommonConfig.createConfigBool(config, CATEGORY_NUKE, "RADIATION_00_enableContamination", "Toggles player contamination (and negative effects from radiation poisoning)", true);
-		enableChunkRads = CommonConfig.createConfigBool(config, CATEGORY_NUKE, "RADIATION_01_enableChunkRads", "Toggles the world radiation system (chunk radiation only, some blocks use an AoE!)", true);
-		enablePRISM = CommonConfig.createConfigBool(config, CATEGORY_NUKE, "RADIATION_99_enablePRISM", "Enables the new 3D resistance-aware PRISM radiation system", false);
-		if(enablePRISM) ChunkRadiationManager.proxy = new ChunkRadiationHandlerPRISM();
+		enableChunkRads = CommonConfig.createConfigBool(config, CATEGORY_NUKE, "RADIATION_01_enableChunkRads", "Toggles environmental radiation from placed sources and deposited contamination", true);
+		enablePRISM = CommonConfig.createConfigBool(config, CATEGORY_NUKE, "RADIATION_99_enablePRISM", "Migration only. Prefer saved PRISM contamination if both PRISM and simple radiation exist in a chunk", false);
 
 		final String CATEGORY_HAZ = CommonConfig.CATEGORY_HAZARD;
 

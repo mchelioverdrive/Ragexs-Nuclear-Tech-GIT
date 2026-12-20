@@ -1,25 +1,30 @@
 package com.hbm.blocks.generic;
 
+import java.util.List;
 import java.util.Random;
 
+import com.hbm.blocks.ITooltipProvider;
 import com.hbm.blocks.ModBlocks;
 import com.hbm.blocks.bomb.BlockDetonatable;
 import com.hbm.blocks.machine.BlockFluidBarrel;
 import com.hbm.entity.item.EntityTNTPrimedBase;
 import com.hbm.explosion.ExplosionNukeGeneric;
 import com.hbm.handler.radiation.ChunkRadiationManager;
+import com.hbm.util.I18nUtil;
 
 import net.minecraft.util.MathHelper;
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
 import net.minecraft.block.material.Material;
+import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.init.Blocks;
+import net.minecraft.item.ItemStack;
 import net.minecraft.util.AxisAlignedBB;
 import net.minecraft.world.Explosion;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
 
-public class YellowBarrel extends BlockDetonatable {
+public class YellowBarrel extends BlockDetonatable implements ITooltipProvider {
 
 	Random rand = new Random();
 
@@ -29,8 +34,13 @@ public class YellowBarrel extends BlockDetonatable {
 
 	@Override
 	public void onBlockDestroyedByExplosion(World world, int x, int y, int z, Explosion explosion) {
-		if (this != ModBlocks.yellow_barrel) return;
-		super.onBlockDestroyedByExplosion(world, x, y, z, explosion);
+		if(world.isRemote) return;
+		if(this == ModBlocks.yellow_barrel) {
+			super.onBlockDestroyedByExplosion(world, x, y, z, explosion);
+		} else {
+			if(world.getBlock(x, y, z) == Blocks.air) world.setBlock(x, y, z, ModBlocks.block_waste_vitrified);
+			ChunkRadiationManager.proxy.incrementRad(world, x, y, z, 8F);
+		}
 	}
 
 	@Override
@@ -50,14 +60,13 @@ public class YellowBarrel extends BlockDetonatable {
 
 	@Override
 	public void setBlockBoundsBasedOnState(IBlockAccess p_149719_1_, int p_149719_2_, int p_149719_3_, int p_149719_4_) {
-		float f = 0.0625F;
-		this.setBlockBounds(2 * f, 0.0F, 2 * f, 14 * f, 1.0F, 14 * f);
+		float inset = this == ModBlocks.vitrified_barrel ? 0.0625F : 0.125F;
+		this.setBlockBounds(inset, 0.0F, inset, 1F - inset, 1.0F, 1F - inset);
 	}
 
 	@Override
 	public AxisAlignedBB getCollisionBoundingBoxFromPool(World world, int x, int y, int z) {
-		float f = 0.0625F;
-		this.setBlockBounds(2 * f, 0.0F, 2 * f, 14 * f, 1.0F, 14 * f);
+		setBlockBoundsBasedOnState(world, x, y, z);
 		return AxisAlignedBB.getBoundingBox(x + this.minX, y + this.minY, z + this.minZ, x + this.maxX, y + this.maxY, z + this.maxZ);
 	}
 
@@ -66,29 +75,13 @@ public class YellowBarrel extends BlockDetonatable {
 	public void randomDisplayTick(World world, int x, int y, int z, Random rand) {
 		super.randomDisplayTick(world, x, y, z, rand);
 
-		world.spawnParticle("townaura", x + rand.nextFloat() * 0.5F + 0.25F, y + 1.1F, z + rand.nextFloat() * 0.5F + 0.25F, 0.0D, 0.0D, 0.0D);
+		if(this == ModBlocks.yellow_barrel) world.spawnParticle("townaura", x + rand.nextFloat() * 0.5F + 0.25F, y + 1.1F, z + rand.nextFloat() * 0.5F + 0.25F, 0.0D, 0.0D, 0.0D);
 	}
 
 	@Override
-	public void updateTick(World world, int x, int y, int z, Random rand) {
-		super.updateTick(world, x, y, z, rand);
-
-		if(this == ModBlocks.yellow_barrel)
-			ChunkRadiationManager.proxy.incrementRad(world, x, y, z, 5.0F);
-		else
-			ChunkRadiationManager.proxy.incrementRad(world, x, y, z, 0.5F);
-
-		world.scheduleBlockUpdate(x, y, z, this, this.tickRate(world));
-	}
-
-	@Override
-	public int tickRate(World world) {
-		return 20;
-	}
-
-	public void onBlockAdded(World world, int x, int y, int z) {
-		super.onBlockAdded(world, x, y, z);
-		world.scheduleBlockUpdate(x, y, z, this, this.tickRate(world));
+	@SideOnly(Side.CLIENT)
+	public void addInformation(ItemStack stack, EntityPlayer player, List lines, boolean advanced) {
+		lines.add(I18nUtil.resolveKey(getUnlocalizedName() + ".desc"));
 	}
 
 	@Override

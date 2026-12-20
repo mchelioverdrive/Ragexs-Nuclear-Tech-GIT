@@ -6,13 +6,22 @@ import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 import cpw.mods.fml.common.gameevent.TickEvent;
 import cpw.mods.fml.common.gameevent.TickEvent.Phase;
 import cpw.mods.fml.relauncher.Side;
+import net.minecraft.world.chunk.Chunk;
 import net.minecraftforge.event.world.ChunkDataEvent;
 import net.minecraftforge.event.world.ChunkEvent;
 import net.minecraftforge.event.world.WorldEvent;
 
 public class ChunkRadiationManager {
 	
-	public static ChunkRadiationHandler proxy = new ChunkRadiationHandlerSimple();
+	public static ChunkRadiationHandler proxy = new EnvironmentalRadiation();
+
+	/** Called on the owning thread after a native block or metadata write. */
+	public static boolean onChunkMutation(boolean changed, Object chunk, int x, int y, int z) {
+		if(changed && RadiationConfig.enableChunkRads && proxy instanceof EnvironmentalRadiation) {
+			((EnvironmentalRadiation) proxy).blockChanged((Chunk) chunk, x, y, z);
+		}
+		return changed;
+	}
 
 	@SubscribeEvent
 	public void onWorldLoad(WorldEvent.Load event) {
@@ -29,6 +38,11 @@ public class ChunkRadiationManager {
 		if(RadiationConfig.enableChunkRads) proxy.receiveChunkLoad(event);
 	}
 	
+	@SubscribeEvent
+	public void onChunkReady(ChunkEvent.Load event) {
+		if(RadiationConfig.enableChunkRads) proxy.receiveChunkReady(event);
+	}
+
 	@SubscribeEvent
 	public void onChunkSave(ChunkDataEvent.Save event) {
 		if(RadiationConfig.enableChunkRads) proxy.receiveChunkSave(event);

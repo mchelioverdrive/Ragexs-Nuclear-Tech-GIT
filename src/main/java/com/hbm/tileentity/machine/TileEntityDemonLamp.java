@@ -6,6 +6,7 @@ import com.hbm.config.RadiationConfig;
 import com.hbm.hazard.type.HazardTypeNeutron;
 import com.hbm.machine.MachineDirtyCause;
 import com.hbm.machine.MachineExecutionStrategy;
+import com.hbm.handler.radiation.RadiationShielding;
 import com.hbm.util.ContaminationUtil;
 import com.hbm.util.ContaminationUtil.ContaminationType;
 import com.hbm.util.ContaminationUtil.HazardType;
@@ -70,35 +71,21 @@ public class TileEntityDemonLamp extends TileEntityLoadedBase {
 			
 			Vec3 vec = Vec3.createVectorHelper(e.posX - (x + 0.5), (e.posY + e.getEyeHeight()) - (y + 0.5), e.posZ - (z + 0.5));
 			double len = vec.lengthVector();
-			vec = vec.normalize();
-			
-			float res = 0;
-			
-			for(int i = 1; i < len; i++) {
-
-				int ix = (int)Math.floor(x + 0.5 + vec.xCoord * i);
-				int iy = (int)Math.floor(y + 0.5 + vec.yCoord * i);
-				int iz = (int)Math.floor(z + 0.5 + vec.zCoord * i);
-				
-				res += world.getBlock(ix, iy, iz).getExplosionResistance(null);
-			}
-			
-			if(res < 1)
-				res = 1;
-			
-			float eRads = rads;
-			eRads /= (float)res;
-			eRads /= (float)(len * len);
+			if(len > range) continue;
+			float unshielded = rads / (float) Math.max(1D, len * len);
+			RadiationShielding.Transmission transmission = RadiationShielding.toEntity(world, x, y, z, e);
+			float eRads = unshielded * transmission.gamma;
+			float neutronDose = unshielded * transmission.neutron;
 			
 			ContaminationUtil.contaminate(e, HazardType.RADIATION, ContaminationType.CREATIVE, eRads);
-			ContaminationUtil.contaminate(e, HazardType.NEUTRON, ContaminationType.CREATIVE, eRads);
+			ContaminationUtil.contaminate(e, HazardType.NEUTRON, ContaminationType.CREATIVE, neutronDose);
 			if(e instanceof EntityPlayer && !RadiationConfig.disableNeutron) {
 				EntityPlayer player = (EntityPlayer) e;
 				for(int i = 0; i < player.inventory.mainInventory.length; i++) {
-					HazardTypeNeutron.apply(player.inventory.getStackInSlot(i), eRads);
+					HazardTypeNeutron.apply(player.inventory.getStackInSlot(i), neutronDose);
 				}
 				for(int i = 0; i < player.inventory.armorInventory.length; i++) {
-					HazardTypeNeutron.apply(player.inventory.armorItemInSlot(i), eRads);
+					HazardTypeNeutron.apply(player.inventory.armorItemInSlot(i), neutronDose);
 				}
 			}
 			

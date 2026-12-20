@@ -102,7 +102,7 @@ public class TileEntityRBMKRod extends TileEntityRBMKSlottedBase implements IRBM
 				this.heat += rod.provideHeat(worldObj, slots[0], heat, 1.0D);
 
 				if(!this.hasLid()) {
-					ChunkRadiationManager.proxy.incrementRad(worldObj, xCoord, yCoord, zCoord, (float) ((this.fluxFast + this.fluxSlow) * 0.05F));
+					ChunkRadiationManager.proxy.emit(worldObj, xCoord, yCoord, zCoord, (float) ((this.fluxFast + this.fluxSlow) * 0.05F), 1);
 				}
 
 				super.runRBMKColumnStep();
@@ -198,7 +198,7 @@ public class TileEntityRBMKRod extends TileEntityRBMKSlottedBase implements IRBM
 			TileEntityRBMKBase base = (TileEntityRBMKBase) te;
 
 			if(!base.hasLid())
-				ChunkRadiationManager.proxy.incrementRad(worldObj, xCoord, yCoord, zCoord, (float) (flux * 0.05F));
+				ChunkRadiationManager.proxy.emit(worldObj, xCoord, yCoord, zCoord, (float) (flux * 0.05F), 1);
 
 			if(base.isModerated()) {
 				this.stream = NType.SLOW;
@@ -273,7 +273,7 @@ public class TileEntityRBMKRod extends TileEntityRBMKSlottedBase implements IRBM
 		}
 
 		if(hits > 0)
-			ChunkRadiationManager.proxy.incrementRad(worldObj, xCoord, yCoord, zCoord, (float) (flux * 0.05F * hits / (float)limit));
+			ChunkRadiationManager.proxy.emit(worldObj, xCoord, yCoord, zCoord, (float) (flux * 0.05F * hits / (float)limit), 1);
 
 		return 0;
 	}

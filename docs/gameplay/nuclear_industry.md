@@ -22,6 +22,8 @@ Breeding changes nuclides through neutron exposure; enrichment separates an exis
 
 Hot PWR fuel goes through the Fuel Pool before chemical reprocessing. Cooled fuel retains its variant and hazards. Processing recovers represented uranium/plutonium and cladding with waste and radioactive raffinate. Conditioning/vitrification helps storage; it does not remove radioactivity.
 
+Build the Shielded Waste Decay Cask to process solid waste and pipe its liquid and gas byproducts out. Store vitrified waste in sealed concrete overpacks. Blast damage can expose the waste and leave a deposit. Intact disposal tanks use submerged storage behind concrete walls, while breached tanks can contain exposed canisters and contaminated debris.
+
 Plan shielding, transport, carrier-liquid returns and waste outlets alongside fresh fuel. Do not store unshielded radioactive material in work/living areas or assume shutdown makes dismantling safe.
 
 ## Operating practice

@@ -131,3 +131,9 @@ McDonald's employees sell the U.S. menu through vanilla villager trades. Paid ta
 New neighborhoods and scattered residences feature furnished floor plans, accessible doors and stairs, and household loot. Land sites check their full foundations and reserve space before populating across chunks. New small tombs and Great Pyramids include burial routes, traps, and mummies. The rare Massive Pyramid reaches Y127 in natural generation and has a creative placement wand. Its construction uses the settlement work queue.
 
 Charybdis now appears as an animated ocean funnel with a submerged mouth. Cetus has an articulated serpentine body and corresponding hit regions. Both use separate rare deep-ocean spawn rolls with configurable local separation. Existing saved creatures and manually spawned encounters remain available.
+
+2026-12-19 22:31 — Localize environmental radiation and contain nuclear waste
+
+Placed waste and other emitters irradiate nearby locations according to distance and shielding thickness. Deposited contamination decays independently and persists across chunk reloads. Existing chunk radiation migrates to local deposits. The Geiger counter separates current local rate, recent average exposure, and accumulated dose.
+
+New waste tanks are rarer and have submerged concrete overpacks or visibly breached containment. Exposed canisters remain hazardous, and the shielded decay cask retains its inventory and waste outlets. Existing block IDs and tank spawn settings carry forward.

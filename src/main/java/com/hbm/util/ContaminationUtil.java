@@ -7,9 +7,13 @@ import com.hbm.config.RadiationConfig;
 //import com.hbm.entity.mob.EntityDuck;
 //import com.hbm.entity.mob.EntityCreeperNuclear;
 //import com.hbm.entity.mob.EntityQuackos;
+import com.hbm.dim.CelestialBody;
+import com.hbm.dim.WorldProviderCelestial;
+import com.hbm.dim.orbit.WorldProviderOrbit;
 import com.hbm.extprop.HbmLivingProps;
 import com.hbm.handler.HazmatRegistry;
 import com.hbm.handler.radiation.ChunkRadiationManager;
+import com.hbm.handler.radiation.RadiationShielding;
 import com.hbm.potion.HbmPotion;
 import com.hbm.util.ArmorRegistry.HazardClass;
 
@@ -25,6 +29,7 @@ import net.minecraft.util.ChatComponentText;
 import net.minecraft.util.ChatComponentTranslation;
 import net.minecraft.util.ChatStyle;
 import net.minecraft.util.EnumChatFormatting;
+import net.minecraft.util.MathHelper;
 import net.minecraft.world.World;
 
 public class ContaminationUtil {
@@ -156,21 +161,52 @@ public class ContaminationUtil {
 	//	return HbmLivingProps.getDigamma(entity);
 	//}
 
-	public static void printGeigerData(EntityPlayer player) {
+	private static float getAltitudeBackgroundRadiation(World world, int y) {
+		double multiplier;
+		if(world.provider instanceof WorldProviderOrbit) {
+			if(y < RadiationConfig.spaceRadiationAltitude) return 0F;
+			multiplier = RadiationConfig.spaceRadiationMultiplier;
+		} else if(world.provider.dimensionId == 0 || world.provider instanceof WorldProviderCelestial) {
+			if(y < RadiationConfig.planetRadiationAltitude) return 0F;
+			multiplier = RadiationConfig.planetRadiationMultiplier;
+		} else {
+			return 0F;
+		}
+		return (float) Math.min(Float.MAX_VALUE, RadiationConfig.altitudeBackgroundRad * multiplier);
+	}
 
-		World world = player.worldObj;
+
+	public static float getWorldDoseRate(EntityLivingBase entity) {
+		return getWorldDoseRate(entity.worldObj, MathHelper.floor_double(entity.posX),
+				RadiationShielding.sampleY(entity.posY + entity.getEyeHeight()), MathHelper.floor_double(entity.posZ));
+	}
+
+	public static float getWorldDoseRate(World world, int x, int y, int z) {
+		float local = ChunkRadiationManager.proxy.getRadiation(world, x, y, z);
+		if(world.provider.isHellWorld) local = (float) Math.max(local, RadiationConfig.hellRad);
+		float background = getAltitudeBackgroundRadiation(world, y);
+		if(world.provider instanceof WorldProviderCelestial && !(world.provider instanceof WorldProviderOrbit))
+			background += Math.max(0F, CelestialBody.getBody(world).surfaceRadiation);
+		if(background > 0) local += background * RadiationShielding.fromSky(world, x, y, z);
+		return local;
+	}
+
+	public static void printGeigerData(EntityPlayer player) {
+		printGeigerData(player, getWorldDoseRate(player));
+	}
+
+	public static void printGeigerData(EntityPlayer player, float localRate) {
 
 		double eRad = ((int)(HbmLivingProps.getRadiation(player) * 10)) / 10D;
 
 		double neut = ((int)(HbmLivingProps.getNeutronActivation(player) * 10)) / 10D;
 
-		double rads = ((int)(ChunkRadiationManager.proxy.getRadiation(world, (int) Math.floor(player.posX), (int) Math.floor(player.posY), (int) Math.floor(player.posZ)) * 10)) / 10D;
 		double env = HbmLivingProps.getRadBuf(player);
 
 		double res = ((int)(10000D - ContaminationUtil.calculateRadiationMod(player) * 10000D)) / 100D;
 		double resKoeff = ((int)(HazmatRegistry.getResistance(player) * 100D)) / 100D;
 
-		String chunkPrefix = getPreffixFromRad(rads);
+		String chunkPrefix = getPreffixFromRad(localRate);
 		String envPrefix = getPreffixFromRad(env);
 		String radPrefix = "";
 		String resPrefix = "" + EnumChatFormatting.WHITE;
@@ -195,17 +231,16 @@ public class ContaminationUtil {
 		//a *functioning* painful mess, nonetheless
 		//msv not Sv, sv would be gigafucked
 		player.addChatMessage(new ChatComponentText("===== ☢ ").appendSibling(new ChatComponentTranslation("geiger.title")).appendSibling(new ChatComponentText(" ☢ =====")).setChatStyle(new ChatStyle().setColor(EnumChatFormatting.GOLD)));
-		player.addChatMessage(new ChatComponentTranslation("geiger.chunkRad").appendSibling(new ChatComponentText(" " + chunkPrefix + rads + " mSv/s")).setChatStyle(new ChatStyle().setColor(EnumChatFormatting.YELLOW)));
+		player.addChatMessage(new ChatComponentTranslation("geiger.chunkRad").appendSibling(new ChatComponentText(" " + chunkPrefix + formatDoseRate(localRate) + " mSv/s")).setChatStyle(new ChatStyle().setColor(EnumChatFormatting.YELLOW)));
 		player.addChatMessage(new ChatComponentTranslation("geiger.envRad").appendSibling(new ChatComponentText(" " + envPrefix + formatDoseRate(env) + " mSv/s")).setChatStyle(new ChatStyle().setColor(EnumChatFormatting.YELLOW)));
 		player.addChatMessage(new ChatComponentTranslation("geiger.playerRad").appendSibling(new ChatComponentText(" " + radPrefix + eRad + " mSv")).setChatStyle(new ChatStyle().setColor(EnumChatFormatting.YELLOW)));
 		player.addChatMessage(new ChatComponentTranslation("geiger.playerAct").appendSibling(new ChatComponentText(" " + envPrefix + neut + " mSv/s")).setChatStyle(new ChatStyle().setColor(EnumChatFormatting.YELLOW)));
 		player.addChatMessage(new ChatComponentTranslation("geiger.playerRes").appendSibling(new ChatComponentText(" " + resPrefix + res + "% (" + resKoeff + ")")).setChatStyle(new ChatStyle().setColor(EnumChatFormatting.YELLOW)));
 	}
 
-	private static String formatDoseRate(double doseRate) {
-		if(doseRate > 0.0D && doseRate < 0.1D) {
-			return String.format(Locale.US, "%.3f", doseRate);
-		}
+	public static String formatDoseRate(double doseRate) {
+		if(doseRate > 0 && doseRate < 0.001D) return "<0.001";
+		if(doseRate > 0 && doseRate < 0.1D) return String.format(Locale.US, "%.3f", doseRate);
 		return String.format(Locale.US, "%.1f", Math.floor(doseRate * 10.0D) / 10.0D);
 	}
 

@@ -577,7 +577,8 @@ public class AnvilRecipes {
 				new AStack[] {
 						new ComparableStack(ModItems.tank_steel, 1),
 						new OreDictStack(PB.plate528(), 2),
-						new ComparableStack(ModItems.nuclear_waste_vitrified, 10)
+						new ComparableStack(ModItems.nuclear_waste_vitrified, 10),
+						new OreDictStack(ANY_CONCRETE.any(), 4)
 				}, new AnvilOutput(new ItemStack(ModBlocks.vitrified_barrel))).setTier(3));
 
 		constructionRecipes.add(new AnvilConstructionRecipe(

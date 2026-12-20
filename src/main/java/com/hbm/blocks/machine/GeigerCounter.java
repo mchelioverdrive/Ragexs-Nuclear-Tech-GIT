@@ -121,7 +121,7 @@ public class GeigerCounter extends BlockContainer {
 		} else if(!player.isSneaking())
 		{
 	    	world.playSoundAtEntity(player, "hbm:item.techBoop", 1.0F, 1.0F);
-	    	ContaminationUtil.printGeigerData(player);
+			ContaminationUtil.printGeigerData(player, ContaminationUtil.getWorldDoseRate(world, x, y, z));
 			return true;
 		} else {
 			return false;

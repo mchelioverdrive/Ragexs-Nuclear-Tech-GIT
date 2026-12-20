@@ -28,6 +28,7 @@ import com.hbm.main.MainRegistry;
 import com.hbm.tileentity.IGUIProvider;
 import com.hbm.tileentity.TileEntityMachineBase;
 import com.hbm.util.CompatEnergyControl;
+import com.hbm.handler.radiation.RadiationShielding;
 import com.hbm.util.ContaminationUtil;
 import com.hbm.util.ContaminationUtil.ContaminationType;
 import com.hbm.util.ContaminationUtil.HazardType;
@@ -868,16 +869,9 @@ public class TileEntityReactorZirnox extends TileEntityMachineBase implements IC
 			Vec3 vector = Vec3.createVectorHelper(entity.posX - (xCoord + 0.5D),
 				(entity.posY + entity.getEyeHeight()) - (yCoord + 0.5D), entity.posZ - (zCoord + 0.5D));
 			double distance = vector.lengthVector();
-			vector = vector.normalize();
-			float resistance = 0.0F;
-			for(int i = 1; i < distance; i++) {
-				int x = (int)Math.floor(xCoord + 0.5D + vector.xCoord * i);
-				int y = (int)Math.floor(yCoord + 0.5D + vector.yCoord * i);
-				int z = (int)Math.floor(zCoord + 0.5D + vector.zCoord * i);
-				resistance += worldObj.getBlock(x, y, z).getExplosionResistance(null);
-			}
-			resistance = Math.max(1.0F, resistance);
-			float dose = source / resistance / (float)Math.max(1.0D, distance * distance);
+			if(distance > range) continue;
+			float transmission = RadiationShielding.toEntity(worldObj, xCoord, yCoord, zCoord, entity).gamma;
+			float dose = source * transmission / (float) Math.max(1D, distance * distance);
 			ContaminationUtil.contaminate(entity, HazardType.RADIATION, ContaminationType.CREATIVE, dose);
 		}
 	}

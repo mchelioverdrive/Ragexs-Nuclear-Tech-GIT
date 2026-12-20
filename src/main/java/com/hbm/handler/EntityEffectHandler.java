@@ -7,9 +7,6 @@ import java.util.Random;
 import com.hbm.config.GeneralConfig;
 import com.hbm.config.RadiationConfig;
 import com.hbm.config.WorldConfig;
-import com.hbm.dim.CelestialBody;
-import com.hbm.dim.WorldProviderCelestial;
-import com.hbm.dim.orbit.WorldProviderOrbit;
 import com.hbm.dim.trait.CBT_Atmosphere;
 import com.hbm.entity.missile.EntityRideableRocket;
 import com.hbm.entity.mob.EntityCyberCrab;
@@ -24,7 +21,6 @@ import com.hbm.handler.HbmKeybinds.EnumKeybind;
 import com.hbm.handler.atmosphere.ChunkAtmosphereManager;
 import com.hbm.handler.pollution.PollutionHandler;
 import com.hbm.handler.pollution.PollutionHandler.PollutionType;
-import com.hbm.handler.radiation.ChunkRadiationManager;
 import com.hbm.interfaces.IArmorModDash;
 import com.hbm.items.armor.ArmorFSB;
 import com.hbm.lib.ModDamageSource;
@@ -227,20 +223,6 @@ public class EntityEffectHandler {
 		contamination.removeAll(rem);
 	}
 
-	private static float getAltitudeBackgroundRadiation(World world, int y) {
-		double multiplier;
-		if(world.provider instanceof WorldProviderOrbit) {
-			if(y < RadiationConfig.spaceRadiationAltitude) return 0F;
-			multiplier = RadiationConfig.spaceRadiationMultiplier;
-		} else if(world.provider.dimensionId == 0 || world.provider instanceof WorldProviderCelestial) {
-			if(y < RadiationConfig.planetRadiationAltitude) return 0F;
-			multiplier = RadiationConfig.planetRadiationMultiplier;
-		} else {
-			return 0F;
-		}
-		return (float) Math.min(Float.MAX_VALUE, RadiationConfig.altitudeBackgroundRad * multiplier);
-	}
-
 	private static void handleRadiation(EntityLivingBase entity) {
 
 		World world = entity.worldObj;
@@ -251,10 +233,10 @@ public class EntityEffectHandler {
 				return;
 
 			int ix = (int)MathHelper.floor_double(entity.posX);
-			int iy = (int)MathHelper.floor_double(entity.posY);
-			int iz = (int)MathHelper.floor_double(entity.posZ);
+			int iy = MathHelper.floor_double(entity.posY);
+			int iz = MathHelper.floor_double(entity.posZ);
 
-			float rad = ChunkRadiationManager.proxy.getRadiation(world, ix, iy, iz);
+			float rad = ContaminationUtil.getWorldDoseRate(entity);
 
 			float neut = HbmLivingProps.getNeutronActivation(entity);
 
@@ -264,15 +246,6 @@ public class EntityEffectHandler {
 			}
 			if(neut<1e-5)
 				HbmLivingProps.setNeutronActivation(entity,0);
-			if(world.provider.isHellWorld && RadiationConfig.hellRad > 0 && rad < RadiationConfig.hellRad)
-				rad = (float) RadiationConfig.hellRad;
-
-			rad += getAltitudeBackgroundRadiation(world, iy);
-			if(world.provider instanceof WorldProviderCelestial && !(world.provider instanceof WorldProviderOrbit)) {
-				float surfaceRad = CelestialBody.getBody(world).surfaceRadiation;
-				if(surfaceRad > 0F && world.canBlockSeeTheSky(ix, iy, iz)) rad += surfaceRad;
-			}
-
 			if(rad > 0) {
 				ContaminationUtil.contaminate(entity, HazardType.RADIATION, ContaminationType.CREATIVE, rad / 20F);
 			}
