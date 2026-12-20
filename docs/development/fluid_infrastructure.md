@@ -37,4 +37,6 @@ Oil well / pumpjack / stimulation crude ceilings are 6/24/48 L/min. Primary gas 
 
 ## Display and transport
 
+Multiblock tanks and fluid storage drums draw localized nameplates using their current RTM fluid registration. Placed blocks use the synchronized tank state. Inventory and dropped blocks read the same persistent item data used on placement. The ordinary tank tints a shared shell from the registration's RGB value. The BAT9000 uses that color in its sight gauges, and storage drums retain their material-specific shells. Empty tanks have neutral shells and no contents markings. A missing color uses neutral styling. Content registered through RTM's `FluidType` follows the same path, including configured display names. Forge-only fluids still require a fluid type the storage system accepts.
+
 `FluidInfo` supplies shared container, tank, selector and NEI hovers. Liquid L, standard gas L, steam water mass and specialist units are distinct. Network PU is a transport pressure class, not a universal thermodynamic pressure. `FluidTank` preserves saved fill when the current maximum is lower; no further receiving is allowed until room exists. Native endpoints and `FluidNetMK2` own transfer on the server thread.

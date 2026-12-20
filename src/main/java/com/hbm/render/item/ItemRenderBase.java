@@ -31,33 +31,33 @@ public abstract class ItemRenderBase implements IItemRenderer {
 	public void renderItem(ItemRenderType type, ItemStack item, Object... data) {
 
 		GL11.glPushMatrix();
-		GL11.glEnable(GL11.GL_CULL_FACE);
-		GL11.glEnable(GL11.GL_ALPHA_TEST);
+		try {
+			GL11.glEnable(GL11.GL_CULL_FACE);
+			GL11.glEnable(GL11.GL_ALPHA_TEST);
 
-		if(type == ItemRenderType.INVENTORY) {
-			RenderHelper.enableGUIStandardItemLighting();
-			GL11.glTranslated(8, 10, 0);
-			GL11.glRotated(-30, 1, 0, 0);
-			GL11.glRotated(45, 0, 1, 0);
-			GL11.glScaled(-1, -1, -1);
-			renderInventory();
-		} else {
+			if(type == ItemRenderType.INVENTORY) {
+				RenderHelper.enableGUIStandardItemLighting();
+				GL11.glTranslated(8, 10, 0);
+				GL11.glRotated(-30, 1, 0, 0);
+				GL11.glRotated(45, 0, 1, 0);
+				GL11.glScaled(-1, -1, -1);
+				renderInventory();
+			} else {
+				if(type != ItemRenderType.ENTITY)
+					GL11.glTranslated(0.5, 0.25, 0);
+				else
+					GL11.glScaled(1.5, 1.5, 1.5);
 
-			if(type != ItemRenderType.ENTITY)
-				GL11.glTranslated(0.5, 0.25, 0);
-			else
-				GL11.glScaled(1.5, 1.5, 1.5);
-
-			GL11.glScaled(0.25, 0.25, 0.25);
-
-			if(type != ItemRenderType.EQUIPPED)
-				GL11.glRotated(90, 0, 1, 0);
-			renderNonInv();
+				GL11.glScaled(0.25, 0.25, 0.25);
+				if(type != ItemRenderType.EQUIPPED)
+					GL11.glRotated(90, 0, 1, 0);
+				renderNonInv();
+			}
+			renderCommon();
+			renderCommonWithStack(item);
+		} finally {
+			GL11.glPopMatrix();
 		}
-		renderCommon();
-		renderCommonWithStack(item);
-
-		GL11.glPopMatrix();
 	}
 
 	public void renderNonInv() { }

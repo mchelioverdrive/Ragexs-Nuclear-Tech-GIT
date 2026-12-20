@@ -92,7 +92,7 @@ public class DiamondPronter {
 
 		float symSize = 59F/2F * s;
 		
-		if(symbol != EnumSymbol.NONE) {
+		if(symbol != null && symbol != EnumSymbol.NONE) {
 			
 			float oY = -33 * s;
 			float oZ = 0;

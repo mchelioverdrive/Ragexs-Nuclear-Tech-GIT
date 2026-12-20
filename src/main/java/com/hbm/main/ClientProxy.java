@@ -171,6 +171,7 @@ public class ClientProxy extends ServerProxy {
 		AdvancedModelLoader.registerModelHandler(new HmfModelLoader());
 		IReloadableResourceManager resourceMan = (IReloadableResourceManager) Minecraft.getMinecraft().getResourceManager();
 		resourceMan.registerReloadListener(new PreparedModelReloader());
+		resourceMan.registerReloadListener(manager -> TankLabel.reload());
 		resourceMan.registerReloadListener(darkAdaptation);
 		com.hbm.inventory.gui.GuiTextureDiagnostics guiTextures = new com.hbm.inventory.gui.GuiTextureDiagnostics();
 		registerClientEventHandler(guiTextures);

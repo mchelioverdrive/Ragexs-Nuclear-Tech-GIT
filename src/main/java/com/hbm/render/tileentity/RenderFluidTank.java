@@ -1,128 +1,92 @@
 package com.hbm.render.tileentity;
 
-import java.util.IdentityHashMap;
-import java.util.Map;
-
 import org.lwjgl.opengl.GL11;
 
 import com.hbm.blocks.ModBlocks;
 import com.hbm.inventory.fluid.FluidType;
-import com.hbm.inventory.fluid.Fluids;
 import com.hbm.inventory.fluid.tank.FluidTank;
-import com.hbm.inventory.fluid.trait.FT_Corrosive;
-import com.hbm.lib.RefStrings;
 import com.hbm.main.ResourceManager;
-import com.hbm.render.item.ItemRenderBase;
+import com.hbm.render.RenderStateGuard;
 import com.hbm.render.util.DiamondPronter;
-import com.hbm.tileentity.IPersistentNBT;
 import com.hbm.tileentity.machine.storage.TileEntityMachineFluidTank;
 
-import net.minecraft.client.renderer.RenderHelper;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.tileentity.TileEntitySpecialRenderer;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.tileentity.TileEntity;
-import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.client.IItemRenderer;
+import net.minecraftforge.client.model.IModelCustom;
 
 public class RenderFluidTank extends TileEntitySpecialRenderer implements IItemRendererProvider {
 
-	private static final ResourceLocation TANK_NONE = new ResourceLocation(RefStrings.MODID, "textures/models/tank/tank_NONE.png");
-	private static final ResourceLocation TANK_DANGER = new ResourceLocation(RefStrings.MODID, "textures/models/tank/tank_DANGER.png");
-	private static final Map<FluidType, ResourceLocation> TANK_TEXTURES = new IdentityHashMap<FluidType, ResourceLocation>();
-
 	@Override
-	public void renderTileEntityAt(TileEntity tileEntity, double x, double y, double z, float f) {
-		GL11.glPushMatrix();
-		GL11.glTranslated(x + 0.5D, y, z + 0.5D);
-		GL11.glEnable(GL11.GL_LIGHTING);
-		GL11.glDisable(GL11.GL_CULL_FACE);
-		
-		switch(tileEntity.getBlockMetadata() - 10) {
-		case 2: GL11.glRotatef(180, 0F, 1F, 0F); break;
-		case 4: GL11.glRotatef(270, 0F, 1F, 0F); break;
-		case 3: GL11.glRotatef(0, 0F, 1F, 0F); break;
-		case 5: GL11.glRotatef(90, 0F, 1F, 0F); break;
-		}
-		
+	public void renderTileEntityAt(TileEntity tileEntity, double x, double y, double z, float partialTicks) {
 		TileEntityMachineFluidTank tank = (TileEntityMachineFluidTank) tileEntity;
-		FluidType type = tank.tank.getTankType();
+		RenderStateGuard.push("Fluid tank");
+		try {
+			GL11.glTranslated(x + 0.5, y, z + 0.5);
+			GL11.glEnable(GL11.GL_LIGHTING);
 
+			switch(tileEntity.getBlockMetadata() - 10) {
+			case 2: GL11.glRotatef(180, 0, 1, 0); break;
+			case 4: GL11.glRotatef(270, 0, 1, 0); break;
+			case 5: GL11.glRotatef(90, 0, 1, 0); break;
+			}
+			renderTank(TankLabel.contents(tank.tank), tank.hasExploded);
+		} finally {
+			RenderStateGuard.pop("Fluid tank");
+		}
+	}
+
+	private static void renderTank(FluidType type, boolean exploded) {
+		IModelCustom model = exploded ? ResourceManager.fluidtank_exploded : ResourceManager.fluidtank;
+		GL11.glDisable(GL11.GL_CULL_FACE);
 		GL11.glShadeModel(GL11.GL_SMOOTH);
-		bindTexture(ResourceManager.tank_tex);
-		
-		if(!tank.hasExploded) {
-			ResourceManager.fluidtank.renderPart("Frame");
-			bindTexture(getTextureLocationFromType(tank.tank.getTankType()));
-			ResourceManager.fluidtank.renderPart("Tank");
-		} else {
-			ResourceManager.fluidtank_exploded.renderPart("Frame");
-			bindTexture(ResourceManager.tank_inner_tex);
-			ResourceManager.fluidtank_exploded.renderPart("TankInner");
-			bindTexture(getTextureLocationFromType(tank.tank.getTankType()));
-			ResourceManager.fluidtank_exploded.renderPart("Tank");
+		GL11.glColor4f(1, 1, 1, 1);
+		Minecraft.getMinecraft().renderEngine.bindTexture(ResourceManager.tank_tex);
+		model.renderPart("Frame");
+		if(exploded) {
+			Minecraft.getMinecraft().renderEngine.bindTexture(ResourceManager.tank_inner_tex);
+			model.renderPart("TankInner");
 		}
 
-		GL11.glColor3d(1D, 1D, 1D);
-		GL11.glShadeModel(GL11.GL_FLAT);
-		
-		if(type != null && type != Fluids.NONE) {
+		int color = TankLabel.color(type);
+		// Keep the shell's shading visible even for near-black registered colors.
+		GL11.glEnable(GL11.GL_COLOR_MATERIAL);
+		GL11.glColorMaterial(GL11.GL_FRONT_AND_BACK, GL11.GL_AMBIENT_AND_DIFFUSE);
+		GL11.glColor3f(0.18F + 0.82F * (color >> 16 & 255) / 255F,
+				0.18F + 0.82F * (color >> 8 & 255) / 255F, 0.18F + 0.82F * (color & 255) / 255F);
+		Minecraft.getMinecraft().renderEngine.bindTexture(ResourceManager.tank_shell_tex);
+		model.renderPart("Tank");
+		GL11.glColor4f(1, 1, 1, 1);
+		if(type == null) return;
 
-			RenderHelper.disableStandardItemLighting();
-			GL11.glPushMatrix();
+		// The damaged shell needs shorter labels on the surviving ends of its side facets.
+		TankLabel.Surface label = exploded ? TankLabel.Surface.DAMAGED_SIDE : TankLabel.Surface.TANK_SIDE;
+		double labelOffset = exploded ? -1.45 : 0;
+		label.render(type, 0, labelOffset, 1.367, 1.716, -9);
+		label.render(type, 180, labelOffset, 1.367, 1.716, -9);
+
+		GL11.glDisable(GL11.GL_LIGHTING);
+		GL11.glPushMatrix();
+		try {
 			GL11.glTranslated(-0.25, 0.5, -1.501);
 			GL11.glRotated(90, 0, 1, 0);
-			GL11.glScalef(1.0F, 0.375F, 0.375F);
+			GL11.glScalef(1, 0.375F, 0.375F);
 			DiamondPronter.pront(type.poison, type.flammability, type.reactivity, type.symbol);
+		} finally {
 			GL11.glPopMatrix();
-			GL11.glPushMatrix();
+		}
+		GL11.glPushMatrix();
+		try {
 			GL11.glTranslated(0.25, 0.5, 1.501);
 			GL11.glRotated(-90, 0, 1, 0);
-			GL11.glScalef(1.0F, 0.375F, 0.375F);
+			GL11.glScalef(1, 0.375F, 0.375F);
 			DiamondPronter.pront(type.poison, type.flammability, type.reactivity, type.symbol);
+		} finally {
 			GL11.glPopMatrix();
 		}
-
-		GL11.glEnable(GL11.GL_CULL_FACE);
-		GL11.glPopMatrix();
-		RenderHelper.enableStandardItemLighting();
-	}
-	
-	public String getTextureFromType(FluidType type) {
-		
-		if(type.customFluid) {
-			int color = type.getTint();
-			double r = ((color & 0xff0000) >> 16) / 255D;
-			double g = ((color & 0x00ff00) >> 8) / 255D;
-			double b = ((color & 0x0000ff) >> 0) / 255D;
-			GL11.glColor3d(r, g, b);
-			return "textures/models/tank/tank_NONE.png";
-		}
-		
-		String s = type.getName();
-		
-		if(type.isAntimatter() || (type.hasTrait(FT_Corrosive.class) && type.getTrait(FT_Corrosive.class).isHighlyCorrosive()))
-			s = "DANGER";
-		
-		return "textures/models/tank/tank_" + s + ".png";
-	}
-
-	private ResourceLocation getTextureLocationFromType(FluidType type) {
-		if(type.customFluid) {
-			getTextureFromType(type);
-			return TANK_NONE;
-		}
-
-		if(type.isAntimatter() || (type.hasTrait(FT_Corrosive.class) && type.getTrait(FT_Corrosive.class).isHighlyCorrosive())) {
-			return TANK_DANGER;
-		}
-
-		ResourceLocation texture = TANK_TEXTURES.get(type);
-		if(texture == null) {
-			texture = new ResourceLocation(RefStrings.MODID, getTextureFromType(type));
-			TANK_TEXTURES.put(type, texture);
-		}
-		return texture;
 	}
 
 	@Override
@@ -132,38 +96,19 @@ public class RenderFluidTank extends TileEntitySpecialRenderer implements IItemR
 
 	@Override
 	public IItemRenderer getRenderer() {
-		
-		return new ItemRenderBase() {
-			
+		return new FluidTankItemRenderer(0) {
+			@Override
 			public void renderInventory() {
 				GL11.glTranslated(0, -2, 0);
 				GL11.glScaled(3.5, 3.5, 3.5);
 			}
-			public void renderCommonWithStack(ItemStack item) {
+
+			@Override
+			void renderTank(ItemStack item, FluidTank tank, boolean exploded) {
 				GL11.glRotated(90, 0, 1, 0);
 				GL11.glScaled(0.75, 0.75, 0.75);
-				GL11.glShadeModel(GL11.GL_SMOOTH);
-				GL11.glDisable(GL11.GL_CULL_FACE);
-				
-				FluidTank tank = new FluidTank(Fluids.NONE, 0);
-				boolean exploded = false;
-				if(item.hasTagCompound() && item.getTagCompound().hasKey(IPersistentNBT.NBT_PERSISTENT_KEY)) {
-					tank.readFromNBT(item.getTagCompound().getCompoundTag(IPersistentNBT.NBT_PERSISTENT_KEY), "tank");
-					exploded = item.getTagCompound().getCompoundTag(IPersistentNBT.NBT_PERSISTENT_KEY).getBoolean("hasExploded");
-				}
-				
-				if(!exploded) {
-					bindTexture(ResourceManager.tank_tex); ResourceManager.fluidtank.renderPart("Frame");
-					bindTexture(getTextureLocationFromType(tank.getTankType()));
-					ResourceManager.fluidtank.renderPart("Tank");
-				} else {
-					bindTexture(ResourceManager.tank_tex); ResourceManager.fluidtank_exploded.renderPart("Frame");
-					bindTexture(ResourceManager.tank_inner_tex); ResourceManager.fluidtank_exploded.renderPart("TankInner");
-					bindTexture(getTextureLocationFromType(tank.getTankType()));
-					ResourceManager.fluidtank_exploded.renderPart("Tank");
-				}
-				GL11.glEnable(GL11.GL_CULL_FACE);
-				GL11.glShadeModel(GL11.GL_FLAT);
-			}};
+				RenderFluidTank.renderTank(TankLabel.contents(tank), exploded);
+			}
+		};
 	}
 }
