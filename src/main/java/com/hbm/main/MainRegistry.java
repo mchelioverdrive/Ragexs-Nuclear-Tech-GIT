@@ -943,6 +943,7 @@ public class MainRegistry {
 		PlanetGen.init();
 		com.hbm.world.sandworm.WormWorldProvider.register();
 		com.hbm.world.underworld.WorldProviderUnderworld.register();
+		com.hbm.world.labyrinth.WorldProviderLabyrinth.register();
 
 		if (Loader.isModLoaded("NotEnoughItems")){
 			if (Loader.instance().getIndexedModList().get("NotEnoughItems").getVersion().contains("GTNH")) {

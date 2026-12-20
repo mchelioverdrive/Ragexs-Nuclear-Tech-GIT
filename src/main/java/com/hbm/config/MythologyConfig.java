@@ -17,6 +17,7 @@ public final class MythologyConfig {
     public static float whirlpoolStrength = 0.12F;
     public static int whirlpoolDuration = 160;
     public static boolean minotaurBreaksBlocks = true;
+    public static int labyrinthDimension = -40;
     public static boolean cetusBreaksBlocks = true;
     public static boolean chimeraVenom = true;
     public static int venomTicks = 100;
@@ -29,6 +30,8 @@ public final class MythologyConfig {
         }
         fleeceRegrowth = config.get(RAM.category, "fleeceRegrowthTicks", 48000, "Loaded grazing ticks required before fleece can be sheared again.", 24000, 2400000).getInt();
         minotaurBreaksBlocks = config.get(MINOTAUR.category, "chargeBreaksWeakBlocks", true, "Charges break weak obstacles when mobGriefing is enabled.").getBoolean(true);
+        labyrinthDimension = config.getInt("dimensionID", MINOTAUR.category, -40, -4096, 4096,
+                "Dedicated labyrinth dimension. Use an unused ID and keep it stable for existing saves.");
         cetusBreaksBlocks = config.get(CETUS.category, "breaksWeakCoastalBlocks", true, "Surface strikes break weak coastal blocks when mobGriefing is enabled.").getBoolean(true);
         whirlpoolRange = number(config, CHARYBDIS.category, "whirlpoolRange", DEFAULT_WHIRLPOOL_RADIUS, 6, 32, "Radius of the whirlpool in blocks.");
         cetusSpawnChance = oceanChance(config, CETUS, 120);
@@ -81,7 +84,7 @@ public final class MythologyConfig {
             specialAbilities = config.get(category, "specialAbilities", true, "Enable charged attacks, ram flight, or whirlpools, depending on the creature.").getBoolean(true);
             health = number(config, category, "health", defaultHealth, 1, 1024, "Maximum health points for newly spawned creatures.");
             damage = number(config, category, "attackDamage", defaultDamage, 0, 100, "Base damage dealt before individual attacks apply their modifiers.");
-            String spawnDescription = this == MINOTAUR ? "Percentage chance that a completed labyrinth contains a Minotaur."
+            String spawnDescription = this == MINOTAUR ? "Percentage chance that a deep labyrinth lair contains a Minotaur."
                 : this == RAM ? "Chance out of 240 for a Golden Ram spawn attempt every 600 ticks in the Overworld."
                 : this == CETUS || this == CHARYBDIS ? "Legacy enable switch for aquatic encounters. Use spawnAttemptChance to set rarity."
                 : "Relative weight in the biome's natural spawn list.";

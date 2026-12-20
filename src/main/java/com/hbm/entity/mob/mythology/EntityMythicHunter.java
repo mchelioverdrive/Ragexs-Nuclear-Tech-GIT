@@ -97,7 +97,7 @@ abstract class EntityMythicHunter extends EntityMob {
         if (target == null) {
             if (--pathDelay <= 0) {
                 pathDelay = 75 + rand.nextInt(45);
-                if (getNavigator().noPath()) MythicGround.wander(this, 0.68);
+                if (getNavigator().noPath()) patrol();
             }
             return;
         }
@@ -109,9 +109,17 @@ abstract class EntityMythicHunter extends EntityMob {
         getLookHelper().setLookPositionWithEntity(target, 30F, 30F);
         if (--pathDelay <= 0) {
             pathDelay = 14 + rand.nextInt(8);
-            MythicGround.path(this, target.posX, target.boundingBox.minY, target.posZ, 1.15);
+            pursue(target);
             if (getNavigator().noPath()) pathDelay += 16;
         }
+    }
+
+    protected void patrol() {
+        MythicGround.wander(this, 0.68);
+    }
+
+    protected void pursue(EntityLivingBase target) {
+        MythicGround.path(this, target.posX, target.boundingBox.minY, target.posZ, 1.15);
     }
 
     private EntityLivingBase findPrey() {
