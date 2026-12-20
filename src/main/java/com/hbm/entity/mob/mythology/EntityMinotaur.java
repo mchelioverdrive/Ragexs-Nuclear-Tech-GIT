@@ -7,6 +7,7 @@ import com.hbm.config.UnderworldConfig;
 import com.hbm.config.MythologyConfig;
 import com.hbm.config.MythologyConfig.Creature;
 import com.hbm.items.MythologyItems;
+import com.hbm.world.labyrinth.LabyrinthGuard;
 import com.hbm.world.underworld.UnderworldProgress;
 
 import net.minecraft.entity.EntityLivingBase;
@@ -27,6 +28,8 @@ public final class EntityMinotaur extends EntityMythicHunter {
     private float chargeYaw;
     private int blocksBrokenTicks;
     private ChunkCoordinates guardianHome;
+    private LabyrinthGuard labyrinthGuard;
+    private int labyrinthCall;
 
     public EntityMinotaur(World world) {
         super(world);
@@ -51,10 +54,33 @@ public final class EntityMinotaur extends EntityMythicHunter {
 
     public boolean isUnderworldGuardian() { return guardianHome != null; }
 
-    @Override protected boolean canDespawn() { return !isUnderworldGuardian() && super.canDespawn(); }
+    public void guardLabyrinth(int x, int z) {
+        labyrinthGuard = new LabyrinthGuard(x, z);
+        func_110163_bv();
+        stepHeight = 1F;
+    }
+
+    @Override protected boolean canDespawn() { return labyrinthGuard == null && !isUnderworldGuardian() && super.canDespawn(); }
 
     @Override
     protected void updateAITasks() {
+        if(labyrinthGuard != null) {
+            if(!labyrinthGuard.active(this)) {
+                getNavigator().clearPathEntity();
+                setAttackTarget(null);
+                if(getMythicAction().current() != 0) finishAttack(20);
+                return;
+            }
+            if(getAttackTarget() != null && !labyrinthGuard.canHunt(getAttackTarget())) {
+                getNavigator().clearPathEntity();
+                setAttackTarget(null);
+                finishAttack(20);
+            }
+            if(--labyrinthCall <= 0) {
+                labyrinthCall = 150 + rand.nextInt(130);
+                playSound(voice() + ".idle", 3.5F, .8F + rand.nextFloat() * .12F);
+            }
+        }
         if(guardianHome != null && getDistanceSq(guardianHome.posX, guardianHome.posY, guardianHome.posZ) > 34 * 34) {
             getNavigator().clearPathEntity();
             setAttackTarget(null);
@@ -68,6 +94,16 @@ public final class EntityMinotaur extends EntityMythicHunter {
             finishAttack(20);
         }
         super.updateAITasks();
+    }
+
+    @Override protected void patrol() {
+        if(labyrinthGuard != null) labyrinthGuard.patrol(this);
+        else super.patrol();
+    }
+
+    @Override protected void pursue(EntityLivingBase target) {
+        if(labyrinthGuard != null) labyrinthGuard.pursue(this, target);
+        else super.pursue(target);
     }
 
     @Override
@@ -89,6 +125,7 @@ public final class EntityMinotaur extends EntityMythicHunter {
 
     @Override
     protected boolean hunts(EntityLivingBase candidate) {
+        if(labyrinthGuard != null) return candidate instanceof EntityPlayer && labyrinthGuard.canHunt(candidate);
         if(guardianHome != null)
             return candidate instanceof EntityPlayer && !protectedPilgrim(candidate)
                     && candidate.getDistanceSq(guardianHome.posX, guardianHome.posY, guardianHome.posZ) < 28 * 28;
@@ -151,7 +188,8 @@ public final class EntityMinotaur extends EntityMythicHunter {
             finishAttack(20);
             return;
         }
-        if (!isUnderworldGuardian() && MythologyConfig.minotaurBreaksBlocks && age % 2 == 0 && blocksBrokenTicks < 8) {
+        if (labyrinthGuard == null && !isUnderworldGuardian() && MythologyConfig.minotaurBreaksBlocks
+                && age % 2 == 0 && blocksBrokenTicks < 8) {
             MythicCombat.breakWeakBlocks(this, sweep, 2, false);
             blocksBrokenTicks++;
         }
@@ -180,11 +218,14 @@ public final class EntityMinotaur extends EntityMythicHunter {
     public void writeEntityToNBT(NBTTagCompound tag) {
         super.writeEntityToNBT(tag);
         if(guardianHome != null) tag.setIntArray("UnderworldGuardian", new int[] {guardianHome.posX, guardianHome.posY, guardianHome.posZ});
+        if(labyrinthGuard != null) tag.setIntArray("LabyrinthLair", labyrinthGuard.home());
     }
 
     @Override
     public void readEntityFromNBT(NBTTagCompound tag) {
         super.readEntityFromNBT(tag);
+        int[] lair = tag.getIntArray("LabyrinthLair");
+        if(lair.length == 2) guardLabyrinth(lair[0], lair[1]);
         int[] home = tag.getIntArray("UnderworldGuardian");
         if(home.length == 3) {
             guardianHome = new ChunkCoordinates(home[0], home[1], home[2]);

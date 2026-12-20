@@ -132,6 +132,10 @@ New neighborhoods and scattered residences feature furnished floor plans, access
 
 Charybdis now appears as an animated ocean funnel with a submerged mouth. Cetus has an articulated serpentine body and corresponding hit regions. Both use separate rare deep-ocean spawn rolls with configurable local separation. Existing saved creatures and manually spawned encounters remain available.
 
+2026-12-19 22:40 — Open the Minotaur Labyrinth dimension
+
+Overworld entrance ladders now descend into a seed-generated stone labyrinth with linked sections, stairways, columned halls, and deep Minotaur lairs. Intact legacy shafts and the Minotaur Entrance Wand use the same transition. Each player keeps their inventory, entrance location, and quest progress through the journey. Ariadne's thread guides players to Daedalus's seal and back to the shrine that returns them to their own shaft.
+
 2026-12-19 22:31 — Space structures and expand placement wands
 
 New RTM sites reserve their full bounding boxes and leave a gap between standalone structures. Seeded selection and extra spacing reduce repeated sites such as Dry Basin Field Annexes. Connected settlements keep their shared roads and layouts, and existing starts keep their saved placement data.

@@ -169,13 +169,21 @@ The startup categories under `entities.mythology` are `minotaur`, `goldenram`, `
 
 | Creature | Habitat and spawn weight |
 | --- | --- |
-| Minotaur | New underground Overworld labyrinths. Weight is the chance out of 100 for a labyrinth to have a guardian. The separate `worldgen.dungeons.minotaurlabyrinth` settings control labyrinth generation and default to one candidate per 240 eligible chunks. |
+| Minotaur | Deep lairs in the Minotaur Labyrinth dimension. Weight is the chance out of 100 that a lair can spawn a Minotaur. The separate `worldgen.dungeons.minotaurlabyrinth` settings control Overworld entrance placement and default to one candidate per 240 eligible chunks. |
 | Golden Ram | A rare surface encounter in the Overworld. Weight is the chance out of 240 for a spawn attempt every 600 ticks. The attempt requires clear grass in a loaded area near a player. |
 | Cetus | Deep, open ocean with room for the full body. One chance in 120 every 1,200 ticks to try a spawn, with 384-block separation by default. |
 | Charybdis | Deep, open ocean with clear water around the whirlpool. One chance in 180 every 1,200 ticks to try a spawn, with 512-block separation by default. |
 | Chimera | Exposed mountains, mesas and rocky shores, plus netherrack in the Nether. Weight is relative to other hostile mobs. |
 
 Shear a grounded Golden Ram for one Golden Fleece. Fleece regrows after 48,000 loaded grazing ticks by default. In a crafting grid, combine one fleece with an ordinary golden apple to make an enchanted golden apple. Minotaur charge damage to weak obstacles and Cetus damage to weak coastal blocks each have a separate toggle and require `mobGriefing`. Cetus and Charybdis roll independently of ordinary water mobs. Each roll can add one creature when a candidate site passes all habitat checks. Set `spawnAttemptChance` to the reciprocal chance for each roll or to zero to disable rolls, and use `minimumSeparation` for the radius around living creatures and reserved natural encounter sites. Natural sites stay reserved while the owner is alive across chunk unloads and saves. For these two species, the existing `spawnWeight` remains an enable switch. Charybdis has configurable whirlpool radius, strength, and duration. New configurations default to an 11.5-block radius. Existing radius settings are preserved. Chimera venom has a separate toggle and duration.
+
+### Minotaur Labyrinth
+
+The entrance ladder descends into a shared dimension with a separate save folder, `DIM_RNT_Labyrinth`. Its default ID is `-40`. Set `entities.mythology.minotaur.dimensionID` if another mod uses that ID, and keep the value stable once a world has saved players there. New entrances keep the masonry lip and ladder. Intact older natural shafts also work when a player reaches the bottom. In Creative, right-click the top of a clear, dry Overworld site with the Minotaur Entrance Wand to place a working shaft.
+
+Find Daedalus's seal in the deep labyrinth, then use the lapis shrine in the arrival hall to return to the shaft you used. Sneak and right-click stone with an empty hand to follow Ariadne's thread toward your objective. Sneak and left-click to follow it back to the arrival hall at any time. The shrine also permits an early retreat. Use the hay pedestals for food. The thread, seal and return location are personal and persist across disconnects and restarts. Entering and leaving carry your inventory through the transfer. Ordinary death rules apply.
+
+The Ashmolean describes the familiar myth in which Minos commissions Daedalus to build the Labyrinth and Ariadne gives Theseus thread to escape after killing the Minotaur. The seal, shrines, rations, dimensional travel, and thread that points toward the next passage are gameplay additions. You can complete the objective by evading the Minotaur. [Ashmolean Museum, Myths of the Labyrinth](https://www.ashmolean.org/article/myths-of-the-labyrinth)
 
 ### Underworld
 
