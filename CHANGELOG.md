@@ -143,3 +143,7 @@ Structure wands now cover the natural structure roster, including procedural dun
 Placed waste and other emitters irradiate nearby locations according to distance and shielding thickness. Deposited contamination decays independently and persists across chunk reloads. Existing chunk radiation migrates to local deposits. The Geiger counter separates current local rate, recent average exposure, and accumulated dose.
 
 New waste tanks are rarer and have submerged concrete overpacks or visibly breached containment. Exposed canisters remain hazardous, and the shielded decay cask retains its inventory and waste outlets. Existing block IDs and tank spawn settings carry forward.
+
+2026-12-19 17:36 — Replace handheld flashlight and spray canister visuals
+
+The flashlight, mace, and bear mace now use original 3D models and inventory sprites. The visible and ultraviolet flashlight beams emerge from the new lens. Pocket mace uses a compact teal canister, and bear mace uses a larger orange canister with a guarded trigger.

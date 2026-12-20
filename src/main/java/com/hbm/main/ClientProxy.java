@@ -483,6 +483,10 @@ public class ClientProxy extends ServerProxy {
 		for(Entry<Item, ItemRenderBase> entry : ItemRenderLibrary.renderers.entrySet())
 			MinecraftForgeClient.registerItemRenderer(entry.getKey(), entry.getValue());
 
+		MinecraftForgeClient.registerItemRenderer(ModItems.flashlight, new ItemRenderHandheldTool("flashlight", true));
+		MinecraftForgeClient.registerItemRenderer(ModItems.mace, new ItemRenderHandheldTool("mace", false));
+		MinecraftForgeClient.registerItemRenderer(ModItems.bear_mace, new ItemRenderHandheldTool("bear_mace", false));
+
 		//this bit registers an item renderer for every existing tile entity renderer that implements IItemRendererProvider
 		Iterator iterator = TileEntityRendererDispatcher.instance.mapSpecialRenderers.values().iterator();
 		while(iterator.hasNext()) {

@@ -1,5 +1,10 @@
 package com.hbm.render.entity;
 
+import java.nio.FloatBuffer;
+import java.nio.IntBuffer;
+import java.util.IdentityHashMap;
+import java.util.Map;
+
 import com.hbm.items.tool.ItemFlashlight;
 import com.hbm.handler.GeminiCaptures;
 import com.hbm.packet.PacketDispatcher;
@@ -15,10 +20,52 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.util.MovingObjectPosition;
 import net.minecraft.util.Vec3;
 import net.minecraftforge.client.event.RenderWorldLastEvent;
+import org.lwjgl.BufferUtils;
 import org.lwjgl.opengl.GL11;
+import org.lwjgl.util.glu.GLU;
 
 public final class WoodcrawlerToolsClient {
+    private static final FloatBuffer MODELVIEW = BufferUtils.createFloatBuffer(16);
+    private static final FloatBuffer PROJECTION = BufferUtils.createFloatBuffer(16);
+    private static final FloatBuffer POINT = BufferUtils.createFloatBuffer(3);
+    // GLU only needs matching viewport coordinates for the two projections.
+    private static final IntBuffer VIEWPORT = BufferUtils.createIntBuffer(4);
+    private static final Map<EntityPlayer, Vec3> WORLD_LENSES = new IdentityHashMap<>();
+    private static EntityPlayer handPlayer;
+    private static Vec3 handLens;
+
+    static { VIEWPORT.put(new int[] {0, 0, 2, 2}).flip(); }
+
     private int inputClock;
+
+    public static void captureLens(EntityPlayer holder, boolean firstPerson, float lensZ) {
+        Minecraft mc = Minecraft.getMinecraft();
+        if(holder.worldObj != mc.theWorld || mc.thePlayer == null || holder.getDistanceSqToEntity(mc.thePlayer) > 64 * 64) return;
+        if(!firstPerson && WORLD_LENSES.size() >= 16) return;
+        readMatrices();
+        if(!GLU.gluProject(0, 0, lensZ, MODELVIEW, PROJECTION, VIEWPORT, POINT)) return;
+        Vec3 screenPoint = Vec3.createVectorHelper(POINT.get(0), POINT.get(1), POINT.get(2));
+        if(firstPerson) {
+            handPlayer = holder;
+            handLens = screenPoint;
+        } else {
+            WORLD_LENSES.put(holder, screenPoint);
+        }
+    }
+
+    private static void readMatrices() {
+        GL11.glGetFloat(GL11.GL_MODELVIEW_MATRIX, MODELVIEW);
+        GL11.glGetFloat(GL11.GL_PROJECTION_MATRIX, PROJECTION);
+    }
+
+    private static Vec3 lensOrigin(Vec3 screenPoint) {
+        if(screenPoint == null || screenPoint.zCoord < 0 || screenPoint.zCoord >= 1) return null;
+        if(!GLU.gluUnProject((float) screenPoint.xCoord, (float) screenPoint.yCoord, (float) screenPoint.zCoord,
+                MODELVIEW, PROJECTION, VIEWPORT, POINT)) return null;
+        return Vec3.createVectorHelper(POINT.get(0) + RenderManager.renderPosX,
+                POINT.get(1) + RenderManager.renderPosY, POINT.get(2) + RenderManager.renderPosZ);
+    }
+
     @SubscribeEvent public void tick(TickEvent.ClientTickEvent event) {
         Minecraft mc = Minecraft.getMinecraft();
         if(event.phase != TickEvent.Phase.END || mc.thePlayer == null) return;
@@ -34,7 +81,12 @@ public final class WoodcrawlerToolsClient {
         }
     }
     @SubscribeEvent public void render(RenderWorldLastEvent event) {
-        Minecraft mc = Minecraft.getMinecraft(); if(mc.theWorld == null) return;
+        Minecraft mc = Minecraft.getMinecraft();
+        if(mc.theWorld == null || mc.thePlayer == null) {
+            clearLensPositions();
+            return;
+        }
+        if(handLens != null || !WORLD_LENSES.isEmpty()) readMatrices();
         GL11.glPushAttrib(GL11.GL_ENABLE_BIT | GL11.GL_COLOR_BUFFER_BIT | GL11.GL_DEPTH_BUFFER_BIT | GL11.GL_CURRENT_BIT);
         GL11.glPushMatrix();
         try {
@@ -45,11 +97,26 @@ public final class WoodcrawlerToolsClient {
             for(Object entry : mc.theWorld.playerEntities) {
                 EntityPlayer player = (EntityPlayer) entry; ItemStack held = player.getHeldItem();
                 if(!ItemFlashlight.on(held) || player.getDistanceSqToEntity(mc.thePlayer) > 64 * 64 || ++count > 16) continue;
-                beam(player, held, event.partialTicks);
+                // Vanilla renders the first-person hand after this depth-tested world pass.
+                Vec3 capturedLens = player == mc.renderViewEntity && mc.gameSettings.thirdPersonView == 0
+                        ? player == handPlayer && !mc.gameSettings.hideGUI ? handLens : null
+                        : WORLD_LENSES.get(player);
+                beam(player, held, event.partialTicks, lensOrigin(capturedLens));
             }
-        } finally { GL11.glPopMatrix(); GL11.glPopAttrib(); }
+        } finally {
+            clearLensPositions();
+            GL11.glPopMatrix();
+            GL11.glPopAttrib();
+        }
     }
-    private static void beam(EntityPlayer player, ItemStack stack, float partial) {
+
+    private static void clearLensPositions() {
+        WORLD_LENSES.clear();
+        handPlayer = null;
+        handLens = null;
+    }
+
+    private static void beam(EntityPlayer player, ItemStack stack, float partial, Vec3 lens) {
         Vec3 origin = Vec3.createVectorHelper(player.lastTickPosX + (player.posX - player.lastTickPosX) * partial,
                 player.lastTickPosY + (player.posY - player.lastTickPosY) * partial - player.yOffset + player.getEyeHeight(),
                 player.lastTickPosZ + (player.posZ - player.lastTickPosZ) * partial);
@@ -59,7 +126,8 @@ public final class WoodcrawlerToolsClient {
         boolean uv = ItemFlashlight.uv(stack); Tessellator tess = Tessellator.instance;
         tess.startDrawing(GL11.GL_TRIANGLE_FAN);
         tess.setColorRGBA_F(uv ? 0.55F : 1F, uv ? 0.2F : 0.94F, uv ? 1F : 0.65F, 0.06F);
-        tess.addVertex(origin.xCoord, origin.yCoord, origin.zCoord);
+        Vec3 apex = lens == null ? origin : lens;
+        tess.addVertex(apex.xCoord, apex.yCoord, apex.zCoord);
         for(int side = 0; side <= 16; side++) {
             double angle = side * Math.PI / 8, x = Math.cos(angle) * radius, y = Math.sin(angle) * radius;
             Vec3 end = origin.addVector(look.xCoord * distance + right.xCoord * x + up.xCoord * y,
