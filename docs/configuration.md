@@ -288,7 +288,7 @@ The `worldgen.structures.scattered.meatprocessingfacility` category controls nat
 | `woodchipperProcessingParticles` | `true` | Boolean. Controls wood chips and occupant hit and death effects. |
 | `woodchipperEntityDamage` | 6 | 0–100 health points per 20 powered ticks. Zero disables damage. |
 
-At the default rate of 100 HE/t, the woodchipper draws 1 kW and stores up to 5 kJ. Connect a power cable to the rear port. Feed wood from above and extract biomass from the sides or bottom. A redstone signal pauses material processing and stops entity processing. Material work also pauses without sufficient power or room for the full output. Progress is saved with the current input. Replacing it with a different item resets progress.
+At the default rate of 100 HE/t, the woodchipper draws 1 kW and stores up to 5 kJ. Connect a power cable to the rear, either side, or underside. Feed wood from above and extract biomass from the sides or bottom. A redstone signal pauses material processing and stops entity processing. Material work also pauses without sufficient power or room for the full output. Progress is saved with the current input. Replacing it with a different item resets progress.
 
 The defaults produce 8 biomass from a log, 2 from a plank, and 1 from a stick, sapling, leaf block, or wooden slab. The `hbmWoodchipper.json` recipe override accepts one item from a supported Ore Dictionary tag per recipe, with a biomass yield from 1 to 64. The existing recipe reload command applies recipe changes. See the device guide for occupant controls. [Restraint devices](gameplay/restraints.md#devices)
 

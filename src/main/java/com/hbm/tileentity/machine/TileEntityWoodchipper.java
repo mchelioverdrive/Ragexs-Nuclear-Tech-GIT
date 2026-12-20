@@ -2,6 +2,7 @@ package com.hbm.tileentity.machine;
 
 
 import api.hbm.energymk2.EnergyUnits;
+import api.hbm.energymk2.PowerNetMK2;
 import com.hbm.blocks.machine.MachineWoodchipper;
 import com.hbm.blocks.machine.BlockRestraintDevice.Kind;
 import com.hbm.config.RestraintConfig;
@@ -16,6 +17,7 @@ import com.hbm.main.MainRegistry;
 import com.hbm.sound.AudioWrapper;
 import com.hbm.tileentity.IGUIProvider;
 
+import cpw.mods.fml.common.network.internal.FMLNetworkHandler;
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
 import io.netty.buffer.ByteBuf;
@@ -30,6 +32,7 @@ import net.minecraft.inventory.Container;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.AxisAlignedBB;
+import net.minecraft.util.MathHelper;
 import net.minecraft.util.Vec3;
 import net.minecraft.world.World;
 import net.minecraftforge.common.util.ForgeDirection;
@@ -41,7 +44,7 @@ public final class TileEntityWoodchipper extends TileEntityRestraintDevice imple
     private static final String WOOD_CHIPS = "blockcrack_" + Block.getIdFromBlock(Blocks.planks) + "_0";
     private int progress;
     private ItemStack progressInput;
-    private boolean attachedPower;
+    private ForgeDirection connectedFront;
     private Values appliedSettings;
 
     private boolean spinning, cuttingWood, showParticles;
@@ -65,7 +68,7 @@ public final class TileEntityWoodchipper extends TileEntityRestraintDevice imple
     @Override public boolean canExtractItem(int slot, ItemStack stack, int side) { return side != 1 && slot == OUTPUT; }
 
     private static boolean entitiesEnabled(Values settings) {
-        return settings.enabled && settings.entities && RestraintConfig.enabled && RestraintConfig.devices;
+        return settings.enabled && settings.entities && RestraintConfig.deviceEnabled(Kind.WOODCHIPPER);
     }
 
     @Override protected boolean isOccupantCompatible(EntityLivingBase occupant) {
@@ -76,21 +79,42 @@ public final class TileEntityWoodchipper extends TileEntityRestraintDevice imple
                 && (!(occupant instanceof EntityPlayer) || settings.players);
     }
 
+    @Override protected boolean canCapture(EntityLivingBase entity) {
+        if(!super.canCapture(entity)) return false;
+        Vec3 anchor = occupantAnchor();
+        AxisAlignedBB bounds = entity.boundingBox.getOffsetBoundingBox(anchor.xCoord - entity.posX,
+                anchor.yCoord - entity.posY, anchor.zCoord - entity.posZ);
+        return worldObj.checkChunksExist(MathHelper.floor_double(bounds.minX), MathHelper.floor_double(bounds.minY),
+                MathHelper.floor_double(bounds.minZ), MathHelper.floor_double(bounds.maxX),
+                MathHelper.floor_double(bounds.maxY), MathHelper.floor_double(bounds.maxZ))
+                && bounds.maxY <= worldObj.getHeight() && worldObj.func_147461_a(bounds).isEmpty()
+                && !worldObj.isAnyLiquid(bounds);
+    }
+
     @Override public boolean interact(EntityPlayer player) {
         if(worldObj.isRemote || !isUseableByPlayer(player) || Restraints.blocked(player)) return false;
         ItemStack held = player.getHeldItem();
         if(held != null && held.getItem() == Items.lead) {
+            cancelConfirmation();
             if(captive != null) {
                 if(active) Restraints.message(player, "woodchipper.stop_first");
                 else if(!release(false)) Restraints.message(player, "restraint.no_exit");
-            } else if(!entitiesEnabled(WoodchipperConfig.settings)) Restraints.message(player, "restraint.disabled");
-            else if(!tryCaptureEscorted(player)) Restraints.message(player, "restraint.no_captive");
+            } else if(!entitiesEnabled(WoodchipperConfig.settings)) {
+                Restraints.message(player, "restraint.disabled");
+            } else {
+                EntityLivingBase selected = findEscorted(player, e -> mayHurt(e, player) && canCapture(e));
+                if(selected == null || !capture(selected)) Restraints.message(player, "woodchipper.no_captive");
+            }
             return true;
         }
-        if(held != null || !player.isSneaking()) return false;
+        if(held != null || !player.isSneaking()) {
+            cancelConfirmation();
+            FMLNetworkHandler.openGui(player, MainRegistry.instance, 0, worldObj, xCoord, yCoord, zCoord);
+            return true;
+        }
         if(active) setActive(false);
         else {
-            EntityLivingBase captiveEntity = occupant();
+            EntityLivingBase captiveEntity = occupant(true);
             if(captiveEntity == null || !isOccupantCompatible(captiveEntity) || !mayHurt(captiveEntity, player)
                     || energyQuanta < WoodchipperConfig.settings.energyPerTick || hasStopSignal())
                 Restraints.message(player, "woodchipper.not_ready");
@@ -114,10 +138,13 @@ public final class TileEntityWoodchipper extends TileEntityRestraintDevice imple
             updateClient();
             return;
         }
-        if(!attachedPower) {
-            ForgeDirection side = MachineWoodchipper.powerSide(getBlockMetadata());
-            trySubscribe(worldObj, xCoord + side.offsetX, yCoord, zCoord + side.offsetZ, side);
-            attachedPower = true;
+        ForgeDirection front = MachineWoodchipper.front(getBlockMetadata());
+        if(connectedFront != front) {
+            if(connectedFront != null) PowerNetMK2.detachEndpoint(this);
+            for(ForgeDirection side : ForgeDirection.VALID_DIRECTIONS) {
+                if(canConnect(side)) trySubscribe(worldObj, xCoord + side.offsetX, yCoord + side.offsetY, zCoord + side.offsetZ, side);
+            }
+            connectedFront = front;
         }
 
         Values settings = WoodchipperConfig.settings;
@@ -247,7 +274,7 @@ public final class TileEntityWoodchipper extends TileEntityRestraintDevice imple
         motor.updateVolume(getVolume(0.45F));
         if(cuttingWood && showParticles && worldObj.getTotalWorldTime() % 4L == 0L) {
             Vec3 outlet = outlet((worldObj.rand.nextFloat() - 0.5F) * 0.25F);
-            ForgeDirection front = MachineWoodchipper.powerSide(getBlockMetadata()).getOpposite();
+            ForgeDirection front = MachineWoodchipper.front(getBlockMetadata());
             worldObj.spawnParticle(WOOD_CHIPS, outlet.xCoord, outlet.yCoord, outlet.zCoord, front.offsetX * 0.14, 0.06, front.offsetZ * 0.14);
         }
     }
@@ -258,17 +285,24 @@ public final class TileEntityWoodchipper extends TileEntityRestraintDevice imple
     private void stopMotor() {
         if(motor != null) { motor.stopSound(); motor = null; }
     }
-    @Override public void invalidate() { stopMotor(); super.invalidate(); }
+    @Override public void invalidate() {
+        stopMotor();
+        connectedFront = null;
+        super.invalidate();
+    }
     @Override public void onChunkUnload() {
         stopMotor();
-        attachedPower = false;
+        connectedFront = null;
         active = spinning = cuttingWood = false;
         operator = null;
         cycle = 0;
         super.onChunkUnload();
     }
 
-    @Override public boolean canConnect(ForgeDirection side) { return side == MachineWoodchipper.powerSide(getBlockMetadata()); }
+    @Override public boolean canConnect(ForgeDirection side) {
+        return side == ForgeDirection.DOWN || side.offsetY == 0 && side != ForgeDirection.UNKNOWN
+                && side != MachineWoodchipper.front(getBlockMetadata());
+    }
     @Override public long getEnergyCapacityQuanta() { return WoodchipperConfig.settings.energyPerTick * 100L; }
     @Override public long getMaxInputQuantaPerTick() {
         Values settings = WoodchipperConfig.settings;

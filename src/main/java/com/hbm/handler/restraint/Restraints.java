@@ -21,7 +21,9 @@ import com.hbm.packet.toclient.RestraintPacket;
 import com.hbm.packet.toclient.RestraintProgressPacket;
 import com.hbm.packet.toserver.RestraintInputPacket;
 import com.hbm.tileentity.machine.TileEntityRestraintDevice;
+import com.hbm.tileentity.machine.TileEntityWoodchipper;
 import com.hbm.util.ArmorUtil;
+import cpw.mods.fml.common.eventhandler.Event.Result;
 import cpw.mods.fml.common.eventhandler.EventPriority;
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 import cpw.mods.fml.common.gameevent.TickEvent;
@@ -453,7 +455,19 @@ public final class Restraints {
         return (held == null || held.getItem() == Items.lead) && dragTarget(target, RestraintState.get(target));
     }
 
+    @SubscribeEvent(priority = EventPriority.LOWEST) public void woodchipperLeadUse(PlayerInteractEvent event) {
+        EntityPlayer player = event.entityPlayer;
+        ItemStack held = player.getHeldItem();
+        if(event.world.isRemote || event.action != PlayerInteractEvent.Action.RIGHT_CLICK_BLOCK
+                || event.useBlock == Result.DENY
+                || !player.isSneaking() || held == null || held.getItem() != Items.lead) return;
+        // Forge skips block activation while sneaking with a vanilla lead.
+        TileEntity tile = event.world.getTileEntity(event.x, event.y, event.z);
+        if(tile instanceof TileEntityWoodchipper && ((TileEntityWoodchipper) tile).interact(player)) event.setCanceled(true);
+    }
+
     public static boolean canPreviewCuffs(EntityPlayer player, EntityLivingBase target) {
+
         ItemStack held = player.getHeldItem();
         return held != null && held.getItem() == ModItems.handcuffs && inReach(player, target)
                 && chooseAction(player, target, held, false) == Action.CUFF;

@@ -3809,7 +3809,7 @@ public class ModBlocks {
 		GameRegistry.registerBlock(machine_storage_drum, machine_storage_drum.getUnlocalizedName());
 		GameRegistry.registerBlock(machine_shredder, machine_shredder.getUnlocalizedName());
 		register(machine_meat_processing);
-		GameRegistry.registerBlock(machine_woodchipper, machine_woodchipper.getUnlocalizedName());
+		GameRegistry.registerBlock(machine_woodchipper, ItemBlockBase.class, machine_woodchipper.getUnlocalizedName());
 		GameRegistry.registerBlock(machine_shredder_large_dummy, ItemBlockBase.class, "machine_shredder_large_dummy");
 		GameRegistry.registerBlock(machine_blast_furnace, ItemBlockBase.class, "machine_blast_furnace");
 		register(machine_well);
