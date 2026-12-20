@@ -3,6 +3,7 @@ package com.hbm.tileentity.machine;
 import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
+import java.util.function.Predicate;
 import api.hbm.energymk2.EnergyUnits;
 import api.hbm.energymk2.IEnergyReceiverMK2;
 import com.hbm.blocks.machine.BlockRestraintDevice;
@@ -117,13 +118,18 @@ public class TileEntityRestraintDevice extends TileEntityMachineBase implements 
         return null;
     }
 
-    public boolean capture(EntityLivingBase e) {
+    protected boolean canCapture(EntityLivingBase e) {
         if(worldObj.isRemote || !RestraintConfig.deviceEnabled(kind()) || captive != null || active || locked
                 || !isOccupantCompatible(e) || e.worldObj != worldObj || e.ridingEntity != null || e.riddenByEntity != null
                 || e.getDistanceSq(xCoord + 0.5, yCoord + 0.5, zCoord + 0.5) > 36) return false;
         RestraintState s = RestraintState.get(e);
-        if(s.occupied() || !(s.cuffs || s.jacket || s.incapacitated()) || kind().isHanging() && !hasNoose()
-                || kind() == Kind.BULL && (temperature > RestraintConfig.bullSafeTemperature || e.height > 2.1F)) return false;
+        return !s.occupied() && (s.cuffs || s.jacket || s.incapacitated()) && (!kind().isHanging() || hasNoose())
+                && (kind() != Kind.BULL || temperature <= RestraintConfig.bullSafeTemperature && e.height <= 2.1F);
+    }
+
+    public boolean capture(EntityLivingBase e) {
+        if(!canCapture(e)) return false;
+        RestraintState s = RestraintState.get(e);
         captive = e.getUniqueID(); cachedEntity = e.getEntityId(); missingTicks = 0;
         captiveHeight = e.height;
         s.device = true; s.deviceToken = token; s.dimension = worldObj.provider.dimensionId;
@@ -253,19 +259,24 @@ public class TileEntityRestraintDevice extends TileEntityMachineBase implements 
     }
 
     protected boolean tryCaptureEscorted(EntityPlayer player) {
+        EntityLivingBase selected = findEscorted(player, e -> true);
+        if(selected == null) return false;
+        if(kind().isExpansion() && selected instanceof EntityPlayer && !((EntityPlayer) selected).canAttackPlayer(player)
+                || !capture(selected)) Restraints.message(player, "restraint.no_captive");
+        return true;
+    }
+
+    protected EntityLivingBase findEscorted(EntityPlayer player, Predicate<EntityLivingBase> eligible) {
         List<EntityLivingBase> nearby = worldObj.getEntitiesWithinAABB(EntityLivingBase.class,
                 AxisAlignedBB.getBoundingBox(xCoord - 5, yCoord - 3, zCoord - 5, xCoord + 6, yCoord + 4, zCoord + 6));
         EntityLivingBase selected = null;
         double distance = Double.MAX_VALUE;
         for(EntityLivingBase e : nearby) {
-            if(player.getUniqueID().equals(RestraintState.get(e).escort) && e.getDistanceSqToEntity(player) < distance) {
+            if(player.getUniqueID().equals(RestraintState.get(e).escort) && e.getDistanceSqToEntity(player) < distance && eligible.test(e)) {
                 selected = e; distance = e.getDistanceSqToEntity(player);
             }
         }
-        if(selected == null) return false;
-        if(kind().isExpansion() && selected instanceof EntityPlayer && !((EntityPlayer) selected).canAttackPlayer(player)
-                || !capture(selected)) Restraints.message(player, "restraint.no_captive");
-        return true;
+        return selected;
     }
 
     private void activate(EntityPlayer player) {

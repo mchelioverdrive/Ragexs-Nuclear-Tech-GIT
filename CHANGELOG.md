@@ -131,3 +131,7 @@ McDonald's employees sell the U.S. menu through vanilla villager trades. Paid ta
 New neighborhoods and scattered residences feature furnished floor plans, accessible doors and stairs, and household loot. Land sites check their full foundations and reserve space before populating across chunks. New small tombs and Great Pyramids include burial routes, traps, and mummies. The rare Massive Pyramid reaches Y127 in natural generation and has a creative placement wand. Its construction uses the settlement work queue.
 
 Charybdis now appears as an animated ocean funnel with a submerged mouth. Cetus has an articulated serpentine body and corresponding hit regions. Both use separate rare deep-ocean spawn rolls with configurable local separation. Existing saved creatures and manually spawned encounters remain available.
+
+2026-12-19 17:32 — Fix woodchipper power and input controls
+
+The woodchipper accepts power at the rear, either side, or underneath in every orientation. Lead use works while sneaking and selects an eligible escorted captive with room above the hopper. The inventory explains rejected recipe inputs. Localized descriptions show how to use the woodchipper and place the decorative Large Shredder.
