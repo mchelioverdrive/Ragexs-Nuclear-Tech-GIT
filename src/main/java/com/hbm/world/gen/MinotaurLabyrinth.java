@@ -28,6 +28,8 @@ import net.minecraft.world.gen.structure.StructureBoundingBox;
 
 /** Overworld placement only. The descent marker is shared by both placement paths. */
 public final class MinotaurLabyrinth implements IWorldGenerator {
+    private static final int GRID = 3;
+    private static final int SIZE = GRID * 4 + 1;
     private static final int HEIGHT = 5;
 
     @Override
@@ -47,18 +49,18 @@ public final class MinotaurLabyrinth implements IWorldGenerator {
                 || !canBuild(world, x, y, z, entranceX, entranceZ, surface)
                 || !StructureSiteTerrain.reserveLand(world, footprint, feature)) return;
 
-        build(world, random, x, y, z, surface);
+        buildMaze(world, random, x, y, z, surface);
     }
 
     public static boolean force(World world, Random random, int entranceX, int surface, int entranceZ) {
         int x = entranceX - 1, z = entranceZ - 1, y = surface - 16 - random.nextInt(10);
         StructureBoundingBox bounds = new StructureBoundingBox(x, y, z, x + SIZE - 1, surface + 1, z + SIZE - 1);
         if(!StructurePopulation.preparePlacement(world, bounds)) return false;
-        build(world, random, x, y, z, surface);
+        buildMaze(world, random, x, y, z, surface);
         return true;
     }
 
-    private static void build(World world, Random random, int x, int y, int z, int surface) {
+    private static void buildMaze(World world, Random random, int x, int y, int z, int surface) {
         int entranceX = x + 1, entranceZ = z + 1;
         boolean[][] open = new boolean[SIZE][SIZE];
         for (int cx = 0; cx < GRID; cx++) {
@@ -77,6 +79,7 @@ public final class MinotaurLabyrinth implements IWorldGenerator {
                 }
             }
         }
+        set(world, entranceX, y, entranceZ, WorldProviderLabyrinth.marker, LabyrinthMarker.ENTRY);
         for (int sy = y + 1; sy <= surface; sy++) {
             brick(world, random, entranceX, sy, entranceZ - 1);
             set(world, entranceX, sy, entranceZ, Blocks.ladder, 3);
@@ -86,6 +89,31 @@ public final class MinotaurLabyrinth implements IWorldGenerator {
         brick(world, random, entranceX - 1, surface, entranceZ - 1);
         brick(world, random, entranceX + 1, surface, entranceZ - 1);
         set(world, entranceX, surface + 1, entranceZ, Blocks.ladder, 3);
+        for (int cz = 0; cz < GRID; cz++) {
+            int cellZ = cz * 4 + 2;
+            set(world, x + 1, y + 3, z + cellZ, Blocks.torch, 1);
+            set(world, x + SIZE - 2, y + 3, z + cellZ, Blocks.torch, 2);
+        }
+    }
+
+    private static void carve(Random random, boolean[][] open, boolean[][] visited, int x, int z) {
+        visited[x][z] = true;
+        int first = random.nextInt(4);
+        for (int i = 0; i < 4; i++) {
+            int direction = (i + first) % 4;
+            int dx = direction == 0 ? 1 : direction == 1 ? -1 : 0;
+            int dz = direction == 2 ? 1 : direction == 3 ? -1 : 0;
+            int nx = x + dx, nz = z + dz;
+            if (nx < 0 || nx >= GRID || nz < 0 || nz >= GRID || visited[nx][nz]) continue;
+            for (int offset = -1; offset <= 1; offset++) {
+                open[x * 4 + 2 + dx * 2 + dz * offset][z * 4 + 2 + dz * 2 + dx * offset] = true;
+            }
+            carve(random, open, visited, nx, nz);
+        }
+    }
+
+    private static void set(World world, int x, int y, int z, Block block, int meta) {
+        world.setBlock(x, y, z, block, meta, 2);
     }
 
     public static void registerWand() {
@@ -104,17 +132,17 @@ public final class MinotaurLabyrinth implements IWorldGenerator {
             }
             int surface = y + 1, floor = surface - 20;
             if(world.provider.dimensionId != 0 || side != 1 || surface > world.getHeight() - 4 || floor < 2
-                    || !canBuild(world, x, floor, z, surface)) {
+                    || !canBuildEntrance(world, x, floor, z, surface)) {
                 player.addChatMessage(new ChatComponentTranslation("labyrinth.wand.site"));
                 return true;
             }
-            build(world, world.rand, x, floor, z, surface);
+            buildEntrance(world, world.rand, x, floor, z, surface);
             player.addChatMessage(new ChatComponentTranslation("labyrinth.wand.placed"));
             return true;
         }
     }
 
-    private static void build(World world, Random random, int x, int y, int z, int surface) {
+    private static void buildEntrance(World world, Random random, int x, int y, int z, int surface) {
         for(int dx = -2; dx <= 2; dx++) for(int dz = -2; dz <= 2; dz++) for(int dy = 0; dy <= HEIGHT; dy++) {
             if(Math.abs(dx) == 2 || Math.abs(dz) == 2 || dy == 0 || dy == HEIGHT)
                 brick(world, random, x + dx, y + dy, z + dz);
@@ -145,7 +173,23 @@ public final class MinotaurLabyrinth implements IWorldGenerator {
         return true;
     }
 
-    private static boolean canBuild(World world, int x, int y, int z, int surface) {
+    private static boolean canBuild(World world, int x, int y, int z, int shaftX, int shaftZ, int surface) {
+        for (int dx = 0; dx < SIZE; dx++) {
+            for (int dz = 0; dz < SIZE; dz++) {
+                for (int dy = 0; dy <= HEIGHT + 1; dy++) {
+                    if (!ground(world, x + dx, y + dy, z + dz)) return false;
+                }
+            }
+        }
+        if (!world.canBlockSeeTheSky(shaftX, surface + 1, shaftZ)) return false;
+        for (int sy = y + HEIGHT + 1; sy < surface; sy++) {
+            if (!ground(world, shaftX, sy, shaftZ) || !ground(world, shaftX, sy, shaftZ - 1)) return false;
+        }
+        return world.isAirBlock(shaftX, surface, shaftZ) && world.isAirBlock(shaftX, surface + 1, shaftZ)
+                && !world.getBlock(shaftX, surface - 1, shaftZ).getMaterial().isLiquid();
+    }
+
+    private static boolean canBuildEntrance(World world, int x, int y, int z, int surface) {
         for(int dx = -2; dx <= 2; dx++) for(int dz = -2; dz <= 2; dz++) {
             for(int dy = 0; dy <= HEIGHT; dy++) {
                 if(!ground(world, x + dx, y + dy, z + dz)) return false;
