@@ -54,18 +54,41 @@ public final class OilSiteGenerator implements IWorldGenerator {
         int floor = offshore ? surface + 4 : landFloor(world, baseX, baseZ);
         if(floor <= oilY || floor >= world.getHeight() - 10 || !feature.acceptsHeight(floor + 1)) return;
         if(!clearFootprint(world, baseX, baseZ, floor, offshore)) return;
-        if(!offshore && !StructureSiteTerrain.reserveLand(world, new StructureBoundingBox(baseX + MIN, oilY,
-                baseZ + MIN, baseX + MAX, floor + 10, baseZ + MAX))) return;
-
+        int[] seabed = null;
         if(offshore) {
-            int[] seabed = new int[LEGS.length];
+            seabed = new int[LEGS.length];
             for(int i = 0; i < LEGS.length; i++) {
                 seabed[i] = seabed(world, baseX + LEGS[i][0], surface, baseZ + LEGS[i][1]);
                 if(seabed[i] < 0) return;
             }
-            buildLegs(world, baseX, baseZ, floor, surface, seabed);
         }
+        if(!StructureSiteTerrain.reserveLand(world, new StructureBoundingBox(baseX + MIN, oilY,
+                baseZ + MIN, baseX + MAX, floor + 10, baseZ + MAX), feature)) return;
+        build(world, baseX, baseZ, floor, surface, oilY, seabed);
+    }
 
+    static boolean force(World world, int x, int y, int z, boolean offshore) {
+        int baseX = x - DRILL_X, baseZ = z - DRILL_Z;
+        int oilY = Math.max(1, y - 32);
+        if(oilY >= y || !StructurePopulation.preparePlacement(world, new StructureBoundingBox(baseX + MIN, oilY,
+                baseZ + MIN, baseX + MAX, y + 10, baseZ + MAX))) return false;
+        int[] seabed = null;
+        if(offshore) {
+            seabed = new int[LEGS.length];
+            for(int i = 0; i < LEGS.length; i++) {
+                int terrain = StructureSiteTerrain.drySurface(world, baseX + LEGS[i][0], baseZ + LEGS[i][1]);
+                seabed[i] = terrain >= 0 ? Math.min(y - 1, terrain - 1) : oilY;
+            }
+        }
+        world.setBlock(x, oilY, z, ModBlocks.ore_oil, 0, 2);
+        build(world, baseX, baseZ, y, y - 4, oilY, seabed);
+        return true;
+    }
+
+    private static void build(World world, int baseX, int baseZ, int floor, int surface, int oilY, int[] seabed) {
+        boolean offshore = seabed != null;
+        if(offshore) buildLegs(world, baseX, baseZ, floor, surface, seabed);
+        int x = baseX + DRILL_X, z = baseZ + DRILL_Z;
         buildDeck(world, baseX, floor, baseZ, offshore);
         for(int y = floor; y > oilY; y--) put(world, x, y, z, ModBlocks.oil_pipe);
         installEquipment(world, x, floor + 1, z, oilY, offshore);

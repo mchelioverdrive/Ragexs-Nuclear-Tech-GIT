@@ -57,6 +57,36 @@ import net.minecraftforge.common.BiomeDictionary;
 import cpw.mods.fml.common.IWorldGenerator;
 
 public class HbmWorldGen implements IWorldGenerator {
+    public static void registerStructureWands() {
+        com.hbm.world.gen.structure.StructureWands.add(Feature.CAPSULE, (player, world, random, x, y, z) ->
+            prepare(world, x, y, z, 0, 0, 0) && placeCapsule(world, random, x, y, z));
+        com.hbm.world.gen.structure.StructureWands.add(Feature.SAFE, (player, world, random, x, y, z) ->
+            prepare(world, x, y, z, 0, 0, 0) && placeSafe(world, random, x, y, z));
+        com.hbm.world.gen.structure.StructureWands.add(Feature.POWDER_CACHES, (player, world, random, x, y, z) ->
+            prepare(world, x, y, z, 0, 0, 0) && placePowderCache(world, random, x, y, z));
+        com.hbm.world.gen.structure.StructureWands.add(Feature.WATER_GEYSER, (player, world, random, x, y, z) ->
+            prepare(world, x, y, z, 2, 6, 0) && new Geyser().generate(world, random, x, y, z));
+        com.hbm.world.gen.structure.StructureWands.add(Feature.CHLORINE_GEYSER, (player, world, random, x, y, z) ->
+            prepare(world, x, y, z, 4, 5, 0) && new GeyserLarge().generate(world, random, x, y, z));
+        com.hbm.world.gen.structure.StructureWands.add(Feature.VAPOR_GEYSER, (player, world, random, x, y, z) ->
+            prepare(world, x, y, z, 0, 0, 0) && placeBlock(world, x, y, z, ModBlocks.geysir_vapor, 0));
+        com.hbm.world.gen.structure.StructureWands.add(Feature.KEYHOLE_STONE, (player, world, random, x, y, z) ->
+            prepare(world, x, y, z, 0, 0, 0) && placeBlock(world, x, y, z, ModBlocks.stone_keyhole, 0));
+        com.hbm.world.gen.structure.StructureWands.add(Feature.PINK_TREE, (player, world, random, x, y, z) ->
+            prepare(world, x, y, z, 0, 0, 0) && placeBlock(world, x, y, z, ModBlocks.pink_log, 0));
+    }
+
+    private static net.minecraft.world.gen.structure.StructureBoundingBox footprint(int x, int y, int z, int radius, int down, int up) {
+        return new net.minecraft.world.gen.structure.StructureBoundingBox(x - radius, y - down, z - radius, x + radius, y + up, z + radius);
+    }
+
+    private static boolean prepare(World world, int x, int y, int z, int radius, int down, int up) {
+        return com.hbm.world.gen.structure.StructurePopulation.preparePlacement(world, footprint(x, y, z, radius, down, up));
+    }
+
+    private static boolean placeBlock(World world, int x, int y, int z, Block block, int meta) {
+        return world.setBlock(x, y, z, block, meta, 2) || world.getBlock(x, y, z) == block;
+    }
 
 	@Override
 	public void generate(Random rand, int chunkX, int chunkZ, World world, IChunkProvider chunkGenerator, IChunkProvider chunkProvider) {
@@ -271,7 +301,8 @@ public class HbmWorldGen implements IWorldGenerator {
 				for(int attempt = 0; attempt < Feature.WATER_GEYSER.attempts(); attempt++) {
 					int x = i + 10 + rand.nextInt(12), z = j + 10 + rand.nextInt(12);
 					int y = world.getHeightValue(x, z);
-					if(Feature.WATER_GEYSER.acceptsHeight(y) && world.getBlock(x, y - 1, z) == Blocks.grass)
+					if(Feature.WATER_GEYSER.acceptsHeight(y) && world.getBlock(x, y - 1, z) == Blocks.grass
+                            && StructureSiteTerrain.reserveLand(world, footprint(x, y, z, 2, 6, 0), Feature.WATER_GEYSER))
 						new Geyser().generate(world, rand, x, y, z);
 				}
 			}
@@ -280,7 +311,8 @@ public class HbmWorldGen implements IWorldGenerator {
 				for(int attempt = 0; attempt < Feature.CHLORINE_GEYSER.attempts(); attempt++) {
 					int x = i + 12 + rand.nextInt(8), z = j + 12 + rand.nextInt(8);
 					int y = world.getHeightValue(x, z);
-					if(Feature.CHLORINE_GEYSER.acceptsHeight(y) && world.getBlock(x, y - 1, z) == Blocks.sand)
+					if(Feature.CHLORINE_GEYSER.acceptsHeight(y) && world.getBlock(x, y - 1, z) == Blocks.sand
+                            && StructureSiteTerrain.reserveLand(world, footprint(x, y, z, 4, 5, 0), Feature.CHLORINE_GEYSER))
 						new GeyserLarge().generate(world, rand, x, y, z);
 				}
 			}
@@ -292,9 +324,8 @@ public class HbmWorldGen implements IWorldGenerator {
 							&& !BiomeDictionary.isBiomeOfType(siteBiome, BiomeDictionary.Type.BEACH)) continue;
 					int y = StructureSiteTerrain.landSurface(world, x, z) - 4;
 					if(!Feature.CAPSULE.acceptsHeight(y) || !world.getBlock(x, y + 1, z).getMaterial().blocksMovement()) continue;
-					world.setBlock(x, y, z, ModBlocks.soyuz_capsule, 3, 2);
-					TileEntitySoyuzCapsule cap = (TileEntitySoyuzCapsule) world.getTileEntity(x, y, z);
-					if(cap != null) cap.setInventorySlotContents(rand.nextInt(cap.getSizeInventory()), new ItemStack(ModItems.record_glass));
+                    if(StructureSiteTerrain.reserveLand(world, footprint(x, y, z, 0, 0, 0), Feature.CAPSULE))
+                        placeCapsule(world, rand, x, y, z);
 				}
 			}
 			if(Feature.VAPOR_GEYSER.acceptsBiome(biome) && Feature.VAPOR_GEYSER.roll(world, rand, cx, cz, WorldConfig.geyserVapor)) {
@@ -323,10 +354,9 @@ public class HbmWorldGen implements IWorldGenerator {
 				&& Feature.POWDER_CACHES.acceptsHeight(250)) {
 			for(int x = -10000; x <= 10000; x += 10000) for(int z = -10000; z <= 10000; z += 10000) {
 				if((x != 0 || z != 0) && x >> 4 == cx && z >> 4 == cz && Feature.POWDER_CACHES.acceptsBiome(world, x, z)
-						&& world.getBlock(x, 250, z) == Blocks.air && world.setBlock(x, 250, z, Blocks.chest)) {
-					TileEntityChest chest = (TileEntityChest) world.getTileEntity(x, 250, z);
-					if(chest != null) WeightedRandomChestContent.generateChestContents(rand, ItemPool.getPool(ItemPoolsSingle.POOL_POWDER), chest, 29);
-				}
+                        && world.getBlock(x, 250, z) == Blocks.air
+                        && StructureSiteTerrain.reserveLand(world, footprint(x, 250, z, 0, 0, 0), Feature.POWDER_CACHES))
+                    placePowderCache(world, rand, x, 250, z);
 			}
 		}
 		if(Feature.KEYHOLE_STONE.acceptsBiome(biome) && Feature.KEYHOLE_STONE.roll(world, rand, cx, cz, Feature.KEYHOLE_STONE.frequency())) {
@@ -338,13 +368,32 @@ public class HbmWorldGen implements IWorldGenerator {
 		}
 	}
 
+    private static boolean placeCapsule(World world, Random random, int x, int y, int z) {
+        if(!placeBlock(world, x, y, z, ModBlocks.soyuz_capsule, 3)) return false;
+        TileEntitySoyuzCapsule cap = (TileEntitySoyuzCapsule)world.getTileEntity(x, y, z);
+        if(cap != null) cap.setInventorySlotContents(random.nextInt(cap.getSizeInventory()), new ItemStack(ModItems.record_glass));
+        return cap != null;
+    }
+
+    private static boolean placePowderCache(World world, Random random, int x, int y, int z) {
+        if(!placeBlock(world, x, y, z, Blocks.chest, 0)) return false;
+        TileEntityChest chest = (TileEntityChest)world.getTileEntity(x, y, z);
+        if(chest != null) WeightedRandomChestContent.generateChestContents(random, ItemPool.getPool(ItemPoolsSingle.POOL_POWDER), chest, 29);
+        return chest != null;
+    }
+
 	private static void generateSafe(World world, Random rand, int i, int j) {
 		int x = i + rand.nextInt(16), z = j + rand.nextInt(16), y = StructureSiteTerrain.landSurface(world, x, z);
 		if(!Feature.SAFE.acceptsBiome(world, x, z) || !Feature.SAFE.acceptsHeight(y)
-				|| !world.getBlock(x, y - 1, z).isSideSolid(world, x, y - 1, z, ForgeDirection.UP)) return;
-		world.setBlock(x, y, z, ModBlocks.safe, rand.nextInt(4) + 2, 2);
+				|| !world.getBlock(x, y - 1, z).isSideSolid(world, x, y - 1, z, ForgeDirection.UP)
+                || !StructureSiteTerrain.reserveLand(world, footprint(x, y, z, 0, 0, 0), Feature.SAFE)) return;
+        placeSafe(world, rand, x, y, z);
+    }
+
+    private static boolean placeSafe(World world, Random rand, int x, int y, int z) {
+        if(!placeBlock(world, x, y, z, ModBlocks.safe, rand.nextInt(4) + 2)) return false;
 		TileEntitySafe safe = (TileEntitySafe) world.getTileEntity(x, y, z);
-		if(safe == null) return;
+		if(safe == null) return false;
 		int rarity = rand.nextInt(10);
 		if(rarity < 4) {
 			safe.setMod(1);
@@ -361,6 +410,7 @@ public class HbmWorldGen implements IWorldGenerator {
 		}
 		safe.setPins(rand.nextInt(999) + 1);
 		safe.lock();
+        return true;
 	}
 
 	private void generateNether(World world, Random rand, int i, int j) {

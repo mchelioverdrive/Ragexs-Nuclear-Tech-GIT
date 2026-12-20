@@ -88,12 +88,15 @@ public final class BossProgression extends WorldSavedData {
 
     public static final class Arena {
         public final Boss boss;
-        public final int x, z;
+        public final int x, z, floor;
         private int slices;
         private UUID active;
 
-        public Arena(Boss boss, int x, int z) {
+        public Arena(Boss boss, int x, int z) { this(boss, x, z, boss.floor); }
+
+        public Arena(Boss boss, int x, int z, int floor) {
             this.boss = boss;
+            this.floor = floor;
             this.x = x;
             this.z = z;
         }
@@ -236,7 +239,11 @@ public final class BossProgression extends WorldSavedData {
     }
 
     public Arena reserve(Boss boss, int x, int z) {
-        Arena arena = new Arena(boss, x, z);
+        return reserve(boss, x, boss.floor, z);
+    }
+
+    public Arena reserve(Boss boss, int x, int y, int z) {
+        Arena arena = new Arena(boss, x, z, y);
         arenas.computeIfAbsent(boss, key -> new HashMap<>()).put(siteKey(x, z), arena);
         markDirty();
         return arena;
@@ -354,7 +361,7 @@ public final class BossProgression extends WorldSavedData {
             NBTTagList sites = saved.getTagList(boss.saveKey, 10);
             for(int i = 0; i < sites.tagCount(); i++) {
                 NBTTagCompound record = sites.getCompoundTagAt(i);
-                Arena arena = new Arena(boss, record.getInteger("X"), record.getInteger("Z"));
+                Arena arena = new Arena(boss, record.getInteger("X"), record.getInteger("Z"), record.hasKey("Floor") ? record.getInteger("Floor") : boss.floor);
                 arenas.computeIfAbsent(boss, key -> new HashMap<>()).put(siteKey(arena.x, arena.z), arena);
                 arena.slices = record.getInteger("Slices") & 0xFFFF;
                 if(arena.isComplete() && record.hasKey("ActiveMost", 4) && record.hasKey("ActiveLeast", 4)) {
@@ -383,6 +390,7 @@ public final class BossProgression extends WorldSavedData {
             for(Arena arena : entry.getValue().values()) {
                 NBTTagCompound record = new NBTTagCompound();
                 record.setInteger("X", arena.x);
+                if(arena.floor != arena.boss.floor) record.setInteger("Floor", arena.floor);
                 record.setInteger("Z", arena.z);
                 record.setInteger("Slices", arena.slices);
                 if(arena.active != null) {

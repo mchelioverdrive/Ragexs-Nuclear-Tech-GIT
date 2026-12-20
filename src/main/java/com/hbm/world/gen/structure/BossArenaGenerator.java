@@ -53,7 +53,7 @@ public final class BossArenaGenerator implements IWorldGenerator {
                 && world.getActualHeight() > roof(candidate.boss) + 4 && data.hasSeparation(candidate.boss, candidate.x, candidate.z)
                 && (dimension != 0 || !OceanTempleGenerator.intersectsArena(world, candidate.x, candidate.z))
                 && StructurePopulation.untouched(world, cx, cz, chunkX, chunkZ) && hasFoundation(world, candidate)
-                && (dimension != 0 || StructureSiteTerrain.reserveLand(world, landFootprint(candidate)))) {
+                && StructureSiteTerrain.reserveLand(world, landFootprint(candidate), feature(candidate.boss))) {
                 arena = data.reserve(candidate.boss, candidate.x, candidate.z);
             }
         }
@@ -107,6 +107,31 @@ public final class BossArenaGenerator implements IWorldGenerator {
             }
         }
         return point;
+    }
+
+    static void registerWands() {
+        for(Boss boss : Boss.values()) {
+            if(!boss.hasArena()) continue;
+            StructureWands.add(feature(boss), (player, world, random, x, y, z) -> force(world, boss, x, y, z));
+        }
+    }
+
+    private static boolean force(World world, Boss boss, int x, int y, int z) {
+        Arena test = new Arena(boss, x, z, y);
+        int bottom = (boss == Boss.GIANT_ENDERMAN ? 54 : boss.floor - 2) + y - boss.floor;
+        int top = (boss == Boss.GIANT_GHAST ? 107 : roof(boss)) + y - boss.floor;
+        StructureBoundingBox footprint = new StructureBoundingBox(x - EXTENT, bottom, z - EXTENT, x + EXTENT - 1, top, z + EXTENT - 1);
+        if(!StructurePopulation.preparePlacement(world, footprint)) return false;
+        BossProgression data = BossProgression.get(world);
+        Arena existing = data.arenaAt(boss, x, z);
+        if(existing != null && (existing.isActive() || existing.floor != y)) return false;
+        Arena arena = world.provider.dimensionId == boss.dimension
+            ? existing == null ? data.reserve(boss, x, y, z) : existing : test;
+        for(int dx = FIRST_SLICE; dx <= LAST_SLICE; dx++) for(int dz = FIRST_SLICE; dz <= LAST_SLICE; dz++) {
+            placeWindow(world, arena, x + dx * 16, z + dz * 16);
+            if(arena != test) data.recordSlice(arena, 1 << ((dz - FIRST_SLICE) * 4 + dx - FIRST_SLICE));
+        }
+        return true;
     }
 
     private static Feature feature(Boss boss) {
@@ -169,25 +194,25 @@ public final class BossArenaGenerator implements IWorldGenerator {
 
     public static boolean isLoaded(World world, Arena arena) {
         return world.checkChunksExist(arena.x - EXTENT, 1, arena.z - EXTENT,
-            arena.x + EXTENT - 1, roof(arena.boss), arena.z + EXTENT - 1);
+            arena.x + EXTENT - 1, roof(arena.boss) + arena.floor - arena.boss.floor, arena.z + EXTENT - 1);
     }
 
     private static void placeWindow(World world, Arena arena, int windowX, int windowZ) {
         Boss boss = arena.boss;
-        int floor = boss.floor;
+        int floor = boss.floor, dy = arena.floor - floor;
         int bottom = boss == Boss.GIANT_ENDERMAN ? 54 : floor - 2;
         int top = boss == Boss.GIANT_GHAST ? 107 : roof(boss);
         boolean hasShaft = windowX == arena.x && windowZ == arena.z + 16;
         int shaftBottom = boss == Boss.GIANT_ENDERMAN ? bottom + 1 : floor + 1;
         int shaftTop = top;
         if(hasShaft && boss == Boss.GIANT_MAGMA_GOLEM) {
-            int surface = 52;
+            int surface = 52 + dy;
             for(int dx = -2; dx <= 2; dx++) {
                 for(int dz = -2; dz <= 2; dz++) {
                     surface = Math.max(surface, world.getTopSolidOrLiquidBlock(arena.x + SHAFT_X + dx, arena.z + SHAFT_Z + dz));
                 }
             }
-            shaftTop = Math.min(surface + 2, world.getActualHeight() - 3);
+            shaftTop = Math.min(surface + 2, world.getActualHeight() - 3) - dy;
         } else if(boss == Boss.GIANT_ENDERMAN) shaftTop = floor + 3;
 
         for(int x = windowX; x < windowX + 16; x++) {
@@ -212,7 +237,7 @@ public final class BossArenaGenerator implements IWorldGenerator {
                         if(block == Blocks.ladder) metadata = dx > 0 ? 4 : 5;
                         if(block == Blocks.stonebrick && (dx * 31 + dz * 17 + y & 3) == 0) metadata = 2;
                     }
-                    if(block != null) world.setBlock(x, y, z, block, metadata, 2);
+                    if(block != null) world.setBlock(x, y + dy, z, block, metadata, 2);
                 }
             }
         }

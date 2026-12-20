@@ -87,11 +87,20 @@ public class LegacyStructureGenerator implements IWorldGenerator {
 				|| BiomeDictionary.isBiomeOfType(biome, Type.PLAINS) || biome.temperature >= 1.5F && biome.rainfall <= 0.2F;
 			case TOMB: return BiomeDictionary.isBiomeOfType(biome, Type.SANDY) && BiomeDictionary.isBiomeOfType(biome, Type.HOT);
 			case JUNGLE: return BiomeDictionary.isBiomeOfType(biome, Type.JUNGLE);
+            case VAULT: return biome.temperature < 0.2F;
 			default: return true;
 			}
 		}
 	}
 	private static final Kind[] KINDS = Kind.values();
+
+    static void registerWands() {
+        for(Kind kind : KINDS) StructureWands.add(kind.feature, (player, world, random, x, y, z) -> {
+            Component component = new Component(kind, x, z, random.nextLong(), y);
+            component.groundY = y;
+            return component.force(world);
+        });
+    }
 
 	private LegacyMapGen generator;
 	private WeakReference<World> world = new WeakReference<World>(null);
@@ -115,6 +124,8 @@ public class LegacyStructureGenerator implements IWorldGenerator {
 	}
 
 	public static class LegacyMapGen extends MapGenStructure {
+		private Component selected;
+
 		LegacyMapGen() { range = 5; }
 
 		void generateStructures(World world, Random rand, IChunkProvider provider, int chunkX, int chunkZ) {
@@ -149,30 +160,38 @@ public class LegacyStructureGenerator implements IWorldGenerator {
 			return new Component(kind, x, z, position.nextLong(), position.nextInt(256));
 		}
 
-		@Override
-		protected boolean canSpawnStructureAtCoords(int chunkX, int chunkZ) {
-			if(!StructureConfig.allowsLegacySites(worldObj)) return false;
-			for(Kind kind : KINDS) if(candidate(worldObj, kind, chunkX, chunkZ) != null) return true;
-			return false;
-		}
+        @Override
+        protected boolean canSpawnStructureAtCoords(int chunkX, int chunkZ) {
+            selected = null;
+            if(!StructureConfig.allowsLegacySites(worldObj)) return false;
+            long best = Long.MAX_VALUE;
+            for(Kind kind : KINDS) {
+                Component candidate = candidate(worldObj, kind, chunkX, chunkZ);
+                if(candidate == null || !StructureSiteTerrain.available(worldObj, candidate.getBoundingBox(), kind.feature)) continue;
+                long priority = new Random(candidate.seed).nextLong();
+                if(selected == null || priority < best) {
+                    selected = candidate;
+                    best = priority;
+                }
+            }
+            return selected != null;
+        }
 
-		@Override
-		protected StructureStart getStructureStart(int chunkX, int chunkZ) {
-			return new Start(worldObj, chunkX, chunkZ);
-		}
-	}
+        @Override
+        protected StructureStart getStructureStart(int chunkX, int chunkZ) {
+            return new Start(chunkX, chunkZ, selected);
+        }
+    }
 
-	public static class Start extends StructureStart {
-		public Start() { }
-		@SuppressWarnings("unchecked")
-		Start(World world, int chunkX, int chunkZ) {
-			super(chunkX, chunkZ);
-			for(Kind kind : KINDS) {
-				Component candidate = LegacyMapGen.candidate(world, kind, chunkX, chunkZ);
-				if(candidate != null) components.add(candidate);
-			}
-			updateBoundingBox();
-		}
+    public static class Start extends StructureStart {
+        public Start() { }
+
+        @SuppressWarnings("unchecked")
+        Start(int chunkX, int chunkZ, Component selected) {
+            super(chunkX, chunkZ);
+            components.add(selected);
+            updateBoundingBox();
+        }
 
 		@Override public boolean isSizeableStructure() { return !components.isEmpty(); }
 	}
@@ -235,8 +254,41 @@ public class LegacyStructureGenerator implements IWorldGenerator {
 			int anchorY = kind == Kind.LIBRARY ? libraryY : kind == Kind.VAULT ? 16 + new Random(seed).nextInt(32)
 				: kind == Kind.JUNGLE ? 20 : groundY;
 			if(!kind.feature.acceptsHeight(anchorY) || !kind.feature.acceptsBiome(world, anchorX, anchorZ)) return true;
-			Map<Long, List<RecordingStructureWorld.Placement>> blocks = layout == null ? null : layout.get();
-			if(blocks == null) {
+            Map<Long, List<RecordingStructureWorld.Placement>> blocks = layout == null ? null : layout.get();
+            if(blocks == null) {
+                blocks = RecordingStructureWorld.partition(record(world, false));
+                layout = new SoftReference<>(blocks);
+            }
+            if(surfaceFoundation()) RecordingStructureWorld.placeSurfaceSlice(world, box, blocks, groundY);
+            else RecordingStructureWorld.placeSlice(world, box, blocks);
+            completedWindows |= window;
+            return true;
+        }
+
+        private boolean surfaceFoundation() {
+            return surveyedFoundation && kind != Kind.LIBRARY && kind != Kind.VAULT && kind != Kind.JUNGLE;
+        }
+
+        private boolean force(World world) {
+            surveyedFoundation = true;
+            List<RecordingStructureWorld.Placement> blocks = record(world, true);
+            if(blocks.isEmpty()) return false;
+            StructureBoundingBox bounds = StructureBoundingBox.getNewBoundingBox();
+            for(RecordingStructureWorld.Placement block : blocks) bounds.expandTo(
+                new StructureBoundingBox(block.x, block.y, block.z, block.x, block.y, block.z));
+            if(!StructurePopulation.preparePlacement(world, bounds)) return false;
+            if(surfaceFoundation()) {
+                Map<Long, List<RecordingStructureWorld.Placement>> slices = RecordingStructureWorld.partition(blocks);
+                for(List<RecordingStructureWorld.Placement> slice : slices.values()) {
+                    RecordingStructureWorld.Placement first = slice.get(0);
+                    int x = ((first.x - 8) & ~15) + 8, z = ((first.z - 8) & ~15) + 8;
+                    RecordingStructureWorld.placeSurfaceSlice(world, new StructureBoundingBox(x, 0, z, x + 15, 255, z + 15), slices, groundY);
+                }
+            } else RecordingStructureWorld.placeSlice(world, bounds, blocks);
+            return true;
+        }
+
+        private List<RecordingStructureWorld.Placement> record(World world, boolean forced) {
 				BiomeGenBase biome = world.getWorldChunkManager().getBiomeGenAt(anchorX, anchorZ);
 				// The site survey owns admission. The recorded ground keeps the legacy builders' own probes valid.
 				Block top = surveyedFoundation ? Blocks.stone : biome.topBlock == null ? Blocks.grass : biome.topBlock;
@@ -251,13 +303,16 @@ public class LegacyStructureGenerator implements IWorldGenerator {
 				case SATELLITE: new Satellite().generate(recording, random, anchorX, groundY, anchorZ); break;
 				case FACTORY: new Factory().generate(recording, random, anchorX, groundY, anchorZ); break;
 				case BARREL: new Barrel().generate(recording, random, anchorX, groundY, anchorZ); break;
-				case VAULT: new ArcticVault().trySpawn(recording, anchorX, 16 + random.nextInt(32), anchorZ); break;
+				case VAULT:
+                    if(forced) new ArcticVault().build(recording, anchorX, groundY, anchorZ);
+                    else new ArcticVault().trySpawn(recording, anchorX, 16 + random.nextInt(32), anchorZ);
+                    break;
 				case TOMB:
 					if(modernTomb) new AncientTomb().build(recording, random, anchorX, groundY, anchorZ);
 					else new AncientTombV1().build(recording, random, anchorX, groundY, anchorZ);
 					break;
 				case JUNGLE:
-					for(int y = 20; y <= 28; y += 4) {
+					for(int y = forced ? groundY - 12 : 20, end = y + 8; y <= end; y += 4) {
 						JungleDungeon jungle = CellularDungeonFactory.createJungle();
 						jungle.generate(recording, anchorX, y, anchorZ, random);
 					}
@@ -266,15 +321,8 @@ public class LegacyStructureGenerator implements IWorldGenerator {
 					break;
 				}
 				recording.runQueuedJobs();
-				blocks = RecordingStructureWorld.partition(recording.snapshot());
-				layout = new SoftReference<Map<Long, List<RecordingStructureWorld.Placement>>>(blocks);
-			}
-			if(surveyedFoundation && kind != Kind.LIBRARY && kind != Kind.VAULT && kind != Kind.JUNGLE)
-				RecordingStructureWorld.placeSurfaceSlice(world, box, blocks, groundY);
-			else RecordingStructureWorld.placeSlice(world, box, blocks);
-			completedWindows |= window;
-			return true;
-		}
+            return recording.snapshot();
+        }
 
 		private void survey(World world, StructureBoundingBox window) {
 			heightSet = true;
@@ -294,7 +342,7 @@ public class LegacyStructureGenerator implements IWorldGenerator {
 			int y = kind == Kind.LIBRARY ? libraryY : kind == Kind.VAULT ? 16 + new Random(seed).nextInt(32)
 				: kind == Kind.JUNGLE ? 20 : groundY;
 			if(kind == Kind.TOMB && (groundY < 10 || groundY - 1 + AncientTomb.RADIUS >= world.getActualHeight())) groundY = -1;
-			if(groundY >= 0 && (!kind.feature.acceptsHeight(y) || !StructureSiteTerrain.reserveLand(world, boundingBox))) groundY = -1;
+			if(groundY >= 0 && (!kind.feature.acceptsHeight(y) || !StructureSiteTerrain.reserveLand(world, boundingBox, kind.feature))) groundY = -1;
 			surveyedFoundation = true;
 		}
 	}

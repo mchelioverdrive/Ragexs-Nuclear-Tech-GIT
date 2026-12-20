@@ -78,7 +78,7 @@ public final class BossDiscovery {
         }
         if(!boss.hasArena()) return null;
         Arena arena = BossProgression.get(source).nearestArena(boss, origin[0], origin[1]);
-        return arena == null ? null : location(boss.encounterName, boss.dimension, arena.x, boss.floor,
+        return arena == null ? null : location(boss.encounterName, boss.dimension, arena.x, arena.floor,
             arena.z + BossArenaGenerator.CORE_OFFSET, arena.isComplete(), arena.isActive());
     }
 

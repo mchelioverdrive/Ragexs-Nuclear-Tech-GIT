@@ -1,5 +1,8 @@
 package com.hbm.world.gen;
 
+import com.hbm.world.gen.structure.StructurePopulation;
+import com.hbm.world.gen.structure.StructureSiteTerrain;
+
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
@@ -89,6 +92,11 @@ public class NBTStructure {
 			this.spawnRule = spawnRule;
 			DEFINITIONS.put(id, this);
 		}
+
+        public boolean force(World world, int x, int y, int z) {
+            boolean graded = heightStrategy == HeightStrategy.GRADED_SURFACE;
+            return structure.force(world, x, graded ? y - structure.groundLevel : y, z, graded);
+        }
 
 		public int width() { return structure.size.x; }
 		public int length() { return structure.size.z; }
@@ -306,20 +314,23 @@ public class NBTStructure {
 	}
 
 	public void build(World world, int x, int y, int z) {
-		if(!loaded) {
-			MainRegistry.logger.info("NBTStructure is invalid");
-			return;
-		}
+        if(!loaded) {
+            MainRegistry.logger.info("NBTStructure is invalid");
+            return;
+        }
+        StructureBoundingBox bounds = bounds(x, y, z);
+        build(world, bounds, bounds, false);
+    }
 
-		x -= size.x / 2;
-		z -= size.z / 2;
-		for(int bx = 0; bx < size.x; bx++) {
-			for(int bz = 0; bz < size.z; bz++) {
-				for(int by = 0; by < size.y; by++) {
-					placeBlock(world, x + bx, y + by, z + bz, blocks[bx][by][bz]);
-				}
-			}
-		}
+    private StructureBoundingBox bounds(int x, int y, int z) {
+        int minX = x - size.x / 2, minZ = z - size.z / 2;
+        return new StructureBoundingBox(minX, y, minZ, minX + size.x - 1, y + size.y - 1, minZ + size.z - 1);
+    }
+
+    private boolean force(World world, int x, int y, int z, boolean graded) {
+        if(!loaded) return false;
+        StructureBoundingBox bounds = bounds(x, y, z);
+        return StructurePopulation.preparePlacement(world, bounds) && build(world, bounds, bounds, graded);
 	}
 
 	private boolean build(World world, StructureBoundingBox totalBounds, StructureBoundingBox generatingBounds, boolean grade) {
@@ -448,7 +459,7 @@ public class NBTStructure {
 		}
 
 		private void setHeight(int y) {
-			y = Math.max(1, Math.min(255 - structure.size.y, y));
+			y = Math.max(1, Math.min(256 - structure.size.y, y));
 			boundingBox.minY = y;
 			boundingBox.maxY = y + structure.size.y - 1;
 			heightSet = true;
@@ -478,12 +489,13 @@ public class NBTStructure {
 			if(definition != null && definition.feature != null && !definition.feature.enabled(world)) return true;
 			boolean graded = definition != null && definition.heightStrategy == HeightStrategy.GRADED_SURFACE;
 			if(!heightSet) {
+				if(definition != null && !StructurePopulation.untouchedFootprint(world, boundingBox, box)) return false;
 				if(graded) {
 					int surface = com.hbm.world.gen.structure.StructureSiteTerrain.landAverage(world, boundingBox, 8, 4);
 					int y = surface - 1 - structure.groundLevel;
 					if(y < 1 || y + structure.size.y > world.getActualHeight()
 							|| definition.feature != null && !definition.feature.acceptsHeight(y)
-							|| !com.hbm.world.gen.structure.StructureSiteTerrain.reserveLand(world, boundingBox)) return false;
+							|| definition.feature != null && !com.hbm.world.gen.structure.StructureSiteTerrain.reserveLand(world, boundingBox, definition.feature)) return false;
 					setHeight(y);
 				} else {
 					int total = 0;
@@ -495,6 +507,8 @@ public class NBTStructure {
 						}
 					}
 					setHeight(samples == 0 ? 63 : Math.floorDiv(total, samples));
+                    if(definition != null && definition.feature != null
+                            && !StructureSiteTerrain.reserveLand(world, boundingBox, definition.feature)) return false;
 				}
 			}
 			if(definition != null && definition.feature != null && !definition.feature.acceptsHeight(boundingBox.minY)) return true;

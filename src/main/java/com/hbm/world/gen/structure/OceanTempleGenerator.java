@@ -39,6 +39,20 @@ public final class OceanTempleGenerator implements IWorldGenerator {
     private WeakReference<World> world = new WeakReference<World>(null);
     private TempleMap map;
 
+    static boolean force(World world, Random random, int x, int y, int z) {
+        Piece piece = new Piece(x, z);
+        StructureBoundingBox bounds = piece.getBoundingBox();
+        bounds.offset(0, y - FLOOR, 0);
+        if(!StructurePopulation.preparePlacement(world, bounds)) return false;
+        for(int dx = FIRST_SLICE; dx <= LAST_SLICE; dx++) for(int dz = FIRST_SLICE; dz <= LAST_SLICE; dz++) {
+            int wx = x + dx * 16, wz = z + dz * 16;
+            piece.addComponentParts(world, random, new StructureBoundingBox(wx, y, wz, wx + 15, bounds.maxY, wz + 15));
+        }
+        if(piece.slices != ALL_SLICES) return false;
+        StructureSiteTerrain.recordManual(world, bounds, Feature.OCEAN_TEMPLE);
+        return true;
+    }
+
     public static void register() {
         MapGenStructureIO.registerStructure(Start.class, "RTMOceanTemple");
         MapGenStructureIO.func_143031_a(Piece.class, "RTMOceanTemplePiece");
@@ -57,6 +71,10 @@ public final class OceanTempleGenerator implements IWorldGenerator {
     }
 
     public static boolean isCompleteAt(World world, int x, int y, int z) {
+        StructureBoundingBox forced = new StructureBoundingBox(x - EXTENT, y, z - EXTENT,
+            x + EXTENT, y + WATER_SURFACE - FLOOR, z + EXTENT);
+        if(StructureSiteTerrain.isManual(world, forced, Feature.OCEAN_TEMPLE))
+            return world.checkChunksExist(x - ARENA, y, z - ARENA, x + ARENA, y + ROOF - FLOOR, z + ARENA);
         if(world.provider.dimensionId != 0 || y != FLOOR || (x & 15) != 8 || (z & 15) != 8) return false;
         MapGenStructureData data = (MapGenStructureData) world.perWorldStorage.loadData(MapGenStructureData.class, ID);
         if(data == null) return false;
@@ -215,7 +233,9 @@ public final class OceanTempleGenerator implements IWorldGenerator {
             }
             return StructurePopulation.untouched(worldObj, chunkX, chunkZ, populationX, populationZ)
                 && StructureSiteTerrain.openWater(worldObj,
-                    new StructureBoundingBox(x - EXTENT, FLOOR, z - EXTENT, x + EXTENT, WATER_SURFACE, z + EXTENT), WATER_SURFACE);
+                    new StructureBoundingBox(x - EXTENT, FLOOR, z - EXTENT, x + EXTENT, WATER_SURFACE, z + EXTENT), WATER_SURFACE)
+                && StructureSiteTerrain.reserveLand(worldObj,
+                    new StructureBoundingBox(x - EXTENT, FLOOR, z - EXTENT, x + EXTENT, WATER_SURFACE, z + EXTENT), Feature.OCEAN_TEMPLE);
         }
 
         @Override
@@ -255,16 +275,17 @@ public final class OceanTempleGenerator implements IWorldGenerator {
             int bit = 1 << (row * 4 + column);
             if((slices & bit) != 0) return true;
 
+            int dy = boundingBox.minY - FLOOR;
             for(int x = Math.max(window.minX, boundingBox.minX); x <= Math.min(window.maxX, boundingBox.maxX); x++) {
                 for(int z = Math.max(window.minZ, boundingBox.minZ); z <= Math.min(window.maxZ, boundingBox.maxZ); z++) {
                     for(int y = FLOOR; y <= WATER_SURFACE; y++) {
                         Block block = layout(x - centerX, y, z - centerZ);
-                        if(block != null) world.setBlock(x, y, z, block, 0, 2);
+                        if(block != null) world.setBlock(x, y + dy, z, block, 0, 2);
                     }
                 }
             }
-            if(window.isVecInside(centerX - 27, FLOOR + 1, centerZ)) placeTreasure(world, centerX - 27, centerZ, true);
-            if(window.isVecInside(centerX + 27, FLOOR + 1, centerZ)) placeTreasure(world, centerX + 27, centerZ, false);
+            if(window.isVecInside(centerX - 27, FLOOR + 1 + dy, centerZ)) placeTreasure(world, centerX - 27, FLOOR + 1 + dy, centerZ, true);
+            if(window.isVecInside(centerX + 27, FLOOR + 1 + dy, centerZ)) placeTreasure(world, centerX + 27, FLOOR + 1 + dy, centerZ, false);
             slices |= bit;
             return true;
         }
@@ -318,8 +339,7 @@ public final class OceanTempleGenerator implements IWorldGenerator {
             return Blocks.water;
         }
 
-        private static void placeTreasure(World world, int x, int z, boolean gauntlet) {
-            int y = FLOOR + 1;
+        private static void placeTreasure(World world, int x, int y, int z, boolean gauntlet) {
             if(!world.setBlock(x, y, z, Blocks.chest, gauntlet ? 5 : 4, 2)) return;
             TileEntity tile = world.getTileEntity(x, y, z);
             if(!(tile instanceof TileEntityChest)) return;

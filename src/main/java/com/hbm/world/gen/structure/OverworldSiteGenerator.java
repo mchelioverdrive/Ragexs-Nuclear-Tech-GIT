@@ -19,6 +19,7 @@ import net.minecraft.world.World;
 import net.minecraft.world.biome.BiomeGenBase;
 import net.minecraft.world.chunk.IChunkProvider;
 import net.minecraft.world.gen.structure.MapGenStructure;
+import net.minecraft.world.gen.structure.StructureBoundingBox;
 import net.minecraft.world.gen.structure.StructureStart;
 import net.minecraftforge.common.BiomeDictionary;
 import net.minecraftforge.common.BiomeDictionary.Type;
@@ -34,7 +35,7 @@ public final class OverworldSiteGenerator implements IWorldGenerator {
     private static final Predicate<BiomeGenBase> WOODED = biome ->
         biome.heightVariation <= 0.35F && BiomeDictionary.isBiomeOfType(biome, Type.FOREST);
 
-    private final Site[] sites = {
+    private static final Site[] sites = {
         new Site(Feature.GREAT_PYRAMIDS, "great-pyramids", DESERT),
         new Site(Feature.TAX_ADMINISTRATION, "tax-administration", OPEN),
         new Site(Feature.DESERT_RESEARCH_SITE, "desert-research-site", DESERT.or(biome -> OPEN.test(biome) && biome.rainfall <= 0.2F)),
@@ -56,6 +57,11 @@ public final class OverworldSiteGenerator implements IWorldGenerator {
         }
     }
 
+    static void registerWands() {
+        for(Site site : sites) StructureWands.add(site.feature,
+            (player, world, random, x, y, z) -> site.definition.force(world, x, y, z));
+    }
+
     private static final class Site {
         final Feature feature;
         final Predicate<BiomeGenBase> biome;
@@ -74,7 +80,7 @@ public final class OverworldSiteGenerator implements IWorldGenerator {
         private int populationX, populationZ;
         private Site selected;
 
-        SiteMap() { range = 2; }
+        SiteMap() { range = 4; }
 
         @Override public String func_143025_a() { return "RTMOverworldSites"; }
 
@@ -94,9 +100,9 @@ public final class OverworldSiteGenerator implements IWorldGenerator {
             int regionX = Math.floorDiv(chunkX, REGION), regionZ = Math.floorDiv(chunkZ, REGION);
             long seed = worldObj.getSeed() ^ (341873128712L * regionX + 132897987541L * regionZ + 734827125L);
             Random choice = new Random(seed);
-            // Keep the four-chunk-wide population footprint inside the region.
-            if(chunkX != regionX * REGION + 2 + choice.nextInt(REGION - 3)
-                || chunkZ != regionZ * REGION + 2 + choice.nextInt(REGION - 3)) return false;
+            // Leave margin for the full template and its offset population windows.
+            if(chunkX != regionX * REGION + 2 + choice.nextInt(REGION - 4)
+                || chunkZ != regionZ * REGION + 2 + choice.nextInt(REGION - 4)) return false;
             int x = (chunkX << 4) + 8, z = (chunkZ << 4) + 8;
             if(Math.abs(x) >= 29999968 || Math.abs(z) >= 29999968) return false;
             BiomeGenBase center = worldObj.getWorldChunkManager().getBiomeGenAt(x, z);
@@ -107,6 +113,10 @@ public final class OverworldSiteGenerator implements IWorldGenerator {
                 if(!site.feature.roll(worldObj, siteChoice, chunkX, chunkZ, site.feature.frequency())
                     || !site.biome.test(center) || !site.feature.acceptsBiome(center)
                     || !footprintFits(site, x, z)) continue;
+                int width = site.definition.width(), length = site.definition.length();
+                StructureBoundingBox bounds = new StructureBoundingBox(
+                    x - width / 2, z - length / 2, x - width / 2 + width - 1, z - length / 2 + length - 1);
+                if(!StructureSiteTerrain.available(worldObj, bounds, site.feature)) continue;
                 long priority = siteChoice.nextLong();
                 if(winner == null || priority < best) {
                     winner = site;

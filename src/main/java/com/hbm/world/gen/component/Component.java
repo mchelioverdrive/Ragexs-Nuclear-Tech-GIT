@@ -87,6 +87,12 @@ abstract public class Component extends StructureComponent {
 		return true;
 	}
 
+    public boolean forceSurface(World world, int y) {
+        boundingBox.offset(0, y - surfaceAnchorY(), 0);
+        hpos = y;
+        return com.hbm.world.gen.structure.StructurePopulation.preparePlacement(world, boundingBox);
+    }
+
 	protected int surfaceAnchorY() { return boundingBox.minY; }
 	protected int maximumSurfaceRise() { return 8; }
 

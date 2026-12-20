@@ -43,6 +43,7 @@ public class HbmWorld {
 		LegacyStructureGenerator.register();
 		OceanTempleGenerator.register();
 		registerNTMFeatures();
+		com.hbm.world.gen.structure.StructureWands.register();
 		
 		registerWorldGen(new HbmWorldGen(), 1);
 		registerWorldGen(new LegacyStructureGenerator(), 1);

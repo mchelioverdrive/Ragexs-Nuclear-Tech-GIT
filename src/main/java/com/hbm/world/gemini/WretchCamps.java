@@ -172,6 +172,20 @@ public final class WretchCamps extends WorldSavedData {
         return info(selected, world.provider.dimensionId);
     }
 
+    public static GeminiInvasionManager.StructureInfo forcePlacement(EntityPlayer player, net.minecraft.util.ChunkCoordinates requested) {
+        World world = player.worldObj;
+        Camp camp = WretchCampSettlement.create(world, requested.posX, requested.posY + 1, requested.posZ);
+        if(!com.hbm.world.gen.structure.StructurePopulation.preparePlacement(world, footprint(camp, world, 2)))
+            throw new net.minecraft.command.CommandException("Could not prepare the camp footprint.");
+        return debugSpawn(player, requested);
+    }
+
+    private static net.minecraft.world.gen.structure.StructureBoundingBox footprint(Camp camp, World world, int margin) {
+        int half = camp.size / 2 + margin;
+        return new net.minecraft.world.gen.structure.StructureBoundingBox(camp.x - half, 0, camp.z - half,
+            camp.x + half - 1, world.getActualHeight() - 1, camp.z + half - 1);
+    }
+
     private Camp at(int x, int y, int z) {
         for(Camp camp : camps) if(camp.x == x && camp.y == y && camp.z == z) return camp;
         for(Camp camp : pending) if(camp.x == x && camp.y == y && camp.z == z) return camp;
@@ -294,6 +308,8 @@ public final class WretchCamps extends WorldSavedData {
         String bounds = preparation.checkBounds(world);
         if(bounds != null) return bounds;
         if(mode == StructurePlacementMode.NATURAL && (!active(world) || !com.hbm.config.StructureConfig.Feature.WRETCH_CAMP.enabled(world))) return "natural generation gate changed";
+        if(mode == StructurePlacementMode.NATURAL && !com.hbm.world.gen.structure.StructureSiteTerrain.reserveLand(world,
+                footprint(camp, world, 0), com.hbm.config.StructureConfig.Feature.WRETCH_CAMP)) return "structure footprint reserved";
         // The exact graded edits, identity and cursor exist before the first world write.
         // Recovery replays this plan, never resamples already modified terrain.
         camp.job = preparation.cells(); camp.cursor = camp.pass = camp.idle = 0;

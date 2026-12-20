@@ -116,7 +116,7 @@ public class WorldConfig {
 	public static int capsuleStructure = 100;
 	public static int arcticStructure = 500;
 	public static int jungleStructure = 768;
-	public static int pyramidStructure = 1024;
+	public static int pyramidStructure = 4096;
 
 	public static int broadcaster = 5000;
 	public static int minefreq = 64;
@@ -145,6 +145,8 @@ public class WorldConfig {
 	public static int netherGeyserAttempts = 1, smolderingNetherrackAttempts = 30, oilSandOneInChunks = 200;
 	public static int glacierOneInRegions = 6;
 	public static int glacierRadiusBlocks = 40;
+	public static int glacierAttemptPercent = -1;
+	public static boolean glacierLogSuccess;
 
 	public static void loadFromConfig(Configuration config) {
 		scatteredRuinOneIn = generationCount(config, "worldgen.structures.scattered", "ruinGroupOneInCandidates", 3, true);
@@ -159,6 +161,11 @@ public class WorldConfig {
 		netherGeyserAttempts = generationCount(config, "worldgen.environment.netherGeyser", "attemptsPerChunk", 1, false);
 		smolderingNetherrackAttempts = generationCount(config, "worldgen.environment.smolderingNetherrack", "attemptsPerChunk", 30, false);
 		glacierOneInRegions = generationCount(config, "worldgen.environment.glacier", "oneInRegions", 6, true);
+        glacierAttemptPercent = config.getInt("attemptPercent", "worldgen.environment.glacier", -1, -1, 100,
+            "Percent chance to enter selection per eligible center chunk. 100 attempts in every eligible center chunk. "
+                + "Spacing still limits placement. -1 uses oneInRegions, and 0 disables glaciers.");
+        glacierLogSuccess = config.getBoolean("logSuccessfulGeneration", "worldgen.environment.glacier", false,
+            "Log the coordinates of the first successfully generated slice of each natural glacier.");
 		glacierRadiusBlocks = config.getInt("radiusBlocks", "worldgen.environment.glacier", 40, 16, 64,
 			"Maximum horizontal radius in blocks. Larger glaciers are also thicker and use larger candidate regions.");
 
@@ -275,7 +282,7 @@ public class WorldConfig {
 		capsuleStructure = CommonConfig.createConfigInt(config, CATEGORY_DUNGEON, "4.21_capsuleSpawn", "One-in-N chance per eligible chunk for landing capsule. Higher is rarer. Zero disables generation.", 100);
 		arcticStructure = CommonConfig.createConfigInt(config, CATEGORY_DUNGEON, "4.22_arcticVaultSpawn", "One-in-N chance per eligible chunk for arctic code vault. Higher is rarer. Zero disables generation.", 500);
 		jungleStructure = CommonConfig.createConfigInt(config, CATEGORY_DUNGEON, "4.23_jungleDungeonSpawn", "One-in-N chance per eligible chunk for jungle dungeon. Higher is rarer. Zero disables generation.", 768);
-		pyramidStructure = CommonConfig.createConfigInt(config, CATEGORY_DUNGEON, "4.24_pyramidSpawn", "One-in-N chance per eligible chunk for pyramid. Higher is rarer. Zero disables generation.", 1024);
+		pyramidStructure = CommonConfig.createConfigInt(config, CATEGORY_DUNGEON, "4.24_pyramidSpawn", "One-in-N chance per eligible chunk for the small pyramid. Higher is rarer. Zero disables generation.", 4096);
 
 		final String CATEGORY_METEOR = CommonConfig.CATEGORY_METEORS;
 		enableMeteorStrikes = CommonConfig.createConfigBool(config, CATEGORY_METEOR, "5.00_enableMeteorStrikes", "Allow falling meteor entities to continue on the server. Automatic ambient meteor spawning is inactive.", true);

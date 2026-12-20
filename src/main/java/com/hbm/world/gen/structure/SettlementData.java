@@ -11,6 +11,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
+import com.hbm.config.StructureConfig.Feature;
 import com.hbm.util.fauxpointtwelve.Rotation;
 import com.hbm.world.gen.structure.SettlementPlan.Column;
 import com.hbm.world.gen.structure.SettlementPlan.State;
@@ -87,19 +88,70 @@ public final class SettlementData extends WorldSavedData {
     List<Slice> at(long key) { return byChunk.getOrDefault(key, Collections.emptyList()); }
 
     boolean overlaps(Site proposal) {
-        for(Map.Entry<Long, Slice> entry : proposal.slices.entrySet()) {
-            for(Slice existing : at(entry.getKey())) {
-                if(existing.footprint.intersects(entry.getValue().footprint)) return true;
+        return conflicts(proposal.bounds, proposal.feature, 1);
+    }
+
+    private boolean conflicts(StructureBoundingBox bounds, String feature, int gap) {
+        String category = StructureSiteTerrain.category(feature);
+        int search = feature.isEmpty() ? gap : Math.max(gap, StructureSiteTerrain.REPEAT_DISTANCE);
+        for(int rx = (bounds.minX - search) >> 7; rx <= (bounds.maxX + search) >> 7; rx++) {
+            for(int rz = (bounds.minZ - search) >> 7; rz <= (bounds.maxZ + search) >> 7; rz++) {
+                List<Site> region = byRegion.get(ChunkCoordIntPair.chunkXZ2Int(rx, rz));
+                if(region == null) continue;
+                for(Site site : region) {
+                    int separation = gap;
+                    if(!feature.isEmpty() && feature.equals(site.feature) && !feature.equals(Feature.GLACIER.name())) separation = Math.max(gap, StructureSiteTerrain.REPEAT_DISTANCE);
+                    else if(!category.isEmpty() && category.equals(StructureSiteTerrain.category(site.feature))) separation = Math.max(gap, 48);
+                    StructureBoundingBox box = site.bounds;
+                    if(box.maxX + separation >= bounds.minX && box.minX - separation <= bounds.maxX
+                            && box.maxZ + separation >= bounds.minZ && box.minZ - separation <= bounds.maxZ) return true;
+                }
             }
         }
         return false;
     }
 
-    boolean reserveFootprint(StructureBoundingBox footprint) {
-        Site reservation = new Site(footprint);
-        if(overlaps(reservation)) return false;
-        accept(reservation);
+    boolean reserveFootprint(StructureBoundingBox footprint, String feature, int gap) {
+        if(conflicts(footprint, feature, gap)) return false;
+        accept(new Site(footprint, feature));
         return true;
+    }
+
+    boolean hasFootprint(StructureBoundingBox bounds, String feature) {
+        return footprint(bounds, feature) != null;
+    }
+
+    boolean firstSuccessfulSlice(StructureBoundingBox bounds, String feature) {
+        Site site = footprint(bounds, feature);
+        if(site == null || site.generated) return false;
+        site.generated = true;
+        markDirty();
+        return true;
+    }
+
+    private Site footprint(StructureBoundingBox bounds, String feature) {
+        List<Site> region = byRegion.get(ChunkCoordIntPair.chunkXZ2Int(bounds.minX >> 7, bounds.minZ >> 7));
+        if(region == null) return null;
+        for(Site site : region) {
+            StructureBoundingBox box = site.bounds;
+            if(feature.equals(site.feature) && bounds.minX == box.minX && bounds.minZ == box.minZ
+                    && (!feature.startsWith("manual/") || bounds.minY == box.minY && bounds.maxY == box.maxY)
+                    && bounds.maxX == box.maxX && bounds.maxZ == box.maxZ) return site;
+        }
+        return null;
+    }
+
+    void recordManual(StructureBoundingBox bounds, Feature feature) {
+        if(!isManual(bounds, feature)) accept(new Site(bounds, "manual/" + feature.name()));
+    }
+
+    boolean isManual(StructureBoundingBox bounds, Feature feature) {
+        Site site = footprint(bounds, "manual/" + feature.name());
+        return site != null && site.bounds.minY == bounds.minY && site.bounds.maxY == bounds.maxY;
+    }
+
+    boolean available(StructureBoundingBox bounds, Feature feature) {
+        return !conflicts(bounds, feature.name(), 1);
     }
 
     boolean tooClose(StructureBoundingBox bounds, int gap) {
@@ -218,8 +270,14 @@ public final class SettlementData extends WorldSavedData {
         final Rotation rotation;
         final Profile profile;
         final UUID owner;
+        final boolean fixedPyramidHeight;
 
         Placement(SettlementKind kind, int variant, Rotation rotation, Profile profile, int x, int y, int z, UUID owner, int attempt) {
+            this(kind, variant, rotation, profile, x, y, z, owner, attempt, true);
+        }
+
+        private Placement(SettlementKind kind, int variant, Rotation rotation, Profile profile, int x, int y, int z, UUID owner, int attempt, boolean fixedPyramidHeight) {
+            this.fixedPyramidHeight = fixedPyramidHeight;
             this.kind = kind;
             this.variant = variant;
             this.rotation = rotation;
@@ -235,7 +293,7 @@ public final class SettlementData extends WorldSavedData {
             this(SettlementKind.valueOf(tag.getString("Kind")), tag.getInteger("Variant"), Rotation.valueOf(tag.getString("Rotation")),
                     tag.hasKey("Profile") ? Profile.valueOf(tag.getString("Profile")) : null,
                     tag.getInteger("X"), tag.getInteger("Y"), tag.getInteger("Z"),
-                    tag.hasKey("Owner") ? UUID.fromString(tag.getString("Owner")) : null, tag.getInteger("Attempt"));
+                    tag.hasKey("Owner") ? UUID.fromString(tag.getString("Owner")) : null, tag.getInteger("Attempt"), tag.getBoolean("FixedPyramidHeight"));
         }
 
         boolean samePlacement(Placement other) {
@@ -250,6 +308,7 @@ public final class SettlementData extends WorldSavedData {
             tag.setString("Rotation", rotation.name());
             if(profile != null) tag.setString("Profile", profile.name());
             if(owner != null) tag.setString("Owner", owner.toString());
+            if(kind == SettlementKind.MASSIVE_PYRAMID && fixedPyramidHeight) tag.setBoolean("FixedPyramidHeight", true);
             tag.setInteger("X", x);
             tag.setInteger("Y", y);
             tag.setInteger("Z", z);
@@ -258,10 +317,11 @@ public final class SettlementData extends WorldSavedData {
         }
 
         SettlementPlan build(long worldSeed) {
-            if(kind == SettlementKind.MASSIVE_PYRAMID) return MassivePyramid.build(x, y, z, rotation, owner == null);
+            if(kind == SettlementKind.MASSIVE_PYRAMID) return MassivePyramid.build(x, y, z, rotation, fixedPyramidHeight ? MassivePyramid.HEIGHT - 1 : owner == null ? MassivePyramid.LEGACY_APEX - y : MassivePyramid.HEIGHT);
             if(kind == SettlementKind.ROAD) return SettlementRoads.component(x, y, z, rotation, profile, variant);
             SettlementPlan plan = new SettlementPlan();
             long seed = worldSeed ^ (long) x * 341873128712L ^ (long) z * 132897987541L ^ y;
+            if(kind == SettlementKind.NEIGHBORHOOD) return SettlementDistrict.forcedNeighborhood(x, y, z, rotation, seed);
             SettlementBuildings.build(plan, kind, variant, x, y, z, rotation, seed);
             return plan;
         }
@@ -276,12 +336,14 @@ public final class SettlementData extends WorldSavedData {
         final Map<Long, Slice> slices = new LinkedHashMap<>();
         final StructureBoundingBox bounds;
         final boolean natural;
+        final String feature;
         final Placement placement;
         long id;
         int remaining, savedWork, savedCompleted, savedUnchanged, totalWork;
-        boolean placed;
+        boolean placed, generated;
 
-        Site(StructureBoundingBox footprint) {
+        Site(StructureBoundingBox footprint, String feature) {
+            this.feature = feature;
             placement = null;
             natural = true;
             placed = true;
@@ -299,6 +361,7 @@ public final class SettlementData extends WorldSavedData {
         Site(SettlementPlan plan, Placement placement) {
             this.placement = placement;
             natural = placement.owner == null;
+            feature = placement.kind == SettlementKind.ROAD ? "" : placement.kind.feature().name();
             bounds = StructureBoundingBox.getNewBoundingBox();
             for(Column column : plan.columns.values()) {
                 int x = column.x >> 4, z = column.z >> 4;
@@ -326,7 +389,10 @@ public final class SettlementData extends WorldSavedData {
         Site(NBTTagCompound tag) {
             id = tag.getLong("Id");
             natural = tag.getBoolean("Natural");
+            generated = tag.getBoolean("Generated");
             placement = tag.hasKey("Request") ? new Placement(tag.getCompoundTag("Request")) : null;
+            feature = tag.hasKey("Feature") ? tag.getString("Feature")
+                : placement == null || placement.kind == SettlementKind.ROAD ? "" : placement.kind.feature().name();
             savedWork = tag.getInteger("SavedWork");
             savedCompleted = tag.getInteger("SavedCompleted");
             savedUnchanged = tag.getInteger("SavedUnchanged");
@@ -346,6 +412,8 @@ public final class SettlementData extends WorldSavedData {
             NBTTagCompound tag = new NBTTagCompound();
             tag.setLong("Id", id);
             tag.setBoolean("Natural", natural);
+            if(generated) tag.setBoolean("Generated", true);
+            if(!feature.isEmpty()) tag.setString("Feature", feature);
             if(placement != null) tag.setTag("Request", placement.write());
             tag.setInteger("SavedWork", savedWork);
             tag.setInteger("SavedCompleted", savedCompleted);

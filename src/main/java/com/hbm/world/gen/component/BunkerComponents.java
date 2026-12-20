@@ -34,6 +34,22 @@ public class BunkerComponents {
 				super.generateStructure(world, rand, box);
 		}
 		
+        public boolean force(World world, Random random, int x, int y, int z) {
+            StartingHub hub = (StartingHub)components.getFirst();
+            StructureBoundingBox entrance = hub.getBoundingBox();
+            int dx = x - entrance.minX, dy = y - 12 - entrance.minY, dz = z - entrance.minZ;
+            for(Object entry : components) ((StructureComponent)entry).getBoundingBox().offset(dx, dy, dz);
+            updateBoundingBox();
+            hub.setEntranceY(y);
+            StructureBoundingBox footprint = getBoundingBox();
+            StructureBoundingBox build = new StructureBoundingBox(footprint.minX, footprint.minY, footprint.minZ,
+                footprint.maxX, Math.max(y + 1, footprint.maxY), footprint.maxZ);
+            if(!StructurePopulation.preparePlacement(world, build)) return false;
+            super.generateStructure(world, random, new StructureBoundingBox(build.minX, 0, build.minZ,
+                build.maxX, world.getActualHeight() - 1, build.maxZ));
+            return true;
+        }
+
 		public BunkerStart(World world, Random rand, int chunkX, int chunkZ) {
 			super(chunkX, chunkZ);
 			
@@ -91,6 +107,8 @@ public class BunkerComponents {
 			this.coordBaseMode = coordMode;
 		}
 
+		void setEntranceY(int y) { hpos = y; }
+
 		boolean prepareEntrance(World world, StructureBoundingBox footprint, StructureBoundingBox window) {
 			if(hpos == -1) {
 				if(!StructurePopulation.untouchedFootprint(world, footprint, window)) {
@@ -99,7 +117,7 @@ public class BunkerComponents {
 				}
 				int height = StructureSiteTerrain.landAverage(world, boundingBox, 8, boundingBox.maxY + 1);
 				hpos = height >= 0 && StructureSiteTerrain.landAverage(world, footprint, 24, footprint.maxY + 1) >= 0
-						&& StructureSiteTerrain.reserveLand(world, footprint) ? height : -2;
+						&& StructureSiteTerrain.reserveLand(world, footprint, com.hbm.config.StructureConfig.Feature.BUNKER) ? height : -2;
 			}
 			return hpos >= 0;
 		}

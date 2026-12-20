@@ -32,7 +32,7 @@ public class SiloComponent extends Component {
 	}
 
 	public SiloComponent(Random rand, int minX, int minZ) {
-		super(rand, minX, 64, minZ, 42, 29, 26);
+		super(rand, minX, 64, minZ, 42, 36, 26);
 		this.freq = rand.nextInt(); //so other silos won't conflict, hopefully
 		this.freqHatch = rand.nextInt();
 	}

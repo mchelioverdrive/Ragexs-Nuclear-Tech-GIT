@@ -3,6 +3,9 @@ package com.hbm.world.gen;
 import java.util.Random;
 import com.hbm.blocks.ModBlocks;
 import com.hbm.config.StructureConfig.Feature;
+import com.hbm.world.gen.structure.StructurePopulation;
+import com.hbm.world.gen.structure.StructureSiteTerrain;
+import net.minecraft.world.gen.structure.StructureBoundingBox;
 import cpw.mods.fml.common.IWorldGenerator;
 import net.minecraft.init.Blocks;
 import net.minecraft.world.World;
@@ -26,6 +29,19 @@ public final class FakeCommandBlockGenerator implements IWorldGenerator {
                 || world.getTileEntity(x, y, z) != null) continue;
             bestX = x; bestY = y; bestZ = z;
         }
-        if(bestY > 63) world.setBlock(bestX, bestY, bestZ, ModBlocks.fake_command_block, 0, 2);
+        if(bestY > 63 && StructureSiteTerrain.reserveLand(world, bounds(bestX, bestY, bestZ), Feature.ICE_SPIKE_CACHE))
+            place(world, bestX, bestY, bestZ);
+    }
+
+    public static boolean force(World world, int x, int y, int z) {
+        return StructurePopulation.preparePlacement(world, bounds(x, y, z)) && place(world, x, y, z);
+    }
+
+    private static boolean place(World world, int x, int y, int z) {
+        return world.setBlock(x, y, z, ModBlocks.fake_command_block, 0, 2) || world.getBlock(x, y, z) == ModBlocks.fake_command_block;
+    }
+
+    private static StructureBoundingBox bounds(int x, int y, int z) {
+        return new StructureBoundingBox(x, y, z, x, y, z);
     }
 }

@@ -1047,6 +1047,11 @@ public final class GardenerNests extends WorldSavedData {
             }
             com.hbm.config.StructureConfig.Feature feature = com.hbm.config.StructureConfig.Feature.GARDENER_NEST;
             if(!feature.acceptsHeight(y - 1) || !feature.acceptsBiome(world, x, z)) continue;
+            net.minecraft.world.gen.structure.StructureBoundingBox footprint = new net.minecraft.world.gen.structure.StructureBoundingBox(
+                x - HALF, 0, z - HALF, x + Math.max(HALF, 64), world.getActualHeight() - 1, z + HALF);
+            if(!com.hbm.world.gen.structure.StructureSiteTerrain.reserveLand(world, footprint, feature)) {
+                schedule.spacing(); countRejection(rejected, "structure footprint reserved"); continue;
+            }
             Nest nest = new Nest(x, y, z); nest.ensureCapacity();
             nest.homeX = homeX; nest.homeZ = homeZ; nest.hasHome = true;
             nests.add(nest); schedule.plan(); markDirty(); nest.journalReady = checkpoint(world, this);

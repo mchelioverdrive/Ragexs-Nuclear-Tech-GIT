@@ -9,6 +9,7 @@ import com.hbm.config.StructureConfig.Feature;
 import com.hbm.entity.mob.mythology.EntityMinotaur;
 import com.hbm.world.squirrelstapler.StaplerWorldType;
 import com.hbm.world.gen.structure.StructureSiteTerrain;
+import com.hbm.world.gen.structure.StructurePopulation;
 
 import cpw.mods.fml.common.IWorldGenerator;
 import net.minecraft.block.Block;
@@ -39,8 +40,21 @@ public final class MinotaurLabyrinth implements IWorldGenerator {
                 || !feature.acceptsBiome(world, entranceX, entranceZ)
                 || StructureSiteTerrain.landAverage(world, footprint, 16, y + HEIGHT + 2) < 0
                 || !canBuild(world, x, y, z, entranceX, entranceZ, surface)
-                || !StructureSiteTerrain.reserveLand(world, footprint)) return;
+                || !StructureSiteTerrain.reserveLand(world, footprint, feature)) return;
 
+        build(world, random, x, y, z, surface);
+    }
+
+    public static boolean force(World world, Random random, int entranceX, int surface, int entranceZ) {
+        int x = entranceX - 1, z = entranceZ - 1, y = surface - 16 - random.nextInt(10);
+        StructureBoundingBox bounds = new StructureBoundingBox(x, y, z, x + SIZE - 1, surface + 1, z + SIZE - 1);
+        if(!StructurePopulation.preparePlacement(world, bounds)) return false;
+        build(world, random, x, y, z, surface);
+        return true;
+    }
+
+    private static void build(World world, Random random, int x, int y, int z, int surface) {
+        int entranceX = x + 1, entranceZ = z + 1;
         boolean[][] open = new boolean[SIZE][SIZE];
         for (int cx = 0; cx < GRID; cx++) {
             for (int cz = 0; cz < GRID; cz++) {

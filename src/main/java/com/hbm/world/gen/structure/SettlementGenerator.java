@@ -101,7 +101,7 @@ public final class SettlementGenerator implements IWorldGenerator {
 
     @Override
     public void generate(Random ignored, int cx, int cz, World world, IChunkProvider generator, IChunkProvider provider) {
-        if(!naturalAllowed(world)) return;
+        if(!naturalAllowed(world) && !naturalPyramidAllowed(world)) return;
         ChunkProviderServer server = provider(world);
         if(server == null) return;
         Session session = session(world);
@@ -111,7 +111,8 @@ public final class SettlementGenerator implements IWorldGenerator {
         if(chunk == null || session.progress(chunk).seeded || !session.fresh(chunk) || chunk.inhabitedTime != 0) return;
         session.progress(chunk).seeded = true;
 
-        considerPyramid(world, session, chunk, cx, cz);
+        if(naturalPyramidAllowed(world)) considerPyramid(world, session, chunk, cx, cz);
+        if(!naturalAllowed(world)) return;
 
         Values config = SettlementConfig.settings;
         boolean any = false;
@@ -146,11 +147,11 @@ public final class SettlementGenerator implements IWorldGenerator {
         long seed = world.getSeed() ^ (long)cx * 341873128712L ^ (long)cz * 132897987541L ^ 0x30D8612B86636F81L;
         if(new Random(seed).nextInt(feature.frequency()) != 0) return;
         int x = (cx << 4) + 8, z = (cz << 4) + 8;
-        if(Math.abs(x) >= 29999600 || Math.abs(z) >= 29999600 || MassivePyramid.APEX >= world.getActualHeight()) return;
+        if(Math.abs(x) >= 29999600 || Math.abs(z) >= 29999600) return;
         BiomeGenBase biome = world.getWorldChunkManager().getBiomeGenAt(x, z);
-        int y = StructureSiteTerrain.landSurface(chunk, x, z) - 1;
+        int y = StructureSiteTerrain.landSurface(chunk, x, z);
         if(!MassivePyramid.desert(biome) || !feature.acceptsBiome(biome) || !feature.acceptsHeight(y)
-                || y < MassivePyramid.MIN_BASE || y > MassivePyramid.MAX_BASE) return;
+                || y + MassivePyramid.MIN_LAYER < 1 || y + MassivePyramid.HEIGHT > world.getActualHeight()) return;
         Placement placement = new Placement(SettlementKind.MASSIVE_PYRAMID, 0, Rotation.NONE, null, x, y, z, null, 1);
         session.pyramids.addLast(new PyramidCandidate(placement, world.getTotalWorldTime() + 2400));
     }
@@ -159,7 +160,7 @@ public final class SettlementGenerator implements IWorldGenerator {
     public static void request(World world, EntityPlayer player, SettlementKind kind, int variant, Rotation rotation,
             Profile profile, int x, int y, int z) {
         if(world.isRemote) return;
-        if(!player.capabilities.isCreativeMode) {
+        if(!player.capabilities.isCreativeMode && !player.canCommandSenderUseCommand(2, "rtmstructure")) {
             chat(player, "creative");
             return;
         }
@@ -169,7 +170,7 @@ public final class SettlementGenerator implements IWorldGenerator {
         }
         SettlementData data = INSTANCE.session(world).data(world);
         if(kind == SettlementKind.MASSIVE_PYRAMID) {
-            int highestBase = Math.min(256, world.getActualHeight()) - MassivePyramid.MANUAL_RISE - 1;
+            int highestBase = Math.min(256, world.getActualHeight()) - MassivePyramid.HEIGHT;
             if(highestBase < -MassivePyramid.MIN_LAYER) {
                 chat(player, "height");
                 return;
@@ -225,7 +226,8 @@ public final class SettlementGenerator implements IWorldGenerator {
         Values config = SettlementConfig.settings;
         long now = world.getTotalWorldTime();
         boolean natural = naturalAllowed(world);
-        if(!natural || !Feature.MASSIVE_PYRAMID.enabled(world)) session.pyramids.clear();
+        boolean naturalPyramid = naturalPyramidAllowed(world);
+        if(!naturalPyramid) session.pyramids.clear();
         session.requestedChunk = false;
         session.keepChunks(provider);
         session.candidates.removeIf(candidate -> {
@@ -265,8 +267,8 @@ public final class SettlementGenerator implements IWorldGenerator {
                     diagnostic(world, "failed", request.description(), reason(failure));
                     tell(request.owner, "failed", 0, reason(failure));
                 }
-            } else if(natural) {
-                if(!startPyramid(world, provider, session, config)) startNatural(world, provider, session, config);
+            } else if((!naturalPyramid || !startPyramid(world, provider, session, config)) && natural) {
+                startNatural(world, provider, session, config);
             }
         }
         if(session.draft != null) survey(world, provider, session, config.workPerTick);
@@ -279,14 +281,20 @@ public final class SettlementGenerator implements IWorldGenerator {
             if(world.getTotalWorldTime() > candidate.expiry) continue;
             Placement placement = candidate.placement;
             StructureBoundingBox bounds = MassivePyramid.naturalBounds(placement.x, placement.y, placement.z);
-            if(session.data.tooClose(bounds, config.separation)) continue;
-            Availability available = session.pyramidAvailability(provider, bounds);
-            if(available == Availability.WAITING) session.pyramids.addLast(candidate);
-            if(available != Availability.READY) continue;
+            if(!StructureSiteTerrain.available(world, bounds, Feature.MASSIVE_PYRAMID)
+                    || session.pyramidAvailability(world, provider, bounds) == Availability.USED) continue;
+            boolean desert = true;
+            for(int x = bounds.minX; desert && x <= bounds.maxX; x += 8) {
+                for(int z = bounds.minZ; desert && z <= bounds.maxZ; z += 8) {
+                    BiomeGenBase biome = world.getWorldChunkManager().getBiomeGenAt(x, z);
+                    desert = MassivePyramid.desert(biome) && Feature.MASSIVE_PYRAMID.acceptsBiome(biome);
+                }
+            }
+            if(!desert) continue;
             int separation = Feature.MASSIVE_PYRAMID.minimumSpacingBlocks();
             if(separation > 0 && session.data.nearPyramid(placement, separation)) continue;
             try {
-                Draft draft = new Draft(placement.build(world.getSeed()), placement, null, null, config.terrainDepth, world.getTotalWorldTime());
+                Draft draft = new Draft(placement.build(world.getSeed()), placement, null, null, config.terrainDepth * 2, world.getTotalWorldTime());
                 session.holdFootprint(provider, draft.site);
                 session.draft = draft;
                 diagnostic(world, "generating", placement.description(), "surveying royal necropolis");
@@ -344,9 +352,9 @@ public final class SettlementGenerator implements IWorldGenerator {
         Draft draft = session.draft;
         boolean natural = draft.site.natural;
         boolean pyramid = draft.site.placement.kind == SettlementKind.MASSIVE_PYRAMID;
-        boolean enabled = !natural || (pyramid ? Feature.MASSIVE_PYRAMID.enabled(world)
-                : draft.district.enabled(world, SettlementConfig.settings, draft.candidate.surfaceY));
-        if(natural && (draft.changed || !naturalAllowed(world) || !enabled)) {
+        boolean enabled = !natural || (pyramid ? naturalPyramidAllowed(world)
+                : naturalAllowed(world) && draft.district.enabled(world, SettlementConfig.settings, draft.candidate.surfaceY));
+        if(natural && (draft.changed || !enabled)) {
             rejectSurvey(world, provider, session, draft, "site edited or natural generation disabled during survey", false);
             return;
         }
@@ -356,7 +364,7 @@ public final class SettlementGenerator implements IWorldGenerator {
             int cx = column.x >> 4, cz = column.z >> 4;
             try {
                 if(chunk == null || chunk.xPosition != cx || chunk.zPosition != cz) {
-                    if(!natural && !session.prepare(world, provider, cx, cz, false)) {
+                    if((!natural || pyramid) && !session.prepare(world, provider, cx, cz, false)) {
                         if(world.getTotalWorldTime() - draft.lastWork > CHUNK_TIMEOUT)
                             rejectSurvey(world, provider, session, draft, "could not load or populate chunks around " + cx + "," + cz, true);
                         else surveyProgress(world, draft);
@@ -387,7 +395,7 @@ public final class SettlementGenerator implements IWorldGenerator {
             surveyProgress(world, draft);
             return;
         }
-        if(natural && ((pyramid ? session.pyramidAvailability(provider, draft.site.bounds) : session.availability(provider, draft.district))
+        if(natural && ((pyramid ? session.pyramidAvailability(world, provider, draft.site.bounds) : session.availability(provider, draft.district))
                 != Availability.READY || session.data.overlaps(draft.site))) {
             rejectSurvey(world, provider, session, draft, "site unloaded, changed or reserved before construction", false);
             return;
@@ -801,8 +809,16 @@ public final class SettlementGenerator implements IWorldGenerator {
     }
 
     private static boolean naturalAllowed(World world) {
+        return naturalPlacementWorld(world) && StructureConfig.masterEnabled(world, false);
+    }
+
+    private static boolean naturalPyramidAllowed(World world) {
+        return naturalPlacementWorld(world) && Feature.MASSIVE_PYRAMID.enabled(world);
+    }
+
+    private static boolean naturalPlacementWorld(World world) {
         return world instanceof WorldServer && world.provider.dimensionId == 0 && !StaplerWorldType.suppressStructures(world)
-                && StructureConfig.masterEnabled(world, false) && StructureConfig.allowedByMapFlag(world, StructureConfig.enableStructures);
+            && StructureConfig.allowedByMapFlag(world, StructureConfig.enableStructures);
     }
 
     private static ChunkProviderServer provider(World world) {
@@ -929,11 +945,13 @@ public final class SettlementGenerator implements IWorldGenerator {
             return result;
         }
 
-        Availability pyramidAvailability(ChunkProviderServer provider, StructureBoundingBox bounds) {
+        Availability pyramidAvailability(World world, ChunkProviderServer provider, StructureBoundingBox bounds) {
             Availability result = Availability.READY;
             for(int x = bounds.minX >> 4; x <= bounds.maxX >> 4; x++) for(int z = bounds.minZ >> 4; z <= bounds.maxZ >> 4; z++) {
                 Chunk chunk = loaded(provider, x, z);
                 if(chunk != null && !fresh(chunk)) return Availability.USED;
+                if(chunk == null && ((AnvilChunkLoader)provider.currentChunkLoader).chunkExists(world, x, z))
+                    return Availability.USED;
                 if(!populated(provider, x, z)) result = Availability.WAITING;
             }
             return result;

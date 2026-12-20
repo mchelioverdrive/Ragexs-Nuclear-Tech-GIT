@@ -131,3 +131,9 @@ McDonald's employees sell the U.S. menu through vanilla villager trades. Paid ta
 New neighborhoods and scattered residences feature furnished floor plans, accessible doors and stairs, and household loot. Land sites check their full foundations and reserve space before populating across chunks. New small tombs and Great Pyramids include burial routes, traps, and mummies. The rare Massive Pyramid reaches Y127 in natural generation and has a creative placement wand. Its construction uses the settlement work queue.
 
 Charybdis now appears as an animated ocean funnel with a submerged mouth. Cetus has an articulated serpentine body and corresponding hit regions. Both use separate rare deep-ocean spawn rolls with configurable local separation. Existing saved creatures and manually spawned encounters remain available.
+
+2026-12-19 22:31 — Space structures and expand placement wands
+
+New RTM sites reserve their full bounding boxes and leave a gap between standalone structures. Seeded selection and extra spacing reduce repeated sites such as Dry Basin Field Annexes. Connected settlements keep their shared roads and layouts, and existing starts keep their saved placement data.
+
+Structure wands now cover the natural structure roster, including procedural dungeons, template sites, glaciers, and the small and massive pyramids. Creative players and operators can place them with their production builders across chunk boundaries. Small pyramids roll less often by default. Massive pyramids have a sandstone foundation and rise 64 blocks including the base. Glacier settings add a percentage attempt mode and optional success logging.

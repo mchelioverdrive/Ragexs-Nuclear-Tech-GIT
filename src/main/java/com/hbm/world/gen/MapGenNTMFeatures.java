@@ -45,6 +45,40 @@ public class MapGenNTMFeatures extends MapGenStructure {
 		Feature.RURAL_HOUSE, Feature.MEAT_PROCESSING_FACILITY};
 	private Feature selected;
 
+    public static void registerWands() {
+        for(Feature feature : Feature.values()) {
+            if(component(feature, new Random(0), 0, 0) == null) continue;
+            com.hbm.world.gen.structure.StructureWands.add(feature, (player, world, random, x, y, z) -> {
+                Component structure = component(feature, random, x, z);
+                return structure.forceSurface(world, y) && structure.addComponentParts(world, random,
+                    new StructureBoundingBox(structure.getBoundingBox().minX, 0, structure.getBoundingBox().minZ,
+                        structure.getBoundingBox().maxX, world.getActualHeight() - 1, structure.getBoundingBox().maxZ));
+            });
+        }
+        com.hbm.world.gen.structure.StructureWands.add(Feature.BUNKER,
+            (player, world, random, x, y, z) -> new BunkerStart(world, random, x >> 4, z >> 4).force(world, random, x, y, z));
+    }
+
+    private static Component component(Feature feature, Random random, int x, int z) {
+        switch(feature) {
+        case RUIN_1: return new NTMRuin1(random, x, z);
+        case RUIN_2: return new NTMRuin2(random, x, z);
+        case RUIN_3: return new NTMRuin3(random, x, z);
+        case RUIN_4: return new NTMRuin4(random, x, z);
+        case DESERT_HOUSE_1: return new NTMHouse1(random, x, z);
+        case DESERT_HOUSE_2: return new NTMHouse2(random, x, z);
+        case LAB_1: return new NTMLab1(random, x, z);
+        case LAB_2: return new NTMLab2(random, x, z);
+        case WORKSHOP: return new NTMWorkshop1(random, x, z);
+        case SILO: return new SiloComponent(random, x, z);
+        case OFFICE: return new LargeOffice(random, x, z);
+        case CORNER_OFFICE: return new LargeOfficeCorner(random, x, z);
+        case RURAL_HOUSE: return new RuralHouse1(random, x, z);
+        case MEAT_PROCESSING_FACILITY: return new MeatProcessingFacility(random, x, z);
+        default: return null;
+        }
+    }
+
 	static boolean hasAny(World world) {
 		if(Feature.BUNKER.enabled(world) || Feature.WORKSHOP.enabled(world) || Feature.SILO.enabled(world)) return true;
 		for(Feature feature : RUINS) if(WorldConfig.scatteredRuinOneIn > 0 && feature.enabled(world)) return true;
@@ -110,6 +144,8 @@ public class MapGenNTMFeatures extends MapGenStructure {
 
 	private static boolean eligible(Feature feature, World world, BiomeGenBase biome, int cx, int cz) {
 		if(!feature.enabled(world) || !feature.acceptsChunk(world, cx, cz) || !feature.acceptsBiome(biome)) return false;
+        int x = (cx << 4) + 8, z = (cz << 4) + 8;
+        if(!StructureSiteTerrain.available(world, new StructureBoundingBox(x, z, x, z), feature)) return false;
 		if(feature.hasBiomeRestrictions()) return true;
 		if(feature == Feature.DESERT_HOUSE_1 || feature == Feature.DESERT_HOUSE_2)
 			return BiomeDictionary.isBiomeOfType(biome, Type.SANDY) && BiomeDictionary.isBiomeOfType(biome, Type.HOT)
@@ -164,23 +200,7 @@ public class MapGenNTMFeatures extends MapGenStructure {
 			super(chunkX, chunkZ);
 			int i = (chunkX << 4) + 8;
 			int j = (chunkZ << 4) + 8;
-			if(selected != null) switch(selected) {
-			case RUIN_1: components.add(new NTMRuin1(rand, i, j)); break;
-			case RUIN_2: components.add(new NTMRuin2(rand, i, j)); break;
-			case RUIN_3: components.add(new NTMRuin3(rand, i, j)); break;
-			case RUIN_4: components.add(new NTMRuin4(rand, i, j)); break;
-			case DESERT_HOUSE_1: components.add(new NTMHouse1(rand, i, j)); break;
-			case DESERT_HOUSE_2: components.add(new NTMHouse2(rand, i, j)); break;
-			case LAB_1: components.add(new NTMLab1(rand, i, j)); break;
-			case LAB_2: components.add(new NTMLab2(rand, i, j)); break;
-			case WORKSHOP: components.add(new NTMWorkshop1(rand, i, j)); break;
-			case SILO: components.add(new SiloComponent(rand, i, j)); break;
-			case OFFICE: components.add(new LargeOffice(rand, i, j)); break;
-			case CORNER_OFFICE: components.add(new LargeOfficeCorner(rand, i, j)); break;
-			case RURAL_HOUSE: components.add(new RuralHouse1(rand, i, j)); break;
-			case MEAT_PROCESSING_FACILITY: components.add(new MeatProcessingFacility(rand, i, j)); break;
-			default: throw new IllegalStateException("Unexpected scattered feature " + selected);
-			}
+            if(selected != null) components.add(component(selected, rand, i, j));
 			if(GeneralConfig.enableDebugMode) {
 				System.out.print("[Debug] StructureStart at " + i + ", 64, " + j + "\n[Debug] Components: ");
 				this.components.forEach((component) -> {
@@ -220,7 +240,7 @@ public class MapGenNTMFeatures extends MapGenStructure {
 				surveyed = true;
 				if(!previouslyPlaced && !StructurePopulation.untouchedFootprint(world, component.getBoundingBox(), box)
 						|| !component.prepareSurface(world) || !feature.acceptsHeight(component.getSurfaceHeight())
-						|| !previouslyPlaced && !StructureSiteTerrain.reserveLand(world, component.getBoundingBox())) {
+						|| !previouslyPlaced && !StructureSiteTerrain.reserveLand(world, component.getBoundingBox(), feature)) {
 					rejected = true;
 					return;
 				}

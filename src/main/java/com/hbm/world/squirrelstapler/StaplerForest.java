@@ -4,6 +4,10 @@ import com.hbm.items.ItemAmmoEnums.Ammo762NATO;
 import com.hbm.config.StructureConfig;
 import com.hbm.config.StructureConfig.Feature;
 import com.hbm.items.ModItems;
+import com.hbm.world.gen.structure.StructurePopulation;
+import com.hbm.world.gen.structure.StructureSiteTerrain;
+import com.hbm.world.gen.structure.StructureWands;
+import net.minecraft.world.gen.structure.StructureBoundingBox;
 import cpw.mods.fml.common.IWorldGenerator;
 import net.minecraft.block.Block;
 import net.minecraft.block.material.Material;
@@ -19,7 +23,7 @@ import net.minecraft.world.storage.MapData;
 
 import java.util.Random;
 
-final class StaplerForest implements IWorldGenerator {
+public final class StaplerForest implements IWorldGenerator {
     private static final Feature[] LANDMARKS = {Feature.STAPLER_BLIND, Feature.STAPLER_POST, Feature.STAPLER_CAIRN};
     static final int CABIN_X = 40, CABIN_Z = 8;
     static final int DISPLAY_X = 42, DISPLAY_Z = 3;
@@ -27,6 +31,31 @@ final class StaplerForest implements IWorldGenerator {
     static final int BED_X = 38, BED_Z = 10;
     static final int SUPPLY_X = 44, SUPPLY_Z = 8;
     static final int LAMP_X = 40, LAMP_Z = 8;
+
+    public static void registerWands() {
+        for(int i = 0; i < LANDMARKS.length; i++) {
+            final int kind = i;
+            StructureWands.add(LANDMARKS[i], (player, world, random, x, y, z) -> {
+                if(!StructurePopulation.preparePlacement(world, landmarkBounds(x, y + 1, z))) return false;
+                buildLandmark(world, x, y + 1, z, kind);
+                return true;
+            });
+        }
+        StructureWands.add(Feature.STAPLER_CABIN, (player, world, random, x, y, z) -> {
+            int floor = y + 1;
+            if(!StructurePopulation.preparePlacement(world, cabinBounds(x, floor, z))) return false;
+            buildCabin(world, x, floor, z);
+            return true;
+        });
+    }
+
+    private static StructureBoundingBox landmarkBounds(int x, int y, int z) {
+        return new StructureBoundingBox(x - 3, y - 4, z - 3, x + 3, y + 5, z + 3);
+    }
+
+    private static StructureBoundingBox cabinBounds(int x, int y, int z) {
+        return new StructureBoundingBox(x - 8, y - 10, z - 6, x + 7, y + 10, z + 6);
+    }
 
     @Override public void generate(Random random, int chunkX, int chunkZ, World world, IChunkProvider generator, IChunkProvider chunks) {
         if(!StaplerWorldType.isForest(world)) return;
@@ -87,6 +116,11 @@ final class StaplerForest implements IWorldGenerator {
             int floor = ground(world, x + dx, z + dz);
             if(floor < 0 || Math.abs(floor - y) > 3) return;
         }
+        if(!StructureSiteTerrain.reserveLand(world, landmarkBounds(x, y, z), LANDMARKS[kind])) return;
+        buildLandmark(world, x, y, z, kind);
+    }
+
+    private static void buildLandmark(World world, int x, int y, int z, int kind) {
         for(int dz = -3; dz <= 3; dz++) for(int dx = -3; dx <= 3; dx++) {
             int bx = x + dx, bz = z + dz;
             for(int by = y; by <= y + 5; by++) clear(world, bx, by, bz);
@@ -115,57 +149,64 @@ final class StaplerForest implements IWorldGenerator {
     private static void buildCabin(World world, StaplerCampaign data) {
         int surface = ground(world, CABIN_X, CABIN_Z);
         int y = surface < 0 ? 66 : surface + 1;
-        if(!Feature.STAPLER_CABIN.acceptsHeight(y)) return;
+        if(!Feature.STAPLER_CABIN.acceptsHeight(y)
+                || !StructureSiteTerrain.reserveLand(world, cabinBounds(CABIN_X, y, CABIN_Z), Feature.STAPLER_CABIN)) return;
+        buildCabin(world, CABIN_X, y, CABIN_Z);
+        data.cabinY = y;
+        data.clientStamp = -1L;
+        updateDisplay(world, data);
+        data.markDirty();
+    }
+
+    private static void buildCabin(World world, int centerX, int y, int centerZ) {
+        int offsetX = centerX - CABIN_X, offsetZ = centerZ - CABIN_Z;
         for(int z = 2; z <= 14; z++) for(int x = 33; x <= 47; x++) {
-            for(int dy = 0; dy <= 10; dy++) clear(world, x, y + dy, z);
+            for(int dy = 0; dy <= 10; dy++) clear(world, x + offsetX, y + dy, z + offsetZ);
             if(x < 35 || x > 45 || z < 3 || z > 13) continue;
             for(int dy = 2; dy <= 10; dy++) {
-                if(world.getBlock(x, y - dy, z).getMaterial().isSolid()) break;
-                world.setBlock(x, y - dy, z, Blocks.cobblestone, 0, 2);
+                if(world.getBlock(x + offsetX, y - dy, z + offsetZ).getMaterial().isSolid()) break;
+                world.setBlock(x + offsetX, y - dy, z + offsetZ, Blocks.cobblestone, 0, 2);
             }
-            world.setBlock(x, y - 1, z, Blocks.planks, 1, 2);
+            world.setBlock(x + offsetX, y - 1, z + offsetZ, Blocks.planks, 1, 2);
             if(x != 35 && x != 45 && z != 3 && z != 13) continue;
             for(int dy = 0; dy <= 3; dy++) {
                 if(x == 35 && z == 8 && dy <= 1) continue;
                 boolean corner = (x == 35 || x == 45) && (z == 3 || z == 13);
                 boolean window = dy == 1 && ((x == 40 && z == 13) || (x == 45 && z == 8));
-                world.setBlock(x, y + dy, z, corner ? Blocks.log : window ? Blocks.glass : Blocks.planks, window ? 0 : 1, 2);
+                world.setBlock(x + offsetX, y + dy, z + offsetZ, corner ? Blocks.log : window ? Blocks.glass : Blocks.planks, window ? 0 : 1, 2);
             }
         }
         for(int z = 2; z <= 14; z++) for(int x = 34; x <= 46; x++) {
             int roof = 4 + (6 - Math.abs(8 - z)) / 2;
-            world.setBlock(x, y + roof, z, Blocks.planks, 1, 2);
-            if(x == 35 || x == 45) for(int dy = 4; dy < roof; dy++) world.setBlock(x, y + dy, z, Blocks.planks, 1, 2);
+            world.setBlock(x + offsetX, y + roof, z + offsetZ, Blocks.planks, 1, 2);
+            if(x == 35 || x == 45) for(int dy = 4; dy < roof; dy++) world.setBlock(x + offsetX, y + dy, z + offsetZ, Blocks.planks, 1, 2);
         }
         for(int x = 32; x <= 34; x++) {
-            int path = ground(world, x, 8);
+            int path = ground(world, x + offsetX, 8 + offsetZ);
             if(path > 0 && path <= y - 1) world.setBlock(x, path - 1, 8, Blocks.gravel, 0, 2);
         }
-        world.setBlock(34, y - 2, 8, Blocks.cobblestone, 0, 2);
-        world.setBlock(34, y - 1, 8, Blocks.wooden_slab, 1, 2);
-        world.setBlock(35, y, 8, Blocks.wooden_door, 0, 2);
-        world.setBlock(35, y + 1, 8, Blocks.wooden_door, 8, 2);
-        world.setBlock(BED_X, y, BED_Z - 1, Blocks.bed, 0, 2);
-        world.setBlock(BED_X, y, BED_Z, Blocks.bed, 8, 2);
-        world.setBlock(DISPLAY_X, y + 1, DISPLAY_Z, Blocks.log, 1, 2);
-        world.setBlock(41, y, 4, Blocks.bookshelf, 0, 2);
-        world.setBlock(42, y, 4, Blocks.bookshelf, 0, 2);
-        world.setBlock(43, y, 4, Blocks.bookshelf, 0, 2);
-        world.setBlock(44, y, 5, Blocks.crafting_table, 0, 2);
-        world.setBlock(44, y, 6, Blocks.furnace, 5, 2);
-        world.setBlock(44, y, 10, Blocks.chest, 4, 2);
-        world.setBlock(43, y, 12, Blocks.chest, 2, 2);
-        world.setBlock(36, y + 1, 5, Blocks.torch, 1, 2);
-        world.setBlock(36, y + 1, 11, Blocks.torch, 1, 2);
-        world.setBlock(LAMP_X, y, LAMP_Z, Blocks.jukebox, 0, 2);
-        world.setBlock(LAMP_X, y + 1, LAMP_Z, Blocks.redstone_torch, 5, 2);
-        sign(world, 34, y + 1, 7, true, 4, "In 5 days,", "God is coming.", "", "");
-        sign(world, 40, y + 2, 4, true, 3, "SNEAK + USE", "Stapler on log", "Bring trophies", "and staples.");
-        sign(world, SUPPLY_X, y + 1, SUPPLY_Z, true, 4, "SUPPLIES", "Use to restock", "Ammo & staples", "");
-        data.cabinY = y;
-        data.clientStamp = -1L;
-        updateDisplay(world, data);
-        TileEntity chest = world.getTileEntity(44, y, 10);
+        world.setBlock(34 + offsetX, y - 2, 8 + offsetZ, Blocks.cobblestone, 0, 2);
+        world.setBlock(34 + offsetX, y - 1, 8 + offsetZ, Blocks.wooden_slab, 1, 2);
+        world.setBlock(35 + offsetX, y, 8 + offsetZ, Blocks.wooden_door, 0, 2);
+        world.setBlock(35 + offsetX, y + 1, 8 + offsetZ, Blocks.wooden_door, 8, 2);
+        world.setBlock(BED_X + offsetX, y, BED_Z - 1 + offsetZ, Blocks.bed, 0, 2);
+        world.setBlock(BED_X + offsetX, y, BED_Z + offsetZ, Blocks.bed, 8, 2);
+        world.setBlock(DISPLAY_X + offsetX, y + 1, DISPLAY_Z + offsetZ, Blocks.log, 1, 2);
+        world.setBlock(41 + offsetX, y, 4 + offsetZ, Blocks.bookshelf, 0, 2);
+        world.setBlock(42 + offsetX, y, 4 + offsetZ, Blocks.bookshelf, 0, 2);
+        world.setBlock(43 + offsetX, y, 4 + offsetZ, Blocks.bookshelf, 0, 2);
+        world.setBlock(44 + offsetX, y, 5 + offsetZ, Blocks.crafting_table, 0, 2);
+        world.setBlock(44 + offsetX, y, 6 + offsetZ, Blocks.furnace, 5, 2);
+        world.setBlock(44 + offsetX, y, 10 + offsetZ, Blocks.chest, 4, 2);
+        world.setBlock(43 + offsetX, y, 12 + offsetZ, Blocks.chest, 2, 2);
+        world.setBlock(36 + offsetX, y + 1, 5 + offsetZ, Blocks.torch, 1, 2);
+        world.setBlock(36 + offsetX, y + 1, 11 + offsetZ, Blocks.torch, 1, 2);
+        world.setBlock(LAMP_X + offsetX, y, LAMP_Z + offsetZ, Blocks.jukebox, 0, 2);
+        world.setBlock(LAMP_X + offsetX, y + 1, LAMP_Z + offsetZ, Blocks.redstone_torch, 5, 2);
+        sign(world, 34 + offsetX, y + 1, 7 + offsetZ, true, 4, "In 5 days,", "God is coming.", "", "");
+        sign(world, 40 + offsetX, y + 2, 4 + offsetZ, true, 3, "SNEAK + USE", "Stapler on log", "Bring trophies", "and staples.");
+        sign(world, SUPPLY_X + offsetX, y + 1, SUPPLY_Z + offsetZ, true, 4, "SUPPLIES", "Use to restock", "Ammo & staples", "");
+        TileEntity chest = world.getTileEntity(44 + offsetX, y, 10 + offsetZ);
         if(chest instanceof TileEntityChest) {
             TileEntityChest supplies = (TileEntityChest) chest;
             supplies.setInventorySlotContents(0, new ItemStack(StaplerMode.rifle));
@@ -175,7 +216,6 @@ final class StaplerForest implements IWorldGenerator {
             supplies.setInventorySlotContents(4, new ItemStack(Items.bread, 24));
             supplies.setInventorySlotContents(5, newMap(world));
         }
-        data.markDirty();
     }
 
     static void updateDisplay(World world, StaplerCampaign data) {

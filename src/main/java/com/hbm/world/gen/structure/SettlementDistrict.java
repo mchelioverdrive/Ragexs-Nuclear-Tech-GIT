@@ -50,7 +50,7 @@ final class SettlementDistrict {
         long lotSeed = random.nextLong();
         List<SettlementDistrict> options = new ArrayList<>();
         Profile profile = config.roads ? profile(kind) : null;
-        if(profile != null) options.add(connected(world, kind, x, z, rotation, variant, lotSeed, profile, random, config));
+        if(profile != null) options.add(connected(world, kind, x, z, rotation, variant, lotSeed, profile, random, config, false));
         for(int fallback = variant; fallback >= 0; fallback = kind.smallerVariant(fallback)) {
             for(int turn = 0; turn < ROTATIONS.length; turn++) {
                 SettlementDistrict single = new SettlementDistrict(kind, x, z, ROTATIONS[(rotation.ordinal() + turn) & 3], null);
@@ -61,14 +61,22 @@ final class SettlementDistrict {
         return options;
     }
 
+    static SettlementPlan forcedNeighborhood(int x, int y, int z, Rotation rotation, long seed) {
+        Random random = new Random(seed);
+        SettlementDistrict district = connected(null, SettlementKind.HOUSE, x, z, rotation, variant(SettlementKind.HOUSE, random),
+            random.nextLong(), Profile.RESIDENTIAL, random, com.hbm.config.SettlementConfig.settings, true);
+        return district.build((px, pz) -> y);
+    }
+
     private static SettlementDistrict connected(World world, SettlementKind kind, int x, int z, Rotation rotation, int variant,
-            long lotSeed, Profile profile, Random random, Values config) {
+            long lotSeed, Profile profile, Random random, Values config, boolean forced) {
         SettlementDistrict district = new SettlementDistrict(kind, x, z, rotation, profile);
         district.add(kind, variant, 0, true, lotSeed);
 
         int count = 1;
         com.hbm.config.StructureConfig.Feature neighborhood = com.hbm.config.StructureConfig.Feature.NEIGHBORHOOD;
-        if(kind == SettlementKind.HOUSE && config.neighborhoods && config.neighborhoodSize > 1
+        if(forced) count = 2;
+        else if(kind == SettlementKind.HOUSE && config.neighborhoods && config.neighborhoodSize > 1
                 && neighborhood.enabled(world) && neighborhood.acceptsBiome(world, x, z)
                 && random.nextInt(100) < neighborhood.frequency())
             count = 2 + random.nextInt(config.neighborhoodSize - 1);
@@ -83,7 +91,7 @@ final class SettlementDistrict {
             int nextVariant = next == SettlementKind.DATA_CENTER ? 0 : variant(next, random);
             Lot previous = district.lots.get(i - 1);
             distance += previous.kind.halfWidth(previous.variant) + next.halfWidth(nextVariant) + 4;
-            if(distance + END * 2 + 1 > config.roadLength) break;
+            if(!forced && distance + END * 2 + 1 > config.roadLength) break;
             district.add(next, nextVariant, distance, (i & 1) == 0, random.nextLong());
         }
         if(kind == SettlementKind.HOUSE) {

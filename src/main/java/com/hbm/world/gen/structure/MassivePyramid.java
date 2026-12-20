@@ -17,7 +17,7 @@ import net.minecraftforge.common.BiomeDictionary.Type;
 
 /** Royal necropolis with a sandstone core represented by one height per column. */
 final class MassivePyramid {
-    static final int APEX = 127, MANUAL_RISE = 64, MIN_BASE = 55, MAX_BASE = 81;
+    static final int LEGACY_APEX = 127, HEIGHT = 64;
     static final int APPROACH = 7, MIN_LAYER = -16;
     private static final int[] STAIR_FACING = {3, 0, 2, 1};
     private static final int[] BLOCK_FACING = {2, 5, 3, 4};
@@ -40,12 +40,12 @@ final class MassivePyramid {
     }
 
     static StructureBoundingBox naturalBounds(int x, int y, int z) {
-        int radius = radius(APEX - y);
-        return new StructureBoundingBox(x - radius, y + MIN_LAYER, z - radius, x + radius, APEX, z + radius + APPROACH);
+        int radius = radius(HEIGHT - 1);
+        return new StructureBoundingBox(x - radius, y + MIN_LAYER, z - radius, x + radius, y + HEIGHT - 1, z + radius + APPROACH);
     }
 
-    static SettlementPlan build(int x, int y, int z, Rotation rotation, boolean natural) {
-        MassivePyramid tomb = new MassivePyramid(x, y, z, natural ? APEX - y : MANUAL_RISE, rotation);
+    static SettlementPlan build(int x, int y, int z, Rotation rotation, int rise) {
+        MassivePyramid tomb = new MassivePyramid(x, y, z, rise, rotation);
         tomb.layout();
         return tomb.plan;
     }

@@ -1,5 +1,7 @@
 package com.hbm.world.gen.structure;
 
+import com.hbm.config.StructureConfig.Feature;
+
 import net.minecraft.block.Block;
 import net.minecraft.block.material.Material;
 import net.minecraft.init.Blocks;
@@ -69,9 +71,46 @@ public final class StructureSiteTerrain {
     }
 
     /** Share the settlement footprint index with structures placed by vanilla population windows. */
-    public static boolean reserveLand(World world, StructureBoundingBox footprint) {
-        SettlementData data = SettlementData.get(world);
-        return data.reserveFootprint(footprint);
+    static final int REPEAT_DISTANCE = 128;
+
+    public static boolean reserveLand(World world, StructureBoundingBox footprint, Feature feature) {
+        return SettlementData.get(world).reserveFootprint(footprint, feature.name(), 1);
+    }
+
+    public static boolean available(World world, StructureBoundingBox footprint, Feature feature) {
+        return SettlementData.get(world).available(footprint, feature);
+    }
+
+    public static boolean hasReservation(World world, StructureBoundingBox footprint, Feature feature) {
+        return SettlementData.get(world).hasFootprint(footprint, feature.name());
+    }
+
+    static void recordManual(World world, StructureBoundingBox footprint, Feature feature) {
+        SettlementData.get(world).recordManual(footprint, feature);
+    }
+
+    static boolean isManual(World world, StructureBoundingBox footprint, Feature feature) {
+        return SettlementData.get(world).isManual(footprint, feature);
+    }
+
+    public static boolean firstSuccessfulSlice(World world, StructureBoundingBox footprint, Feature feature) {
+        return SettlementData.get(world).firstSuccessfulSlice(footprint, feature.name());
+    }
+
+    static String category(String feature) {
+        switch(feature) {
+        case "TOMB": case "GREAT_PYRAMIDS": case "MASSIVE_PYRAMID": return "pyramids";
+        case "RADIO": case "ANTENNA": case "RELAY": case "SATELLITE": return "communications";
+        case "ATOM": case "BARREL": case "FACTORY": case "INDUSTRIAL_STORAGE": case "MEAT_PROCESSING_FACILITY": return "industrial";
+        case "LAB_1": case "LAB_2": case "DESERT_RESEARCH_SITE": case "UNDERGROUND_RESEARCH": return "research";
+        case "RUIN_1": case "RUIN_2": case "RUIN_3": case "RUIN_4": return "ruins";
+        case "DESERT_HOUSE_1": case "DESERT_HOUSE_2": case "RURAL_HOUSE": case "RESIDENTIAL_SUBURBS": case "HOUSE": return "housing";
+        case "OFFICE": case "CORNER_OFFICE": case "TAX_ADMINISTRATION": return "offices";
+        case "LAND_OIL_WELL": case "OFFSHORE_OIL_RIG": return "oil";
+        case "MINING_OUTPOST": case "SURVEY_WRECK": case "RESEARCH_RUIN": case "EXCAVATION": return "sirocco sites";
+        case "STAPLER_BLIND": case "STAPLER_POST": case "STAPLER_CAIRN": return "forest landmarks";
+        default: return "";
+        }
     }
 
     public static long windowBit(StructureBoundingBox footprint, StructureBoundingBox window) {

@@ -88,11 +88,11 @@ The category paths below appear in lower case in the generated file. Most contro
 
 Naturally generated slices and candidates use the same gates during normal chunk population and when a pregenerator invokes that population pipeline. Previously populated chunks are kept. RTM has no structure retrogen pass. Creative structure wands, operator placements, spawn eggs, and sites built as part of an explicitly started gameplay encounter use their own entry points.
 
-Scattered buildings, legacy sites, settlements, and Overworld templates check their full footprints for ocean biomes, surface water, unstable footing, and terrain relief before writing blocks. Surface water includes ice over water. Scattered and legacy starts reserve their footprints before the first population window. Settlements and natural Wretch camps grade their building pads and roads. Offshore rigs require open ocean water and seabed supports. Ocean temples require water across the temple footprint. An explicit biome allowlist can replace the default theme for legacy sites, scattered desert houses and workshops, and landing capsules. The land or maritime requirement still applies.
+Scattered buildings, legacy sites, settlements, and Overworld templates check their full footprints for ocean biomes, surface water, unstable footing, and terrain relief before writing blocks. Surface water includes ice over water. RTM reserves the full horizontal bounding box of each new standalone site before placement. Independent sites leave at least one empty block between bounding boxes. Most repeated structures require a 128-block gap, and related structures such as research sites require a 48-block gap. Connected roads, settlements, and complexes reserve one site for the entire layout. Existing footprints without a saved type still enforce the one-block gap. Settlements and natural Wretch camps grade their building pads and roads. Offshore rigs require open ocean water and seabed supports. Ocean temples require water across the temple footprint. An explicit biome allowlist can replace the default theme for legacy sites, scattered desert houses and workshops, and landing capsules. The land or maritime requirement still applies.
 
 Placement can preview missing base terrain with vanilla Overworld and Superflat generators. With other terrain providers, surveyed footprints must already be loaded.
 
-New configurations roll factories once per 512 eligible chunks, waste tanks and jungle temples once per 768, and ancient tombs once per 1,024. Scattered silos and bunkers roll once per four and six eligible grid candidates, respectively. Existing numeric settings take precedence.
+New configurations roll factories once per 512 eligible chunks, waste tanks and jungle temples once per 768, and small pyramids (ancient tombs) once per 4,096. Scattered silos and bunkers roll once per four and six eligible grid candidates, respectively. Existing numeric settings take precedence.
 
 ### Oil extraction sites
 
@@ -106,7 +106,7 @@ Sneak-right-click damaged equipment with an empty hand to engage its emergency s
 
 ### Overworld sites
 
-RTM chooses one candidate chunk per 8 × 8 chunk region. Each eligible site rolls its own `oneInCandidates` chance. If several sites pass, one is selected. The biome and height rules, available population windows, and any additional allowlists can reduce actual frequency.
+RTM chooses one candidate chunk per 8 × 8 chunk region. Each eligible site rolls its own `oneInCandidates` chance. If several sites pass, a seed-based priority chooses among the sites with room. A Dry Basin Field Annex can give way to another eligible site if an annex or research facility is already nearby. The biome and height rules, available population windows, and any additional allowlists can reduce actual frequency.
 
 | Site | Category in `hbm.cfg` | Default chance | Native biomes | Loot |
 | --- | --- | --- | --- | --- |
@@ -123,20 +123,28 @@ The bundled templates use the RTM NBT structure format. With Node.js installed, 
 
 ### Massive pyramid
 
-`worldgen.dungeons.massivepyramid` controls the royal necropolis. `minimumSpacingChunks` defaults to a seed-shifted 32-chunk grid and enforces the same minimum distance from recorded pyramids. `oneInChunks` defaults to one roll in 16 on that grid. These settings yield a candidate per 16,384 chunks on average before terrain admission. The full footprint must support a dry desert foundation at Y55–81. The foundation sets the base size and height, with the natural apex fixed at Y127.
+`worldgen.dungeons.massivepyramid` controls the royal necropolis. The defaults roll once in four on a seed-shifted 16-chunk grid, yielding about one candidate per 1,024 chunks before biome and terrain checks. Natural placement requires dry desert footing. The generator can load fresh chunks needed for the site and grades the foundation with sandstone. It permits twice the configured settlement cut or fill depth for the larger footprint. A pyramid with a base at Y64 reaches Y127. Its burial chambers extend below the base.
 
-The creative Massive Pyramid Structure Wand uses a fixed 64-block rise and places through the save-backed work queue. Select the center of the base to place it. At 0° its entrance faces south. Forced placement works in other biomes and adjusts the foundation when necessary to fit the dimension's build height.
+The Massive Pyramid Structure Wand places through the save-backed work queue. Click the top face of the center block at the desired base Y. At 0° the entrance faces south. The wand adjusts the base Y near build limits so the complete layout fits. Existing worlds keep their saved terrain, templates, and explicit configuration values. To use the new rates in an existing configuration, set `4.24_pyramidSpawn` to 4096 and the massive pyramid's `oneInChunks` and `minimumSpacingChunks` to 4 and 16.
 
 ### Glaciers
 
-Glaciers form on exposed ground in snowy Overworld biomes such as Ice Plains, Ice Mountains, and Cold Taiga. Packed ice forms the body and crevasses, with full snow blocks and varying snow layers on the ridges. The terrain pass runs before structure population and only adds blocks in air in freshly generated chunks. Previously saved chunks are skipped, including those awaiting population. Superflat and Squirrel Stapler worlds are excluded.
+Glaciers form on supported, dry ground in snowy or cold Overworld biomes such as Ice Plains, Ice Mountains, and Cold Taiga. Packed ice forms the body and crevasses. Full snow blocks and layers cap the ridges. Natural placement runs before decoration in newly generated chunks, skips previously saved chunks, and excludes Superflat and Squirrel Stapler worlds. The Glacier Structure Wand places the same shape at the selected location in other biomes.
 
 Set these startup options under `worldgen.environment.glacier` in `config/hbm.cfg`.
 
 | Key | Default | Effect |
 | --- | ---: | --- |
-| `oneInRegions` | 6 | One chance in N per candidate region. Higher values make glaciers rarer. Zero disables generation. |
+| `attemptPercent` | -1 | At -1, use `oneInRegions`. At 0, disable natural glaciers. At 100, every eligible center chunk enters the region's selection. Spacing, biome, and terrain checks still apply. |
+| `oneInRegions` | 6 | One chance in N per candidate region in the default mode. Higher values make glaciers rarer. Zero disables generation in this mode. |
 | `radiusBlocks` | 40 | Maximum horizontal radius, from 16 to 64 blocks. Larger values also increase glacier thickness and candidate spacing. |
+| `logSuccessfulGeneration` | false | Log the dimension, center X/Z, and first successful chunk once per natural glacier. |
+
+### Structure testing wands
+
+Search the creative inventory for the structure's name and "Structure Wand." A player in Creative mode or with operator permission level 2 can use the placement wands. Standard placement wands anchor to the block adjacent to the clicked face. Settlement and road wands use the clicked top face and retain their variant and rotation controls. Terrain features such as craters use the local surface at the selected X/Z.
+
+Placement uses the production layouts and ignores natural chance, biome, and spacing checks. The wands report the result or queue status in chat. Settlement jobs report progress through their existing work queue. World limits and generator-specific construction requirements still apply. Each neighborhood or complex is placed as a group.
 
 ### Ambient mob spawning
 

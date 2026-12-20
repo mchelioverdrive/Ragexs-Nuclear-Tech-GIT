@@ -89,7 +89,7 @@ public final class ItemSettlementWand extends Item {
     }
 
     private boolean canUse(EntityPlayer player) {
-        if(player.capabilities.isCreativeMode) return true;
+        if(player.capabilities.isCreativeMode || player.canCommandSenderUseCommand(2, "rtmstructure")) return true;
         feedback(player, "creative");
         return false;
     }

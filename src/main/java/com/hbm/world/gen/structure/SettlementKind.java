@@ -10,6 +10,7 @@ public enum SettlementKind {
     DATA_CENTER("data_center", "small", "medium", "large"),
     FARM("farm", "wheat", "vegetables", "livestock", "industrial", "orchard"),
     HOUSE("suburban_house", "ranch", "two_story", "brick", "attached_garage", "detached_garage", "basement"),
+    NEIGHBORHOOD("neighborhood", "residential"),
     MASSIVE_PYRAMID("massive_pyramid", "royal_necropolis"),
     ROAD("road", "straight", "curve", "three_way", "four_way", "slope", "dead_end", "cul_de_sac");
 

@@ -307,7 +307,7 @@ public final class EntityGiantEnderman extends EntityLiving implements IBossDisp
     private boolean validTarget(EntityLivingBase candidate) {
         return canHarm(candidate) && candidate.addedToChunk
             && (arena == null || arena.contains(candidate.posX, candidate.posZ, 30)
-                && candidate.posY >= arena.boss.floor - 1 && candidate.posY <= arena.boss.floor + 48)
+                && candidate.posY >= arena.floor - 1 && candidate.posY <= arena.floor + 48)
             && getDistanceSqToEntity(candidate) <= GiantEndermanConfig.range * GiantEndermanConfig.range;
     }
 
@@ -802,7 +802,7 @@ public final class EntityGiantEnderman extends EntityLiving implements IBossDisp
     public boolean safePosition(double x, double y, double z) {
         if (!Double.isFinite(x) || !Double.isFinite(y) || !Double.isFinite(z) || Math.abs(x) > 29999980
             || Math.abs(z) > 29999980 || y < 1 || y + HEIGHT + 2 >= worldObj.getActualHeight()) return false;
-        if (arena != null && (!arena.contains(x, z, 22) || y < arena.boss.floor + 1 || y > arena.boss.floor + 8)) return false;
+        if (arena != null && (!arena.contains(x, z, 22) || y < arena.floor + 1 || y > arena.floor + 8)) return false;
         // Fit the standing arms and shoulders at any heading, as well as the full 30-block height.
         AxisAlignedBB box = AxisAlignedBB.getBoundingBox(x - 7, y, z - 7, x + 7, y + HEIGHT + 1.5, z + 7);
         return GiantEndermanTerrain.loaded(worldObj, box.expand(2, 0, 2)) && worldObj.func_147461_a(box).isEmpty()

@@ -16,6 +16,7 @@ import net.minecraft.world.chunk.Chunk;
 /** Computes the earthwork and authored layers before any placement begins. */
 final class SettlementTerrain {
     private static final State FILL = new State(Blocks.dirt, 0);
+    private static final State PYRAMID_FILL = new State(Blocks.sandstone, 0);
 
     private SettlementTerrain() { }
 
@@ -30,6 +31,7 @@ final class SettlementTerrain {
 
     static String survey(World world, Chunk chunk, Slice slice, Column column, int depth, int clearanceTop, Earthwork result) {
         boolean forced = !slice.site.natural;
+        boolean pyramid = column instanceof MassivePyramid.PyramidColumn;
         int x = column.x & 15, z = column.z & 15;
         int floor = column.y + column.bottom;
         int top = column.y + column.top;
@@ -38,12 +40,12 @@ final class SettlementTerrain {
         int ground = -1;
         BiomeGenBase biome = null;
         if(forced) {
-            top = forcedCeiling(world, chunk, column, column instanceof MassivePyramid.PyramidColumn ? top : clearanceTop);
+            top = forcedCeiling(world, chunk, column, pyramid ? top : clearanceTop);
             ground = top;
         } else {
             if(StructureSiteTerrain.landSurface(chunk, column.x, column.z) < 0) return "ocean, water or missing surface support";
             biome = chunk.getBiomeGenForWorldCoords(x, z, world.getWorldChunkManager());
-            if(column instanceof MassivePyramid.PyramidColumn
+            if(pyramid
                     && (!MassivePyramid.desert(biome) || !com.hbm.config.StructureConfig.Feature.MASSIVE_PYRAMID.acceptsBiome(biome)))
                 return "outside suitable desert terrain";
             for(int y = top(world, chunk); y >= 0; y--) {
@@ -64,7 +66,7 @@ final class SettlementTerrain {
             support--;
         }
         int bottom = support + 1;
-        if(!forced && (ground < 1 || Math.abs(ground - column.y) > depth || floor - bottom > depth))
+        if(!forced && (ground < 1 || Math.abs(ground + (pyramid ? 1 : 0) - column.y) > depth || floor - bottom > depth))
             return "natural cut or fill exceeds " + depth + " blocks (surface=" + ground + ", support=" + support + ")";
 
         int address = SettlementData.columnIndex(x, z);
@@ -75,7 +77,7 @@ final class SettlementTerrain {
             int meta = chunk.getBlockMetadata(x, y, z);
             if(!forced && !replaceable(world, biome, existing, column.x, y, column.z))
                 return "protected natural obstruction " + Block.blockRegistry.getNameForObject(existing) + " at Y=" + y;
-            State desired = y < floor ? FILL : column.at(y - column.y);
+            State desired = y < floor ? (pyramid ? PYRAMID_FILL : FILL) : column.at(y - column.y);
             boolean different = existing != desired.block || meta != desired.meta;
             if(forced || different || desired.block != Blocks.air) slice.add(address, y, existing, meta, desired, null);
             if(different) {

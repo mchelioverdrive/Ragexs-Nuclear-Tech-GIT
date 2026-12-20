@@ -24,6 +24,20 @@ import net.minecraft.util.ResourceLocation;
 
 public class WorldGeneratorDuna implements IWorldGenerator {
 
+    private static Definition definition() {
+        return new Definition("RTMMartianBase", new ResourceLocation(RefStrings.MODID, "structures/martian-base.nbt"),
+            SpaceConfig.dunaDimension, 1, 0, 0, HeightStrategy.AVERAGE_SURFACE, 0, null,
+            (w, x, z) -> x == 0 && z == 0 && w.getWorldInfo().getTerrainType() == WorldTypeTeleport.martian, Feature.MARTIAN_BASE);
+    }
+
+    public static boolean forceBase(World world, int x, int y, int z) {
+        return BaseDefinition.VALUE.force(world, x, y, z);
+    }
+
+    private static final class BaseDefinition {
+        static final Definition VALUE = definition();
+    }
+
 	private RegisteredStructureGenerator martianBase;
 	private WeakReference<World> martianWorld = new WeakReference<World>(null);
 
@@ -32,10 +46,7 @@ public class WorldGeneratorDuna implements IWorldGenerator {
 		if(world.provider.dimensionId == SpaceConfig.dunaDimension) {
 			if(Feature.MARTIAN_BASE.selectedInWorld(world) && world.getWorldInfo().getTerrainType() == WorldTypeTeleport.martian) {
 				if(martianBase == null || martianWorld.get() != world) {
-					Definition definition = new Definition("RTMMartianBase", new ResourceLocation(RefStrings.MODID, "structures/martian-base.nbt"),
-						SpaceConfig.dunaDimension, 1, 0, 0, HeightStrategy.AVERAGE_SURFACE, 0, null,
-						(w, x, z) -> x == 0 && z == 0 && w.getWorldInfo().getTerrainType() == WorldTypeTeleport.martian, Feature.MARTIAN_BASE);
-					martianBase = new RegisteredStructureGenerator(definition);
+					martianBase = new RegisteredStructureGenerator(BaseDefinition.VALUE);
 					martianWorld = new WeakReference<World>(world);
 				}
 				martianBase.generateStructures(world, random, chunkProvider, chunkX, chunkZ);

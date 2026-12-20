@@ -57,16 +57,16 @@ public final class BossArenaBlock extends Block {
 
     private static Arena findArena(BossProgression data, int dimension, int x, int y, int z) {
         for(Boss boss : Boss.values()) {
-            if(boss.hasArena() && boss.dimension == dimension && boss.floor == y) {
+            if(boss.hasArena() && boss.dimension == dimension) {
                 Arena arena = data.arenaAt(boss, x, z);
-                if(arena != null) return arena;
+                if(arena != null && arena.floor == y) return arena;
             }
         }
         return null;
     }
 
     private static boolean spawn(World world, BossProgression data, Arena arena) {
-        double x = arena.x + 0.5, y = arena.boss.floor + 1, z = arena.z + 0.5;
+        double x = arena.x + 0.5, y = arena.floor + 1, z = arena.z + 0.5;
         EntityLiving entity;
         switch(arena.boss) {
             case GIANT_GHAST:
