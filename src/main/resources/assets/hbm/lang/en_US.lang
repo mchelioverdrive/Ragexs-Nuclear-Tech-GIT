@@ -8534,3 +8534,6 @@ hbm.xf.resources.oil=Oil blocks: %s   Oil sand: %s
 hbm.xf.resources.gas=Gas blocks: %s   Gas-bearing oil: %s
 hbm.xf.resources.bedrock=Renewable bedrock columns: %s
 hbm.xf.resources.chat=Petroleum estimate (%s) | Oil blocks: %s | Oil sand: %s | Gas blocks: %s | Gas-bearing oil: %s | Renewable bedrock columns: %s
+entity.hbm.clover.name=Clover (Large-Scale Aggressor)
+entity.hbm.human_scale_parasite.name=Human-Scale Parasite
+death.attack.cloverParasite=%1$s succumbed to a Human-Scale Parasite bite

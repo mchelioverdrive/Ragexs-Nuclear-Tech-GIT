@@ -100,6 +100,7 @@ public class EntityDamageUtil {
 	}
 
 	private static boolean attackEntityFromNTInternal(EntityLivingBase living, DamageSource source, float amount, boolean ignoreIFrame, boolean allowSpecialCancel, double knockbackMultiplier) {
+		if(living instanceof com.hbm.entity.mob.clover.EntityClover) return living.attackEntityFrom(source, amount);
 		if(ForgeHooks.onLivingAttack(living, source, amount) && allowSpecialCancel) return false;
 		if(living.isEntityInvulnerable()) return false;
 		if(living.worldObj.isRemote) return false;
@@ -199,6 +200,7 @@ public class EntityDamageUtil {
 	}
 
 	public static void damageEntityNT(EntityLivingBase living, DamageSource source, float amount) {
+		if(living instanceof com.hbm.entity.mob.clover.EntityClover) { living.attackEntityFrom(source, amount); return; }
 		if(!living.isEntityInvulnerable()) {
 			amount = ForgeHooks.onLivingHurt(living, source, amount);
 			if(amount <= 0) return;
@@ -236,6 +238,7 @@ public class EntityDamageUtil {
 
 	/** Currently just a copy of the vanilla damage code */
 	@Deprecated public static boolean attackEntityFromNT(EntityLivingBase living, DamageSource source, float amount) {
+		if(living instanceof com.hbm.entity.mob.clover.EntityClover) return living.attackEntityFrom(source, amount);
 
 		if(ForgeHooks.onLivingAttack(living, source, amount))
 			return false;
@@ -363,6 +366,7 @@ public class EntityDamageUtil {
 	}
 
 	@Deprecated public static void damageEntity(EntityLivingBase living, DamageSource source, float amount) {
+		if(living instanceof com.hbm.entity.mob.clover.EntityClover) { living.attackEntityFrom(source, amount); return; }
 		if(!living.isEntityInvulnerable()) {
 			amount = ForgeHooks.onLivingHurt(living, source, amount);
 			if(amount <= 0)

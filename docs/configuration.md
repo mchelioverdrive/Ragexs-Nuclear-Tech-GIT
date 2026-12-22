@@ -1278,6 +1278,38 @@ Startup category `entities.magmaGolem` in `config/hbm.cfg`. The golem saves its 
 
 Combat changes at 70% and below 35% health. Lethal damage or the cooled arms, TNT, and water sequence can end the fight. See [Giant Magma Golem commands](commands.md#rntmagmagolem).
 
+## Cloverfield
+
+Startup category `entities.cloverfield` in `config/hbm.cfg`. Restart the game/server for configuration changes. The server controls creature behavior, injury, contact damage, parasite spawning and emergence. Client render distance is also limited by server tracking and the loaded chunk view.
+
+| Key | Default | Behavior |
+| --- | --- | --- |
+| `naturalSpawning` | true | Enables rare natural ocean emergence. Manual summon commands and creative spawn eggs are independent of this switch. |
+| `emergenceChance` | 1200 | One-in-N chance per loaded dimension and minute, subject to a suitable loaded ocean location and player availability. |
+| `dimensions` | 0 | List of dimension IDs eligible for natural emergence. |
+| `scale` | 1.0 | Approximately 76 blocks at full standing height; range 0.15–1.5 times nominal size. |
+| `health` | 1024 HP | Displayed maximum health, subject to the native 1.7.10 attribute limit. |
+| `attackDamage` | 48 HP | Base physical attack damage. |
+| `conventionalResistance` | 0.90 | Fraction of conventional damage resisted. Accumulated conventional damage can cause temporary collapse. |
+| `incapacitationThreshold` | 400 | Accumulated temporary injury needed to trigger collapse. |
+| `incapacitationTicks` | 1200 | Ticks before recovery begins (60 seconds at 20 TPS). |
+| `recoveryPerTick` | 0.35 | Temporary injury recovered per quiet tick. |
+| `nuclearDestructionThreshold` | 10000 | Fictional detonation exposure score required from one qualifying nuclear hit for irreversible death. Ordinary injury is independent of this threshold. |
+| `terrainDestruction` | true | Enables body-component contact damage to eligible terrain when `mobGriefing` is enabled. Tile entities, bedrock and protected blocks are excluded, and cancellable Forge break events govern removal. |
+| `blocksPerTick` | 160 | Shared per-dimension contact-block examination budget (0–2048). Zero disables contact processing. |
+| `protectedBlocks` | minecraft:obsidian | Additional protected block registry names. |
+| `parasiteSpawning` | true | Enables shedding of Human-Scale Parasites. |
+| `maximumParasites` | 24 | Maximum number of living associated parasites per Clover, including unloaded survivors. |
+| `parasiteIllness` | true | Enables the fictional progressive condition caused by a confirmed parasite bite wound. |
+| `parasiteIllnessSeconds` | 180 | Duration to terminal illness for a newly infected host, in simulation seconds (20 loaded ticks per second). Saved infections retain their duration. |
+| `parasiteMilkTreatment` | false | Whether milk can clear the bite condition. |
+| `soundVolume` | 1.0 | Creature sound volume multiplier (0–4). |
+| `cameraShake` | true | Enables distance-dependent physical impact shake cues. |
+| `renderDistance` | 384 | Maximum creature rendering/tracking range setting in blocks (96–768). |
+| `animationDetail` | 1.0 | Secondary client animation and geometry detail (0.25–1.0). |
+
+Natural emergence requires `doMobSpawning` and looks for a loaded ocean near a sampled living non-Creative player. A pending encounter and active natural creature identity are saved per dimension. Players can independently disable the render-only camera impulse with `CLOVER_CAMERA_SHAKE` in their client configuration. See [Cloverfield lore and gameplay](gameplay/cloverfield.md), [Cloverfield commands](commands.md#rntclover).
+
 ## Recommended server workflow
 
 1. Start a new server once to generate all configs.

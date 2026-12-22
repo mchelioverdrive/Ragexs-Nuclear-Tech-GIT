@@ -10,6 +10,7 @@ import com.hbm.handler.disease.Infection;
 import com.hbm.handler.disease.Pathogen;
 import com.hbm.handler.disease.Rabies;
 import com.hbm.handler.disease.DeepRootDisease;
+import com.hbm.handler.disease.CloverParasiteIllness;
 import com.hbm.world.gemini.GeminiInfections;
 
 import net.minecraft.command.CommandBase;
@@ -27,7 +28,7 @@ public final class CommandDisease extends CommandBase {
 	@Override public String getCommandName() { return "ntmdisease"; }
 	@Override public int getRequiredPermissionLevel() { return 2; }
 	@Override public String getCommandUsage(ICommandSender sender) {
-		return "/ntmdisease <inspect|clear> <player|entityId> [rabies|deep_root|farm disease ID] | "
+		return "/ntmdisease <inspect|clear> <player|entityId> [rabies|deep_root|clover_parasite|farm disease ID] | "
 				+ "/ntmdisease infect <player|entityId> <deep_root|farm disease ID> | /ntmdisease stage <player|entityId> deep_root "
 				+ "<EXPOSURE|ROOTS|CONTRACTION|BULBS|SPROUTS|TERMINAL>";
 	}
@@ -41,7 +42,8 @@ public final class CommandDisease extends CommandBase {
 			if(args.length != (selectStage ? 4 : 3) || !(DeepRootDisease.ID.equals(args[2]) || infect && farm))
 				throw new WrongUsageException(getCommandUsage(sender));
 		} else if((args.length != 2 && args.length != 3) || !("inspect".equals(args[0]) || "clear".equals(args[0]))
-				|| args.length == 3 && !(Rabies.ID.equals(args[2]) || DeepRootDisease.ID.equals(args[2]) || farm))
+				|| args.length == 3 && !(Rabies.ID.equals(args[2]) || DeepRootDisease.ID.equals(args[2])
+						|| CloverParasiteIllness.ID.equals(args[2]) || farm))
 			throw new WrongUsageException(getCommandUsage(sender));
 		DeepRootDisease.Stage requestedStage = DeepRootDisease.Stage.EXPOSURE;
 		if(selectStage) {
@@ -55,6 +57,18 @@ public final class CommandDisease extends CommandBase {
 		else entity = getPlayer(sender, args[1]);
 		if(!(entity instanceof EntityLivingBase)) throw new WrongUsageException("Target must be a loaded living entity in the sender's dimension, or an online player.");
 		EntityLivingBase host = (EntityLivingBase) entity;
+		if(args.length == 3 && CloverParasiteIllness.ID.equals(args[2])) {
+			if("clear".equals(args[0])) {
+				sender.addChatMessage(new ChatComponentText(DiseaseManager.remove(host, CloverParasiteIllness.ID)
+						? "Parasite bite illness removed. Symptoms expire shortly." : "No parasite bite illness record."));
+			} else {
+				Infection record = DiseaseHost.get(host).infections.get(CloverParasiteIllness.ID);
+				sender.addChatMessage(new ChatComponentText(record == null ? "No parasite bite illness record."
+						: CloverParasiteIllness.ID + ": " + record.stage + ", elapsedTicks=" + CloverParasiteIllness.elapsed(record)
+						+ ", durationTicks=" + CloverParasiteIllness.duration(record) + ", source=" + record.source));
+			}
+			return;
+		}
 		if(farm) {
 			FarmDisease disease = (FarmDisease) requested;
 			String status;
@@ -140,7 +154,10 @@ public final class CommandDisease extends CommandBase {
 			if(debug || diagnostic) {
 				List<String> names = FarmDisease.ids();
 				names.add(0, DeepRootDisease.ID);
-				if(diagnostic) names.add(0, Rabies.ID);
+				if(diagnostic) {
+					names.add(0, Rabies.ID);
+					names.add(1, CloverParasiteIllness.ID);
+				}
 				return getListOfStringsMatchingLastWord(args, names.toArray(new String[names.size()]));
 			}
 		}

@@ -170,6 +170,13 @@ public final class DiseaseEvents {
 		if(blockedWater(event.entityPlayer, event.item)) event.setCanceled(true);
 	}
 
+	@SubscribeEvent
+	public void onDrinkFinish(PlayerUseItemEvent.Finish event) {
+		if(!event.entityPlayer.worldObj.isRemote && event.item != null && event.item.getItem() == Items.milk_bucket
+				&& com.hbm.config.CloverConfig.parasiteMilkTreatment)
+			DiseaseManager.remove(event.entityPlayer, CloverParasiteIllness.ID);
+	}
+
 	@SubscribeEvent(priority = EventPriority.LOWEST)
 	public void onPlayerTick(TickEvent.PlayerTickEvent event) {
 		if(event.phase != TickEvent.Phase.START || !event.player.isUsingItem()
@@ -201,7 +208,8 @@ public final class DiseaseEvents {
 				&& DeepRootDisease.active(event.entityLiving);
 		if(!carrier && !(event.source instanceof BiteDamageSource)
 				&& !(source.getClass() == EntityWolf.class && "mob".equals(event.source.getDamageType()))) return;
-		if(!carrier && DiseaseHost.get(source).infections.isEmpty()) return;
+		if(!carrier && !(source instanceof com.hbm.entity.mob.clover.EntityHumanScaleParasite)
+				&& DiseaseHost.get(source).infections.isEmpty()) return;
 		// Damage attribution alone is not contact: native attack methods can be invoked at arbitrary range.
 		if(carrier ? !GeminiInfections.hasContact(source, event.entityLiving) : !BiteDamageSource.hasContact(source, event.entityLiving)) return;
 		BITES.add(new PendingBite(event, source));

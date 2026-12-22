@@ -151,3 +151,7 @@ New waste tanks are rarer and have submerged concrete overpacks or visibly breac
 2026-12-19 17:36 — Replace handheld flashlight and spray canister visuals
 
 The flashlight, mace, and bear mace now use original 3D models and inventory sprites. The visible and ultraviolet flashlight beams emerge from the new lens. Pocket mace uses a compact teal canister, and bear mace uses a larger orange canister with a guarded trigger.
+
+2026-12-21 22:44 — Add Cloverfield emergence encounters
+
+Clover and the Human-Scale Parasites have original articulated models, positional sound effects, and independent behavior. Clover's component hit regions follow its animated anatomy. Conventional wounds accumulate temporary injuries that can cause incapacitation and recovery, while a sufficiently powerful single nuclear exposure permanently kills Clover through the existing immediate detonation pass. Contact destruction respects terrain protections and a bounded dimension budget. Rare ocean emergence encounters and associated parasite populations persist through world saves, and confirmed parasite bites can cause a progressive configurable fictional illness. Configuration, administrative commands, and a sourced lore dossier document the encounter.

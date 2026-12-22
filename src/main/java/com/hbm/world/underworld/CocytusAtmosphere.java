@@ -202,6 +202,7 @@ public final class CocytusAtmosphere {
 
     /** Called while setting up the world model-view matrix, independent of mouse picking. */
     public static void applyCamera(float partialTicks) {
+        com.hbm.render.entity.mob.CloverImpactClient.applyCamera(partialTicks);
         if(!UnderworldConfig.cocytusShivering || UnderworldConfig.cocytusMaxShake <= 0F
                 || !INSTANCE.active(Minecraft.getMinecraft())) return;
         float regionStrength = INSTANCE.interpolatedStrength(partialTicks);

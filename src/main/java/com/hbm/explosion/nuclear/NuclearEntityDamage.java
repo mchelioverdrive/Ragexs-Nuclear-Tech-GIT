@@ -4,6 +4,8 @@ import java.util.List;
 
 import com.hbm.explosion.ExplosionNukeGeneric;
 import com.hbm.explosion.ExplosionTerrainAccess;
+import com.hbm.entity.mob.clover.EntityClover;
+import com.hbm.entity.mob.clover.CloverPose;
 import com.hbm.lib.ModDamageSource;
 import com.hbm.packet.PacketDispatcher;
 import com.hbm.packet.toclient.AuxParticlePacketNT;
@@ -78,11 +80,19 @@ public final class NuclearEntityDamage {
 		double lowerReach = spec.burstType == BurstType.AIR ? 2D : 1D;
 		double range = Math.max(fireball, Math.max(thermal, blast));
 		double down = Math.max(range, blast * lowerReach);
+		// Clover's root is small and its body can extend far into adjacent chunks.
+		// Evaluate its loaded anatomy once per detonation before any terrain changes.
+		List<EntityClover> giants = world.getEntitiesWithinAABB(EntityClover.class,
+				AxisAlignedBB.getBoundingBox(x-range-150D,y-down-150D,z-range-150D,x+range+150D,y+range+150D,z+range+150D));
+		for(EntityClover giant : giants) {
+			if(giant.isEntityAlive() && !giant.isEntityInvulnerable() && !giant.isPermanentlyDying())
+				applyClover(world,giant,x,y,z,spec,profile,fireball,thermal,blast,lowerReach);
+		}
 		List<EntityLivingBase> entities = world.getEntitiesWithinAABB(EntityLivingBase.class,
 				AxisAlignedBB.getBoundingBox(x - range, y - down, z - range, x + range, y + range, z + range));
 		int effectsSent = 0;
 		for(EntityLivingBase entity : entities) {
-			if(!entity.isEntityAlive() || entity.isEntityInvulnerable()
+			if(entity instanceof EntityClover || !entity.isEntityAlive() || entity.isEntityInvulnerable()
 					|| entity instanceof EntityPlayer && ((EntityPlayer)entity).capabilities.disableDamage) continue;
 
 			AxisAlignedBB box = entity.boundingBox;
@@ -151,6 +161,41 @@ public final class NuclearEntityDamage {
 				}
 			}
 		}
+	}
+
+	/** The score is a fictional, single-event encounter mechanic derived from the existing
+	 * burst profile and local exposure. Ordinary nuclear damage and other entities are unchanged. */
+	private static void applyClover(World world,EntityClover giant,double x,double y,double z,NuclearDetonationSpec spec,
+			NuclearEffectsProfile profile,double fireball,double thermal,double blast,double lowerReach) {
+		CloverPose pose=giant.damagePose();
+		double best=0D;
+		float damage=0F;
+		for(CloverPose.Region region : CloverPose.Region.values()) {
+			double ax=pose.worldX(giant,region.start),ay=pose.worldY(giant,region.start),az=pose.worldZ(giant,region.start);
+			double dx=pose.worldX(giant,region.end)-ax,dy=pose.worldY(giant,region.end)-ay,dz=pose.worldZ(giant,region.end)-az;
+			double lengthSq=dx*dx+dy*dy+dz*dz;
+			double t=lengthSq>0D?MathHelper.clamp_double(((x-ax)*dx+(y-ay)*dy+(z-az)*dz)/lengthSq,0D,1D):0D;
+			double tx=ax+dx*t,ty=ay+dy*t,tz=az+dz*t;
+			double distance=Math.sqrt((tx-x)*(tx-x)+(ty-y)*(ty-y)+(tz-z)*(tz-z));
+			double radius=region.radius*giant.getCreatureScale();
+			if(distance>radius) { double factor=radius/distance; tx+=(x-tx)*factor; ty+=(y-ty)*factor; tz+=(z-tz)*factor; }
+			double near=Math.max(0D,distance-radius);
+			double by=ty-y; double scaledY=by<0D?by/lowerReach:by;
+			double blastSq=(tx-x)*(tx-x)+(tz-z)*(tz-z)+scaledY*scaledY;
+			boolean inBlast=blast>0D && blastSq<blast*blast && (!spec.contained || by<spec.burialDepth);
+			if(near>Math.max(fireball,thermal) && !inBlast) continue;
+			double distanceBlast=Math.sqrt(blastSq),edge=inBlast?1D-blastSq/(blast*blast):0D;
+			double pressure=!inBlast?0D:spec.contained?12D*(1D-distanceBlast/blast):
+					ExplosionNukeGeneric.getOverpressurePsi(distanceBlast/Math.max(1D,profile.moderateBlastRadius))*edge;
+			double pass=transmission(world,x,y,z,tx,ty,tz,inBlast?Math.min(28D,7D+pressure*.45D):0D);
+			double thermalFactor=pass==1D?(near<=fireball?1D:thermal>0D?Math.max(0D,1D-near/thermal)*.5D:0D):0D;
+			double pressureFactor=Math.min(1D,pressure*pass/24D)*edge;
+			best=Math.max(best,Math.max(thermalFactor,pressureFactor));
+			damage=Math.max(damage,(float)Math.max(thermalFactor*120D,pressure*pass*2.5D));
+			if(best>=1D) break;
+		}
+		if(best>0D || damage>0F) giant.nuclearExposure(spec.yieldKt*best,damage);
+		else if(giant.getDistanceSq(x,y,z)<160D*160D) giant.hearDisturbance(x,z,0.5F,true);
 	}
 
 	private static boolean hit(EntityLivingBase entity, DamageSource source, float amount) {

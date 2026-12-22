@@ -350,7 +350,12 @@ public class EntityMappings {
 		id = com.hbm.entity.mob.alien.AlienSpawning.registerEntities(id);
 		registerGeminiEgg(com.hbm.entity.mob.EntityPyramidMummy.class, "pyramid_mummy", 0x8E774F, 0xD7C9A0);
 		EntityRegistry.registerModEntity(com.hbm.entity.mob.EntityPyramidMummy.class, "pyramid_mummy", id++, MainRegistry.instance, 64, 3, true);
-		EntityRegistry.registerModEntity(com.hbm.entity.mob.mythology.EntityCetusPart.class, "cetus_part", id, MainRegistry.instance, 208, 40, false);
+		EntityRegistry.registerModEntity(com.hbm.entity.mob.mythology.EntityCetusPart.class, "cetus_part", id++, MainRegistry.instance, 208, 40, false);
+		registerGeminiEgg(com.hbm.entity.mob.clover.EntityClover.class, "clover", 0x8B9384, 0x5D6258);
+		registerGeminiEgg(com.hbm.entity.mob.clover.EntityHumanScaleParasite.class, "human_scale_parasite", 0x292A25, 0x8F5E48);
+		EntityRegistry.registerModEntity(com.hbm.entity.mob.clover.EntityClover.class, "clover", id++, MainRegistry.instance, com.hbm.config.CloverConfig.renderDistance, 2, false);
+		EntityRegistry.registerModEntity(com.hbm.entity.mob.clover.EntityCloverPart.class, "clover_part", id++, MainRegistry.instance, com.hbm.config.CloverConfig.renderDistance, 3, false);
+		EntityRegistry.registerModEntity(com.hbm.entity.mob.clover.EntityHumanScaleParasite.class, "human_scale_parasite", id, MainRegistry.instance, 96, 2, true);
 	}
 
 	private static final java.util.Set<Class<?>> GEMINI_ENTITIES = new java.util.HashSet<Class<?>>();

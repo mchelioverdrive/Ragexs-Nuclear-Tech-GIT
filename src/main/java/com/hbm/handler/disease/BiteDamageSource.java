@@ -12,7 +12,7 @@ public final class BiteDamageSource extends EntityDamageSource {
 	public BiteDamageSource(EntityLivingBase source) { super("mob", source); }
 
 	/** The attack and wound event use the same body-to-body reach and unobstructed contact test. */
-	static boolean hasContact(EntityLivingBase source, EntityLivingBase victim) {
+	public static boolean hasContact(EntityLivingBase source, EntityLivingBase victim) {
 		if(source.worldObj != victim.worldObj) return false;
 		AxisAlignedBB a = source.boundingBox, b = victim.boundingBox;
 		double sx = MathHelper.clamp_double((b.minX + b.maxX) / 2D, a.minX, a.maxX);

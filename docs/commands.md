@@ -93,6 +93,22 @@ Times and cooldowns are **ticks**, with 20 ticks per second at 20 TPS. For examp
 
 Player names target online players; numeric entity IDs target loaded living entities in the sender's dimension (the overworld for the server console). The command does not load chunks. See [rabies configuration](configuration.md#rabies) for host rules, timing and persistence.
 
+### `/rntclover`
+
+Operator permission level 2. Commands act in the sender's dimension and require already-loaded destination coordinates. Manual spawning is independent of the natural emergence setting.
+
+```text
+/rntclover spawn [x y z]
+/rntclover emerge [x z]
+/rntclover remove <entityID>
+```
+
+- `spawn` manually summons Clover at the specified location, or at the sender's coordinates, and reports the new entity ID.
+- `emerge` begins the ocean emergence sequence at the specified horizontal coordinates, or at the sender's horizontal position. The target must be a loaded ocean location with water. The command schedules underwater disturbances and subsequent creature admission, provided another emergence is not pending or active in that dimension.
+- `remove` administratively removes the loaded Clover with the given numeric entity ID in the sender's dimension.
+
+Creative spawn eggs for Clover and the Human-Scale Parasite are also available. For the bite condition, operators can use `/ntmdisease inspect <player|entityId> clover_parasite` to report the saved stage, elapsed ticks and duration, or `/ntmdisease clear <player|entityId> clover_parasite` to clear it. See [Cloverfield configuration](configuration.md#cloverfield).
+
 ### `/rntachievement list|unlock`
 
 Lists RNT achievement IDs or unlocks one for an online player. Requires operator permission level 2; the server console can use it.

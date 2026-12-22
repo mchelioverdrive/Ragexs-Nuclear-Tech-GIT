@@ -18,6 +18,7 @@ public final class DiseaseManager {
 	static {
 		register(new Rabies());
 		register(new DeepRootDisease());
+		register(new CloverParasiteIllness());
 		register(new com.hbm.world.underworld.UnderworldAffliction());
 		FarmDisease.registerAll();
 	}
@@ -95,6 +96,8 @@ public final class DiseaseManager {
 
 	public static void bitten(EntityLivingBase source, EntityLivingBase target) {
 		if(source.worldObj.isRemote || !target.isEntityAlive()) return;
+		if(source instanceof com.hbm.entity.mob.clover.EntityHumanScaleParasite)
+			infect(target, pathogen(CloverParasiteIllness.ID), "bite:" + source.getUniqueID(), "Human-Scale Parasite");
 		long now = now(source);
 		boolean rabiesBite = false;
 		for(Infection infection : DiseaseHost.get(source).infections.values()) {

@@ -1024,6 +1024,7 @@ public class MainRegistry {
 
 		// Entity queries must reach the Giant Ghast's roof even across a vertical chunk section boundary.
 		World.MAX_ENTITY_RADIUS = Math.max(World.MAX_ENTITY_RADIUS, com.hbm.entity.mob.giantghast.EntityGiantGhast.ROOF);
+		World.MAX_ENTITY_RADIUS = Math.max(World.MAX_ENTITY_RADIUS, 16F * com.hbm.config.CloverConfig.scale);
 
 		MinecraftForge.EVENT_BUS.register(new SchistStratum()); //DecorateBiomeEvent.Pre
 		//MinecraftForge.EVENT_BUS.register(new DeepLayer()); //DecorateBiomeEvent.Pre
@@ -1151,6 +1152,9 @@ public class MainRegistry {
 		com.hbm.entity.mob.colossus.ColossusEvents colossusEvents = new com.hbm.entity.mob.colossus.ColossusEvents();
 		MinecraftForge.EVENT_BUS.register(colossusEvents);
 		FMLCommonHandler.instance().bus().register(colossusEvents);
+		com.hbm.entity.mob.clover.CloverEvents cloverEvents = new com.hbm.entity.mob.clover.CloverEvents();
+		MinecraftForge.EVENT_BUS.register(cloverEvents);
+		FMLCommonHandler.instance().bus().register(cloverEvents);
 		com.hbm.entity.mob.giantenderman.GiantEndermanEvents giantEndermanEvents = new com.hbm.entity.mob.giantenderman.GiantEndermanEvents();
 		MinecraftForge.EVENT_BUS.register(giantEndermanEvents);
 		FMLCommonHandler.instance().bus().register(giantEndermanEvents);
@@ -1236,6 +1240,7 @@ public class MainRegistry {
 		event.registerServerCommand(new com.hbm.commands.CommandWitherStormBypass());
 		event.registerServerCommand(new com.hbm.commands.CommandBossProgression());
 		event.registerServerCommand(new com.hbm.commands.CommandColossus());
+		event.registerServerCommand(new com.hbm.commands.CommandClover());
 		event.registerServerCommand(new com.hbm.commands.CommandGiantGhast());
 
 		event.registerServerCommand(new com.hbm.commands.CommandGiantEnderman());
@@ -1330,6 +1335,7 @@ public class MainRegistry {
 		EuropaLankConfig.settings = new EuropaLankConfig.Values(config);
 		com.hbm.config.WitherStormConfig.loadFromConfig(config);
 		com.hbm.config.ColossusConfig.loadFromConfig(config);
+		com.hbm.config.CloverConfig.loadFromConfig(config);
 		com.hbm.config.BossProgressionConfig.settings = new com.hbm.config.BossProgressionConfig.Values(config);
 		com.hbm.config.GiantGhastConfig.loadFromConfig(config);
 

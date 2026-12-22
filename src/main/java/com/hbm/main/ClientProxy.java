@@ -863,6 +863,9 @@ public class ClientProxy extends ServerProxy {
 		//RenderingRegistry.registerEntityRenderingHandler(EntityMaskMan.class, new RenderMaskMan());
 		RenderingRegistry.registerEntityRenderingHandler(EntityBOTPrimeHead.class, new RenderWormHead());
 		RenderingRegistry.registerEntityRenderingHandler(com.hbm.entity.mob.witherstorm.EntityWitherStorm.class, new com.hbm.render.entity.mob.RenderWitherStorm());
+		RenderingRegistry.registerEntityRenderingHandler(com.hbm.entity.mob.clover.EntityClover.class, new com.hbm.render.entity.mob.RenderClover());
+		RenderingRegistry.registerEntityRenderingHandler(com.hbm.entity.mob.clover.EntityCloverPart.class, new com.hbm.render.entity.mob.RenderCloverPart());
+		RenderingRegistry.registerEntityRenderingHandler(com.hbm.entity.mob.clover.EntityHumanScaleParasite.class, new com.hbm.render.entity.mob.RenderHumanScaleParasite());
 		RenderingRegistry.registerEntityRenderingHandler(com.hbm.entity.mob.colossus.EntityPrismarineColossus.class, new com.hbm.render.entity.mob.RenderPrismarineColossus());
 		RenderingRegistry.registerEntityRenderingHandler(com.hbm.entity.mob.giantghast.EntityGiantGhast.class, new com.hbm.render.entity.mob.RenderGiantGhast());
 		RenderingRegistry.registerEntityRenderingHandler(com.hbm.entity.mob.giantenderman.EntityGiantEnderman.class, new com.hbm.render.entity.mob.RenderGiantEnderman());
@@ -1333,6 +1336,16 @@ public class ClientProxy extends ServerProxy {
 		}
 
 		if("vanillaburst".equals(type)) {
+			if(data.getBoolean("cloverImpact")) {
+				com.hbm.render.entity.mob.CloverImpactClient.receive(x,y,z,data.getFloat("cloverShake"));
+				Entity viewer=Minecraft.getMinecraft().renderViewEntity;
+				if(viewer==null || viewer.getDistanceSq(x,y,z)>96D*96D || Minecraft.getMinecraft().gameSettings.particleSetting==2) return;
+				if(Minecraft.getMinecraft().gameSettings.particleSetting==1) data.setInteger("count",data.getInteger("count")/2);
+				if("splash".equals(data.getString("mode"))) {
+					for(int i=0;i<data.getInteger("count");i++) world.spawnParticle("splash",x+rand.nextGaussian()*2D,y,z+rand.nextGaussian()*2D,0D,0.4D,0D);
+					return;
+				}
+			}
 
 			double motion = data.getDouble("motion");
 
