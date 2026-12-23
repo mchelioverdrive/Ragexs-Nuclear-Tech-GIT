@@ -155,3 +155,7 @@ The flashlight, mace, and bear mace now use original 3D models and inventory spr
 2026-12-21 22:44 — Add Cloverfield emergence encounters
 
 Clover and the Human-Scale Parasites have original articulated models, positional sound effects, and independent behavior. Clover's component hit regions follow its animated anatomy. Conventional wounds accumulate temporary injuries that can cause incapacitation and recovery, while a sufficiently powerful single nuclear exposure permanently kills Clover through the existing immediate detonation pass. Contact destruction respects terrain protections and a bounded dimension budget. Rare ocean emergence encounters and associated parasite populations persist through world saves, and confirmed parasite bites can cause a progressive configurable fictional illness. Configuration, administrative commands, and a sourced lore dossier document the encounter.
+
+2026-12-22 21:58 — Simplify woodchipper occupant activation
+
+One right-click finds and secures a restrained or incapacitated occupant near the hopper and begins processing when sufficient power is available. All faces accept RTM power connections, including adjacent energy storage. Occupant processing ignores redstone, pauses when power runs short, and resets after the occupant dies. Automatic material processing retains its recipes and redstone pause. Activation messages identify the failed condition, and the inventory shows when an active occupant is waiting for power.

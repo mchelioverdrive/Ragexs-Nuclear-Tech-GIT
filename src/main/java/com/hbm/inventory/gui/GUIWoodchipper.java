@@ -18,7 +18,7 @@ public final class GUIWoodchipper extends GuiContainer {
 
     @Override protected void drawGuiContainerForegroundLayer(int x, int y) {
         fontRendererObj.drawString(I18n.format("container.woodchipper"), 8, 7, 0xFFFFFF);
-        String status = tile.active ? "woodchipper.status.entity" : tile.captive != null ? "woodchipper.status.held"
+        String status = tile.awaitingPower() ? "woodchipper.status.waiting_power" : tile.active ? "woodchipper.status.entity" : tile.captive != null ? "woodchipper.status.held"
                 : tile.cuttingWood() ? "woodchipper.status.material" : "woodchipper.status.idle";
         fontRendererObj.drawString(I18n.format(status), 8, 20, 0xCCD3D5);
         fontRendererObj.drawString(I18n.format("woodchipper.energy", tile.energyQuanta, tile.displayedCapacity()), 8, 54, 0xFFFFFF);
