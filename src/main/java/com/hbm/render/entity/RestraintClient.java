@@ -3,13 +3,16 @@ package com.hbm.render.entity;
 import java.lang.reflect.Field;
 import java.nio.DoubleBuffer;
 import java.util.ArrayDeque;
+import java.util.ArrayList;
 import java.util.Deque;
 import java.util.HashMap;
 import java.util.Iterator;
+import java.util.List;
 import java.util.Map;
 import com.hbm.blocks.machine.BlockRestraintDevice.Kind;
 import com.hbm.handler.restraint.RestraintState;
 import com.hbm.handler.restraint.Restraints;
+import com.hbm.handler.restraint.WoodchipperAnimal;
 import com.hbm.handler.restraint.WoodchipperStage;
 import com.hbm.packet.PacketDispatcher;
 import com.hbm.packet.toserver.RestraintInputPacket;
@@ -32,6 +35,8 @@ import net.minecraft.client.renderer.entity.RendererLivingEntity;
 import net.minecraft.client.settings.GameSettings;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
+import net.minecraft.entity.passive.EntityHorse;
+import net.minecraft.entity.passive.EntityOcelot;
 import net.minecraft.entity.passive.EntityVillager;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
@@ -104,6 +109,8 @@ public final class RestraintClient {
         EntityLivingBase entity;
         ModelBiped model;
         ModelVillager villager;
+        List<ModelRenderer> hidden;
+        float pitch, previousPitch;
         boolean leftArm, rightArm, leftLeg, rightLeg, chair, cross, wheel;
         float limb, previousLimb, swing;
         boolean intake, body, torsoProcessed, armsProcessed;
@@ -286,7 +293,14 @@ public final class RestraintClient {
             }
         }
         ModelBase model = (ModelBase) MAIN_MODEL.get(event.renderer);
-        // Arbitrary non-biped renderers retain their native model; no unsafe limb assumptions.
+        if(device instanceof TileEntityWoodchipper) {
+            TileEntityWoodchipper chipper = (TileEntityWoodchipper) device;
+            WoodchipperAnimal animal = WoodchipperAnimal.of(event.entity);
+            if(animal != null && chipper.holdsIntake(event.entity)) {
+                animalIntake(event, model, chipper, animal);
+                return;
+            }
+        }
         if(!(model instanceof ModelBiped) && !(model instanceof ModelVillager)) return;
         Frame frame = new Frame(); frame.entity = event.entity; frame.limb = event.entity.limbSwingAmount;
         frame.previousLimb = event.entity.prevLimbSwingAmount;
@@ -325,7 +339,7 @@ public final class RestraintClient {
         if(state.device || state.incapacitated()) event.entity.limbSwingAmount = 0;
         if(event.entity instanceof EntityVillager && device instanceof TileEntityWoodchipper) {
             TileEntityWoodchipper chipper = (TileEntityWoodchipper) device;
-            if(chipper.holdsVillager((EntityVillager) event.entity)) {
+            if(chipper.holdsIntake(event.entity)) {
                 intake(event, frame, chipper);
                 if(frame.villager != null && chipper.processingOccupant(event.entity)) struggle(event, chipper);
             }
@@ -333,7 +347,59 @@ public final class RestraintClient {
         frames.push(frame);
     }
 
-    private void intake(RenderLivingEvent.Pre event, Frame frame, TileEntityWoodchipper chipper) {
+    private void animalIntake(RenderLivingEvent.Pre event, ModelBase model, TileEntityWoodchipper chipper,
+            WoodchipperAnimal animal) throws IllegalAccessException {
+        EntityLivingBase entity = event.entity;
+        Frame frame = new Frame();
+        frame.entity = entity;
+        frame.limb = entity.limbSwingAmount;
+        frame.previousLimb = entity.prevLimbSwingAmount;
+        frame.swing = entity.limbSwing;
+        frame.pitch = entity.rotationPitch;
+        frame.previousPitch = entity.prevRotationPitch;
+        frame.hidden = new ArrayList<>();
+        float depth = chipper.intakeFraction(renderPartial);
+        WoodchipperModel.hide(event.renderer, model, entity, animal, depth, frame.hidden);
+        GL11.glPushMatrix();
+        alignIntake(event, frame, chipper);
+        // The native bat model floats above its origin. Horses extend above the collision box.
+        float height = entity.height;
+        float feet = 0.008F;
+        if(animal == WoodchipperAnimal.BAT) {
+            height = 0.66F;
+            feet = 0.19F;
+        } else if(animal == WoodchipperAnimal.HORSE) {
+            height *= 1.35F;
+            int type = ((EntityHorse) entity).getHorseType();
+            if(type == 1) height *= 0.87F;
+            else if(type == 2) height *= 0.92F;
+        } else if(entity instanceof EntityOcelot && ((EntityOcelot) entity).isTamed()) {
+            height *= 0.8F;
+        } else if(animal == WoodchipperAnimal.BIRD) {
+            height *= 1.15F;
+        }
+        GL11.glTranslatef(0F, -feet - depth * height, 0F);
+        float time = depth * animal.period(entity) * 4F;
+        float size = WoodchipperAnimal.size(entity);
+        boolean powered = chipper.processingOccupant(entity);
+        float pulse = powered ? chipper.grindImpulse(renderPartial) : 0F;
+        float strength = powered ? (1F - depth) * (0.65F + 0.35F * pulse) : 0F;
+        float shake = MathHelper.sin(time * 1.62F) + 0.46F * MathHelper.sin(time * 2.43F);
+        float sway = MathHelper.sin(time * 0.72F + MathHelper.sin(time * 0.31F));
+        GL11.glTranslated(event.x, event.y, event.z);
+        GL11.glRotatef(chipper.yaw(), 0, 1, 0);
+        GL11.glTranslatef(0.031F * size * strength * shake, 0F, 0.018F * size * strength * sway);
+        GL11.glRotatef(3.5F * strength * sway, 0, 0, 1);
+        GL11.glRotatef(4F * strength * shake, 1, 0, 0);
+        GL11.glRotatef(-chipper.yaw(), 0, 1, 0);
+        GL11.glTranslated(-event.x, -event.y, -event.z);
+        entity.prevRotationPitch = entity.rotationPitch = 9F * strength * sway;
+        entity.prevLimbSwingAmount = entity.limbSwingAmount = 0.58F * strength;
+        entity.limbSwing = (time * 1.85F + shake) / (entity.isChild() ? 3F : 1F);
+        frames.push(frame);
+    }
+
+    private void alignIntake(RenderLivingEvent.Pre event, Frame frame, TileEntityWoodchipper chipper) {
         EntityLivingBase entity = event.entity;
         frame.intake = true;
         frame.yaw = entity.renderYawOffset;
@@ -349,6 +415,11 @@ public final class RestraintClient {
         hopperPlane.put(0).put(1).put(0).put(-event.y).flip();
         GL11.glClipPlane(GL11.GL_CLIP_PLANE0, hopperPlane);
         GL11.glEnable(GL11.GL_CLIP_PLANE0);
+    }
+
+    private void intake(RenderLivingEvent.Pre event, Frame frame, TileEntityWoodchipper chipper) {
+        alignIntake(event, frame, chipper);
+        EntityLivingBase entity = event.entity;
         // ModelVillager spans 24 pixels below the neck and 10 above it, at RenderVillager's native scale.
         float depth = chipper.intakeFraction(renderPartial);
         float pixel = WoodchipperStage.VILLAGER_SCALE / 16F * (entity.isChild() ? WoodchipperStage.BABY_SCALE : 1F);
@@ -389,7 +460,15 @@ public final class RestraintClient {
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public void after(RenderLivingEvent.Post event) {
         if(frames.isEmpty() || frames.peek().entity != event.entity) return;
-        Frame frame = frames.pop(); RestraintState s = RestraintState.get(event.entity);
+        Frame frame = frames.pop();
+        if(frame.hidden != null) {
+            for(ModelRenderer part : frame.hidden) part.showModel = true;
+            event.entity.rotationPitch = frame.pitch;
+            event.entity.prevRotationPitch = frame.previousPitch;
+            restoreIntake(event.entity, frame);
+            return;
+        }
+        RestraintState s = RestraintState.get(event.entity);
         GL11.glPushAttrib(GL11.GL_ENABLE_BIT | GL11.GL_CURRENT_BIT);
         GL11.glPushMatrix();
         GL11.glTranslated(event.x, event.y, event.z); GL11.glRotatef(-event.entity.renderYawOffset, 0, 1, 0);
@@ -415,15 +494,19 @@ public final class RestraintClient {
             frame.villager.villagerArms.showModel = frame.leftArm;
             frame.villager.leftVillagerLeg.showModel = frame.leftLeg; frame.villager.rightVillagerLeg.showModel = frame.rightLeg;
         }
-        event.entity.limbSwingAmount = frame.limb;
-        event.entity.prevLimbSwingAmount = frame.previousLimb;
-        event.entity.limbSwing = frame.swing;
         if(frame.held != null) event.entity.setCurrentItemOrArmor(0, frame.held);
+        restoreIntake(event.entity, frame);
+    }
+
+    private void restoreIntake(EntityLivingBase entity, Frame frame) {
+        entity.limbSwingAmount = frame.limb;
+        entity.prevLimbSwingAmount = frame.previousLimb;
+        entity.limbSwing = frame.swing;
         if(frame.intake) {
-            event.entity.renderYawOffset = frame.yaw;
-            event.entity.prevRenderYawOffset = frame.previousYaw;
-            event.entity.rotationYawHead = frame.headYaw;
-            event.entity.prevRotationYawHead = frame.previousHeadYaw;
+            entity.renderYawOffset = frame.yaw;
+            entity.prevRenderYawOffset = frame.previousYaw;
+            entity.rotationYawHead = frame.headYaw;
+            entity.prevRotationYawHead = frame.previousHeadYaw;
             GL11.glPopAttrib();
         }
         GL11.glPopMatrix();

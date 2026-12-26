@@ -304,9 +304,9 @@ The `worldgen.structures.scattered.meatprocessingfacility` category controls nat
 | `woodchipperProcessingParticles` | `true` | Boolean. Controls wood chips and occupant hit and death effects. |
 | `woodchipperVillagerFleshItem` | `hbm:item.flesh` | Forge item registry name for raw villager flesh. Set this to a registered Just Enough Flesh item to use it instead. Missing items fall back to RTM Flesh. |
 | `woodchipperGoreIntensity` | 1 | 0–4. Scales spray, small fragments and decals. Zero disables occupant effects. |
-| `woodchipperMaxParticlesPerEvent` | 128 | 0–128. The lower of this and the shared event limit applies. Villager stages take one slot for the torso or head and two for each pair of limbs. Other supported humanoids require six slots for the full set. |
+| `woodchipperMaxParticlesPerEvent` | 128 | 0–128. The lower of this and the shared event limit applies. Each detached part uses one slot. Villager stages take one slot for the torso or head and two for each pair of limbs. Other supported humanoids require six slots for the full set. |
 | `woodchipperFragmentLifetime` | 100 | 1–600 client ticks for ejected body parts. |
-| `woodchipperEntityDamage` | 6 | 0–100 health points per strike. Strikes occur every 20 powered ticks, or every 16 for baby villagers. Zero disables damage. |
+| `woodchipperEntityDamage` | 6 | 0–100 health points per strike. Strikes occur every 20 powered ticks, every 16 for baby villagers and every 14–28 for animals depending on size. Zero disables damage. |
 
 At the default rate of 100 HE/t, the woodchipper draws 1 kW and stores up to 5 kJ. It accepts power from any face, through RTM cables or directly adjacent energy storage supplying power. Feed wood from above and extract biomass from the sides or bottom. A redstone signal pauses material processing. Occupant processing starts with a right-click near an eligible restrained occupant and pauses automatically during a power shortage. Material work also pauses without sufficient power or room for the full output. Progress is saved with the current input. Replacing it with a different item resets progress.
 
@@ -325,7 +325,7 @@ All of these visual settings are in `equipment.restraints.executioneffects` and 
 | `particleIntensityMultiplier` | `1.0` | 0–4. Scales particle and mark counts. Zero disables emission. |
 | `maxParticlesPerEvent` | `128` | 0–128. Each client also limits the total from all devices to 128 particles per tick and carries excess emissions into subsequent ticks. |
 | `maxActiveDecalsPerClient` | `512` | 0–512. The oldest mark expires first when the limit is reached. |
-| `bloodDecalLifetime` | `2400` | 1–7,200 client ticks. Marks fade during the last 400 ticks or final quarter of their lifetime, whichever is shorter. Removing the supporting block clears the mark. |
+| `bloodDecalLifetime` | `2400` | 1–7,200 client ticks. Woodchipper marks last 590–610 ticks or the configured limit, whichever is shorter. They fade over the final 4/15 of that time. Other marks fade during the last 400 ticks or final quarter of their lifetime, whichever is shorter. Removing the supporting block clears the mark. |
 | `maxEffectRenderingDistance` | `64` | 1–128 blocks. Limits server delivery and client visibility of the effect. |
 | `nonBiologicalEntityTypes` | `[]` | Additional vanilla entity names or Forge names such as `modid:entityName` that produce no blood or biological debris. |
 

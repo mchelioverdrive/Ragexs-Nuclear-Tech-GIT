@@ -96,11 +96,13 @@ public final class Restraints {
 
     private static boolean compatible(EntityLivingBase e, boolean allowBosses, boolean woodchipper) {
         boolean babyVillager = woodchipper && e instanceof EntityVillager && e.isChild();
-        if(!RestraintConfig.enabled || !e.isEntityAlive() || !allowBosses && e instanceof IBossDisplayData
-                || e.width > 0.95F || e.height > 2.5F
-                || !babyVillager && (e.width < 0.35F || e.height < 1.3F)) return false;
+        if(!RestraintConfig.enabled || !e.isEntityAlive() || !allowBosses && e instanceof IBossDisplayData) return false;
         String name = EntityList.getEntityString(e);
         if(RestraintConfig.excluded.contains(name)) return false;
+        if(woodchipper && WoodchipperAnimal.of(e) != null)
+            return e.width > 0F && e.width <= 1.5F && e.height > 0F && e.height <= 2.5F;
+        if(e.width > 0.95F || e.height > 2.5F
+                || !babyVillager && (e.width < 0.35F || e.height < 1.3F)) return false;
         if(e instanceof EntityPlayer) return RestraintConfig.players;
         return e instanceof IBossDisplayData || e instanceof EntityVillager || e instanceof EntityZombie || e instanceof EntitySkeleton
                 || RestraintConfig.humanoids.contains(name)
@@ -460,9 +462,9 @@ public final class Restraints {
                 || held.getItem() == ModItems.tranquilizer_syringe || held.getItem() == ModItems.taser);
     }
 
-    // Allow the cuffs and escort controls needed to bring a baby villager to the hopper.
+    // Woodchipper-only captives can be cuffed and escorted without widening other devices' eligibility.
     private static boolean canHandle(EntityLivingBase target, ItemStack held) {
-        return compatible(target) || target instanceof EntityVillager && target.isChild()
+        return compatible(target) || (target instanceof EntityVillager && target.isChild() || WoodchipperAnimal.of(target) != null)
                 && (held == null || held.getItem() == Items.lead || held.getItem() == ModItems.handcuffs)
                 && TileEntityWoodchipper.entitiesEnabled() && compatibleWithWoodchipper(target, false);
     }

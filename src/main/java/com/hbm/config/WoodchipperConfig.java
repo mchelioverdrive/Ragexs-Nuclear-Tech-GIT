@@ -40,9 +40,9 @@ public final class WoodchipperConfig {
                     ExecutionEffectsConfig.PARTICLE_LIMIT, 64, migrate,
                     "Maximum particles per occupant burst, including limb fragments. The shared execution limit also applies.");
             fragmentTicks = config.getInt("woodchipperFragmentLifetime", CATEGORY, 100, 1, MAX_FRAGMENT_TICKS,
-                    "Lifetime of cosmetic humanoid body parts in client ticks.");
+                    "Lifetime of detached body parts in client ticks.");
             double configuredDamage = config.get(CATEGORY, "woodchipperEntityDamage", 6D,
-                    "Damage in health points per 20 powered ticks of entity processing.", 0D, 100D).getDouble(6D);
+                    "Damage in health points per strike. Animals take 14 to 28 powered ticks per strike depending on size.", 0D, 100D).getDouble(6D);
             damage = Double.isFinite(configuredDamage) ? (float) Math.max(0D, Math.min(100D, configuredDamage)) : 6F;
         }
     }

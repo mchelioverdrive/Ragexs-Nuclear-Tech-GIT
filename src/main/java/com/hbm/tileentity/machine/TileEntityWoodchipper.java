@@ -11,6 +11,7 @@ import com.hbm.handler.restraint.ExecutionDeviceEffects.Cue;
 import com.hbm.handler.restraint.RestraintState;
 import com.hbm.handler.restraint.Restraints;
 import com.hbm.handler.restraint.VillagerFlesh;
+import com.hbm.handler.restraint.WoodchipperAnimal;
 import com.hbm.handler.restraint.WoodchipperStage;
 import com.hbm.inventory.container.ContainerWoodchipper;
 import com.hbm.inventory.gui.GUIWoodchipper;
@@ -26,8 +27,7 @@ import io.netty.buffer.ByteBuf;
 import net.minecraft.block.Block;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
-import net.minecraft.entity.passive.EntityHorse;
-import net.minecraft.entity.passive.EntityPig;
+import net.minecraft.entity.passive.EntityBat;
 import net.minecraft.entity.passive.EntityVillager;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.init.Blocks;
@@ -48,9 +48,11 @@ public final class TileEntityWoodchipper extends TileEntityRestraintDevice imple
     private static final String WOOD_CHIPS = "blockcrack_" + Block.getIdFromBlock(Blocks.planks) + "_0";
     private int progress;
     private int nextGrind, nextSpray, lastGrind;
+    private WoodchipperAnimal animal;
+    private static final String ANIMAL_CUT = "hbmWoodchipperCut";
     // Mob UUIDs differ between server and client in 1.7.10. Match the render target by runtime ID.
     private int processingEntityId = -1;
-    private boolean firstGrindEmitted, processingStrike, finishedVillager;
+    private boolean firstGrindEmitted, processingStrike, finishedIntake;
     private float intake, intakeStep;
     private float previousIntake, clientIntake;
     private int ticksSinceSync;
@@ -90,8 +92,7 @@ public final class TileEntityWoodchipper extends TileEntityRestraintDevice imple
     @Override protected boolean isOccupantCompatible(EntityLivingBase occupant) {
         Values settings = WoodchipperConfig.settings;
         return entitiesEnabled(settings) && Restraints.compatibleWithWoodchipper(occupant, settings.bosses)
-                && occupant.ridingEntity == null && occupant.riddenByEntity == null && !(occupant instanceof EntityHorse)
-                && !(occupant instanceof EntityPig && ((EntityPig) occupant).getSaddled())
+                && occupant.ridingEntity == null && occupant.riddenByEntity == null
                 && (!(occupant instanceof EntityPlayer) || settings.players);
     }
 
@@ -196,7 +197,8 @@ public final class TileEntityWoodchipper extends TileEntityRestraintDevice imple
 
     private void resetIntake() {
         processingEntityId = -1;
-        finishedVillager = false;
+        animal = null;
+        finishedIntake = false;
         firstGrindEmitted = false;
         intake = intakeStep = previousIntake = clientIntake = 0F;
         ticksSinceSync = 0;
@@ -235,6 +237,13 @@ public final class TileEntityWoodchipper extends TileEntityRestraintDevice imple
             EntityLivingBase occupant = trackOccupant();
             if(occupant != null && processingEntityId != occupant.getEntityId()) {
                 processingEntityId = occupant.getEntityId();
+                animal = WoodchipperAnimal.of(occupant);
+                if(animal != null) {
+                    // A released animal can be captured again, even by another machine.
+                    float cut = occupant.getEntityData().getFloat(ANIMAL_CUT);
+                    if(cut > intake && cut < 1F) intake = cut;
+                    if(occupant instanceof EntityBat) ((EntityBat) occupant).setIsBatHanging(false);
+                }
                 markNetworkDirty();
             }
             if(!entitiesEnabled(settings) || occupant != null && !isOccupantCompatible(occupant)) release(true);
@@ -259,19 +268,20 @@ public final class TileEntityWoodchipper extends TileEntityRestraintDevice imple
         setStoredEnergyQuanta(energyQuanta - settings.energyPerTick);
         if(++cycle == 1) {
             // Keep the strike clock stable if the villager grows up during a cycle.
-            hitPeriod = occupant instanceof EntityVillager && occupant.isChild() ? WoodchipperStage.BABY_PERIOD : WoodchipperStage.ADULT_PERIOD;
+            hitPeriod = animal != null ? animal.period(occupant)
+                    : occupant instanceof EntityVillager && occupant.isChild() ? WoodchipperStage.BABY_PERIOD : WoodchipperStage.ADULT_PERIOD;
             // A resumed baby intake has already made contact, even after a chunk reload.
-            if(hitPeriod == WoodchipperStage.BABY_PERIOD && intake > 0F) firstGrindEmitted = true;
+            if(animal == null && hitPeriod == WoodchipperStage.BABY_PERIOD && intake > 0F) firstGrindEmitted = true;
             nextGrind = grindTick(4);
             nextSpray = 1;
             lastGrind = 0;
             // Recalculate the remaining travel at each strike. Damage can change during processing.
-            if(occupant instanceof EntityVillager && settings.damage > 0F) {
+            if((animal != null || occupant instanceof EntityVillager) && settings.damage > 0F) {
                 float hits = Math.max(1F, MathHelper.ceiling_float_int(occupant.getHealth() / settings.damage));
                 intakeStep = (1F - intake) / (hits * hitPeriod);
             } else intakeStep = 0F;
         }
-        boolean baby = hitPeriod == WoodchipperStage.BABY_PERIOD;
+        boolean baby = animal == null && hitPeriod == WoodchipperStage.BABY_PERIOD;
         boolean cut = cycle < hitPeriod && intakeStep > 0F && advanceIntake(occupant, settings);
         // A stage burst already supplies the spray and crunch on a coincident grind tick.
         boolean burst = settings.particles && (!baby || intakeStep > 0F && !cut);
@@ -291,12 +301,20 @@ public final class TileEntityWoodchipper extends TileEntityRestraintDevice imple
             // A resisted strike must leave a visible occupant, even after repeated attempts.
             if(occupant.getHealth() >= health) intakeStep = 0F;
         } else if(cycle == nextGrind) {
-            boolean first = cycle < 10;
+            boolean first = lastGrind == 0;
             lastGrind = cycle;
             nextGrind = first ? grindTick(12) : hitPeriod;
             nextSpray = cycle + 2;
             playMachineSound("hbm:block.woodchipperGrind", 1.15F, 0.85F);
-            if(!baby || !cut) playMachineSound("hbm:block.woodchipperCrunch", 0.85F, 0.95F);
+            if(!cut || !baby && animal == null) playMachineSound("hbm:block.woodchipperCrunch", 0.85F, 0.95F);
+            if(animal != null && intakeStep > 0F && (first || hitPeriod >= 20 && worldObj.rand.nextBoolean())) {
+                String voice = WoodchipperAnimal.distress(occupant);
+                if(voice != null) {
+                    float pitch = (occupant.isChild() ? 1.35F : 1F) + (1F - WoodchipperAnimal.size(occupant)) * 0.18F;
+                    pitch += worldObj.rand.nextFloat() * 0.16F;
+                    playMachineSound(voice, 1.15F + worldObj.rand.nextFloat() * 0.25F, pitch);
+                }
+            }
             if(first && occupant instanceof EntityVillager) playMachineSound("mob.villager.hit", 1.1F, 1.16F);
             if(burst) {
                 boolean firstBurst = first && !firstGrindEmitted;
@@ -317,10 +335,11 @@ public final class TileEntityWoodchipper extends TileEntityRestraintDevice imple
     private boolean advanceIntake(EntityLivingBase occupant, Values settings) {
         // Keep the crown above the lip until the death hook accepts the final strike.
         float target = Math.min(1F - intakeStep, intake + intakeStep);
-        WoodchipperStage next = WoodchipperStage.next(intake);
-        boolean cut = next != WoodchipperStage.HEAD && next.reached(target);
+        WoodchipperStage next = nextStage(intake);
+        boolean cut = next != WoodchipperStage.HEAD && target >= stageDepth(next);
         if(cut) {
-            intake = next.depth;
+            intake = stageDepth(next);
+            if(animal != null) occupant.getEntityData().setFloat(ANIMAL_CUT, intake);
             // Publish the cut before its burst, even between the regular four-tick updates.
             networkPackNTIfDirty(64);
             emitStage(next, occupant, settings);
@@ -329,8 +348,16 @@ public final class TileEntityWoodchipper extends TileEntityRestraintDevice imple
         return cut;
     }
 
+    private WoodchipperStage nextStage(float depth) {
+        return animal == null ? WoodchipperStage.next(depth) : animal.next(depth);
+    }
+
+    private float stageDepth(WoodchipperStage stage) {
+        return animal == null ? stage.depth : animal.depth(stage);
+    }
+
     private void emitStage(WoodchipperStage stage, EntityLivingBase occupant, Values settings) {
-        ejectFlesh((EntityVillager) occupant, stage);
+        if(occupant instanceof EntityVillager) ejectFlesh((EntityVillager) occupant, stage);
         playMachineSound("hbm:block.woodchipperCrunch", 1F, 1.1F - stage.ordinal() * 0.08F);
         if(settings.particles) emitExecutionEffect(stage.cue, occupant, outlet(0));
     }
@@ -352,8 +379,13 @@ public final class TileEntityWoodchipper extends TileEntityRestraintDevice imple
 
     @Override public void bladeDeathEffect(EntityLivingBase occupant) {
         // The accepted death completes intake. Send the skin data before the death handler forgets the captive.
-        if(active && processingStrike && occupant instanceof EntityVillager) {
-            finishedVillager = true;
+        if(active && processingStrike && animal != null) {
+            // Native animal loot and equipment remain owned by the normal death hook.
+            finishedIntake = true;
+            intake = 1F;
+            emitStage(WoodchipperStage.HEAD, occupant, WoodchipperConfig.settings);
+        } else if(active && processingStrike && occupant instanceof EntityVillager) {
+            finishedIntake = true;
             if(WoodchipperStage.ARMS.reached(intake)) {
                 intake = WoodchipperStage.HEAD.depth;
                 emitStage(WoodchipperStage.HEAD, occupant, WoodchipperConfig.settings);
@@ -440,10 +472,14 @@ public final class TileEntityWoodchipper extends TileEntityRestraintDevice imple
     @SideOnly(Side.CLIENT)
     private void updateClient() {
         previousIntake = clientIntake;
+        if(processingOccupant() && animal == null) {
+            Entity entity = worldObj.getEntityByID(processingEntityId);
+            if(entity instanceof EntityLivingBase) animal = WoodchipperAnimal.of((EntityLivingBase) entity);
+        }
         if(processingOccupant() && intakeStep > 0F && intake < 1F) {
             // Follow the powered clock between four-tick updates, even when the rotor cycle wraps.
             // Prediction may approach the next cut, but only a server update can cross it.
-            float limit = Math.nextDown(WoodchipperStage.next(intake).depth);
+            float limit = Math.nextDown(stageDepth(nextStage(intake)));
             float target = Math.min(limit, intake + Math.min(4, ++ticksSinceSync) * intakeStep);
             clientIntake += MathHelper.clamp_float(target - clientIntake, 0F, 1.5F * intakeStep);
         }
@@ -457,7 +493,7 @@ public final class TileEntityWoodchipper extends TileEntityRestraintDevice imple
         boolean loaded = processingOccupant();
         float strain = loaded ? grindImpulse(0F) : 0F;
         float pitch = (loaded ? 0.82F : 1.04F) - strain * 0.15F + (worldObj.rand.nextFloat() - 0.5F) * 0.05F;
-        float volume = getVolume(loaded ? 1F : 0.72F);
+        float volume = getVolume(loaded ? (animal == null ? 1F : 0.78F) : 0.72F);
         if(motor == null || motorLoaded != loaded || worldObj.getTotalWorldTime() % 20 == 0 && !motor.isPlaying()) {
             stopMotor();
             motorLoaded = loaded;
@@ -487,8 +523,13 @@ public final class TileEntityWoodchipper extends TileEntityRestraintDevice imple
     }
 
     @SideOnly(Side.CLIENT)
-    public boolean holdsVillager(EntityVillager entity) {
+    public boolean holdsIntake(EntityLivingBase entity) {
         return captive != null && processingEntityId == entity.getEntityId();
+    }
+
+    @SideOnly(Side.CLIENT)
+    public boolean holdsVillager(EntityVillager entity) {
+        return holdsIntake(entity);
     }
 
     @SideOnly(Side.CLIENT)
@@ -554,7 +595,7 @@ public final class TileEntityWoodchipper extends TileEntityRestraintDevice imple
         buffer.writeBoolean(cuttingWood);
         buffer.writeBoolean(showParticles);
         buffer.writeInt(lastGrind);
-        buffer.writeInt(captive != null || finishedVillager ? processingEntityId : -1);
+        buffer.writeInt(captive != null || finishedIntake ? processingEntityId : -1);
         buffer.writeFloat(intake);
         buffer.writeFloat(intakeStep);
     }
@@ -571,17 +612,21 @@ public final class TileEntityWoodchipper extends TileEntityRestraintDevice imple
         int previousId = processingEntityId;
         processingEntityId = buffer.isReadable(4) ? buffer.readInt() : -1;
         if(captive == null && processingEntityId >= 0 && worldObj != null) {
-            // The server removes processed villagers immediately, but the destroy packet can arrive later.
+            // Hide the finished model while the native death and removal packets catch up.
             Entity entity = worldObj.getEntityByID(processingEntityId);
-            if(entity instanceof EntityVillager) RestraintState.get((EntityVillager) entity).processedByWoodchipper = true;
+            if(entity instanceof EntityLivingBase) RestraintState.get((EntityLivingBase) entity).processedByWoodchipper = true;
             processingEntityId = -1;
+        }
+        if(previousId != processingEntityId || animal == null) {
+            Entity entity = worldObj == null || processingEntityId < 0 ? null : worldObj.getEntityByID(processingEntityId);
+            animal = entity instanceof EntityLivingBase ? WoodchipperAnimal.of((EntityLivingBase) entity) : null;
         }
         float previousDepth = intake;
         intake = buffer.isReadable(8) ? buffer.readFloat() : 0F;
         intakeStep = buffer.isReadable(4) ? buffer.readFloat() : 0F;
         ticksSinceSync = 0;
         if(previousId != processingEntityId || !spinning) previousIntake = clientIntake = intake;
-        else if(WoodchipperStage.next(previousDepth) != WoodchipperStage.next(intake)) {
+        else if(nextStage(previousDepth) != nextStage(intake)) {
             // A delayed packet must hide the processed section in the same frame as its ejection.
             previousIntake = clientIntake = intake;
         }
@@ -591,15 +636,16 @@ public final class TileEntityWoodchipper extends TileEntityRestraintDevice imple
     @Override public void writeToNBT(NBTTagCompound tag) {
         super.writeToNBT(tag);
         tag.setInteger("progress", progress);
-        if(captive != null && intake > 0F) tag.setFloat("villagerIntake", intake);
+        if(captive != null && intake > 0F) tag.setFloat(animal == null ? "villagerIntake" : "animalIntake", intake);
         if(progressInput != null) tag.setTag("progressInput", progressInput.writeToNBT(new NBTTagCompound()));
     }
     @Override public void readFromNBT(NBTTagCompound tag) {
         super.readFromNBT(tag);
         active = false;
         resetIntake();
-        if(captive != null && Float.isFinite(tag.getFloat("villagerIntake")))
-            intake = MathHelper.clamp_float(tag.getFloat("villagerIntake"), 0F, Math.nextDown(1F));
+        float savedIntake = tag.getFloat(tag.hasKey("animalIntake") ? "animalIntake" : "villagerIntake");
+        if(captive != null && Float.isFinite(savedIntake))
+            intake = MathHelper.clamp_float(savedIntake, 0F, Math.nextDown(1F));
         operator = null;
         cycle = 0;
         progress = Math.max(0, Math.min(1199, tag.getInteger("progress")));

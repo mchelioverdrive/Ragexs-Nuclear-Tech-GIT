@@ -138,7 +138,9 @@ public final class ExecutionEffectsClient {
 
     private static void addEffect(Minecraft mc, EntityFX effect) {
         if(remainingParticles == 0) {
-            pending.addLast(effect);
+            // A cut must reach the next frame even when another machine has a queued spray.
+            if(effect instanceof WoodchipperLimb) pending.addFirst(effect);
+            else pending.addLast(effect);
             return;
         }
         if(effect instanceof WoodchipperLimb) {
@@ -195,8 +197,9 @@ public final class ExecutionEffectsClient {
         float density = intensity / (1 + mc.gameSettings.particleSetting);
         float scale = babyVillager ? WoodchipperStage.BABY_SCALE : 1F;
         boolean adultCut = !babyVillager && cue.hasParts() && cue != Cue.CHIPPER_EJECT;
+        if(adultCut && !adultVillager) scale = Math.min(1.25F, Math.max(0.55F, intensity));
         Impact impact = (channels & DECALS) != 0 && maxDecals > 0 && decalTicks > 0
-                ? new Impact(maxDecals, decalTicks, distanceSq, density, adultVillager) : null;
+                ? new Impact(maxDecals, decalTicks, distanceSq, density, adultVillager, cue.isChipper()) : null;
         int limit = Math.min(maxParticles, ExecutionEffectsConfig.PARTICLE_LIMIT);
         if(cue.hasParts() && (channels & DEBRIS) != 0 && fragmentTicks > 0) {
             WoodchipperLimb[] parts = WoodchipperLimb.create(cue, world, x, y, z, forwardX, forwardZ,
@@ -258,7 +261,7 @@ public final class ExecutionEffectsClient {
                             forwardZ * vx + forwardX * vz, vy, -forwardX * vx + forwardZ * vz);
                     if(impact != null && (emitter.style == Style.OUTLET || emitter.style == Style.FRAGMENT))
                         ((Dust) effect).impact = impact;
-                    if(babyVillager) effect.multipleParticleScaleBy(emitter.style.channel == ORDINARY ? 0.6F : scale);
+                    if(scale != 1F) effect.multipleParticleScaleBy(babyVillager && emitter.style.channel == ORDINARY ? 0.6F : scale);
                     addEffect(mc, effect);
                 }
             }
@@ -288,9 +291,11 @@ public final class ExecutionEffectsClient {
     /** Share the spray budget per burst, reserving one contact for each distinct limb. */
     static final class Impact {
         private final int limit, lifetime, distanceSq;
+        private final boolean chipper;
         private int remaining;
 
-        Impact(int maxDecals, int decalTicks, int distanceSq, float density, boolean adultVillager) {
+        Impact(int maxDecals, int decalTicks, int distanceSq, float density, boolean adultVillager, boolean chipper) {
+            this.chipper = chipper;
             limit = Math.min(maxDecals, ExecutionEffectsConfig.DECAL_LIMIT);
             lifetime = Math.min(decalTicks, ExecutionEffectsConfig.DECAL_TICK_LIMIT);
             this.distanceSq = distanceSq;
@@ -315,7 +320,7 @@ public final class ExecutionEffectsClient {
 
         boolean project(WorldClient world, Vec3 start, Vec3 end, boolean limb) {
             remainingRays--;
-            ExecutionBloodDecal decal = ExecutionBloodDecal.project(world, start, end, lifetime, distanceSq);
+            ExecutionBloodDecal decal = ExecutionBloodDecal.project(world, start, end, lifetime, distanceSq, chipper);
             if(decal == null) return false;
             while(decals.size() >= limit) decals.removeFirst();
             decals.addLast(decal);

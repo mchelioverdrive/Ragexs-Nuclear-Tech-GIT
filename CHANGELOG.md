@@ -1,3 +1,9 @@
+2026-12-26 02:56 — Stage animal processing and fade woodchipper blood
+
+The woodchipper accepts restrained passive animals, including horses, donkeys, mules, bats and compatible modded animals. Intake speed, struggling, distress calls and the amount of spray follow the animal's size and progress. Quadrupeds lose their rear legs before their front legs. Birds and bats release their own wings. The final strike releases the head and runs normal animal loot handling. Villagers retain their four cuts and staged flesh payout.
+
+Detached parts use the animal's actual model joints, texture and render layers. This preserves details such as dyed or sheared fleece, horse markings, collars, saddles and mooshroom mushrooms. Each part samples local light and fades at the end of its configured lifetime. Spray and limb contacts leave marks on the struck surface. Woodchipper marks hold for about 22 seconds and fade out around 30 seconds, with a small timing variation and the shared lifetime setting as an upper limit.
+
 2026-12-26 02:12 — Stabilize woodchipper limbs and surface blood
 
 Detached limbs now render with their own depth and culling settings. The cut faces sit just outside the skin, and the model accounts for its rotation when settling. The villager torso includes the body beneath the open robe collar. Blood marks follow the impact point, clip to the supporting face and overlap in a single depth-tested batch. They remain at full opacity for 100 seconds and fade over the final 20 seconds by default.

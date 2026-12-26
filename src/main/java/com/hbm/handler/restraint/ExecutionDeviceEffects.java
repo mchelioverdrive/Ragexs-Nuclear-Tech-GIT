@@ -82,6 +82,7 @@ public final class ExecutionDeviceEffects {
         if(channels == 0) return;
 
         float size = MathHelper.clamp_float(occupant.width * occupant.height / (0.6F * 1.8F), 0.5F, 2F);
+        if(chipper != null && WoodchipperAnimal.of(occupant) != null) size = WoodchipperAnimal.size(occupant);
         int dimension = world.provider.dimensionId;
         int rotation = Math.round(yaw / 90F) & 3;
         int fragmentTicks = 0, profession = -1, occupantId = -1;

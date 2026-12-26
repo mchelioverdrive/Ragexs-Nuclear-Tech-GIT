@@ -1,6 +1,10 @@
 package com.hbm.particle;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import com.hbm.config.ClientConfig;
+
 
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
@@ -29,9 +33,11 @@ final class ExecutionBloodDecal {
     private final float[] vertices = new float[OUTLINE.length / 2 * 9 * 3];
     private final float red;
     private final int lifetime;
+    private final float fadeTicks;
+    private final boolean chipper;
     private int age;
 
-    static ExecutionBloodDecal project(WorldClient world, Vec3 start, Vec3 end, int lifetime, int distanceSq) {
+    static ExecutionBloodDecal project(WorldClient world, Vec3 start, Vec3 end, int lifetime, int distanceSq, boolean chipper) {
         int minX = MathHelper.floor_double(Math.min(start.xCoord, end.xCoord)) >> 4;
         int maxX = MathHelper.floor_double(Math.max(start.xCoord, end.xCoord)) >> 4;
         int minZ = MathHelper.floor_double(Math.min(start.zCoord, end.zCoord)) >> 4;
@@ -49,24 +55,36 @@ final class ExecutionBloodDecal {
         int x = hit.blockX, y = hit.blockY, z = hit.blockZ;
         if(!world.blockExists(x, y, z)) return null;
         Block block = world.getBlock(x, y, z);
-        AxisAlignedBB bounds = block.getCollisionBoundingBoxFromPool(world, x, y, z);
-        if(bounds == null || !exposed(world, x, y, z, face)) return null;
-        double surface = face.offsetX != 0 ? (face.offsetX > 0 ? bounds.maxX : bounds.minX)
-                : face.offsetY != 0 ? (face.offsetY > 0 ? bounds.maxY : bounds.minY)
-                : (face.offsetZ > 0 ? bounds.maxZ : bounds.minZ);
-        double contact = face.offsetX != 0 ? hit.hitVec.xCoord : face.offsetY != 0 ? hit.hitVec.yCoord : hit.hitVec.zCoord;
-        if(Math.abs(surface - contact) > 0.001) return null;
+        if(!exposed(world, x, y, z, face)) return null;
+        // Stairs and other multipart blocks can leave their bounds set to the last tested box.
+        Vec3 point = hit.hitVec;
+        AxisAlignedBB probe = AxisAlignedBB.getBoundingBox(point.xCoord, point.yCoord, point.zCoord,
+                point.xCoord, point.yCoord, point.zCoord).expand(0.001, 0.001, 0.001);
+        List<AxisAlignedBB> boxes = new ArrayList<>();
+        block.addCollisionBoxesToList(world, x, y, z, probe, boxes, null);
+        AxisAlignedBB bounds = null;
+        for(AxisAlignedBB box : boxes) {
+            double surface = face.offsetX != 0 ? (face.offsetX > 0 ? box.maxX : box.minX)
+                    : face.offsetY != 0 ? (face.offsetY > 0 ? box.maxY : box.minY)
+                    : (face.offsetZ > 0 ? box.maxZ : box.minZ);
+            double contact = face.offsetX != 0 ? point.xCoord : face.offsetY != 0 ? point.yCoord : point.zCoord;
+            if(Math.abs(surface - contact) <= 0.001) {
+                bounds = box;
+                break;
+            }
+        }
+        if(bounds == null) return null;
 
         double width = face.offsetX == 0 ? bounds.maxX - bounds.minX : 1;
         double height = face.offsetY == 0 ? bounds.maxY - bounds.minY : 1;
         double depth = face.offsetZ == 0 ? bounds.maxZ - bounds.minZ : 1;
         double radius = Math.min(0.16 + world.rand.nextDouble() * 0.12, Math.min(width, Math.min(height, depth)) / 3.2);
         if(radius < 0.035) return null;
-        return new ExecutionBloodDecal(world, block, hit, face, bounds, radius, lifetime, distanceSq);
+        return new ExecutionBloodDecal(world, block, hit, face, bounds, radius, lifetime, distanceSq, chipper);
     }
 
     private ExecutionBloodDecal(World world, Block support, MovingObjectPosition hit, ForgeDirection face,
-            AxisAlignedBB bounds, double radius, int lifetime, int distanceSq) {
+            AxisAlignedBB bounds, double radius, int lifetime, int distanceSq, boolean chipper) {
         posX = hit.hitVec.xCoord;
         posY = hit.hitVec.yCoord;
         posZ = hit.hitVec.zCoord;
@@ -77,7 +95,10 @@ final class ExecutionBloodDecal {
         blockY = hit.blockY;
         blockZ = hit.blockZ;
         metadata = world.getBlockMetadata(blockX, blockY, blockZ);
-        this.lifetime = lifetime;
+        // Keep the shared setting as a ceiling. Both spray and limb contacts use this clock.
+        this.chipper = chipper;
+        this.lifetime = chipper ? Math.min(lifetime, 590 + world.rand.nextInt(21)) : lifetime;
+        fadeTicks = chipper ? this.lifetime * (4F / 15F) : Math.min(400F, lifetime * 0.25F);
         red = 0.42F + world.rand.nextFloat() * 0.15F;
 
         Vec3 normal = Vec3.createVectorHelper(face.offsetX, face.offsetY, face.offsetZ);
@@ -135,7 +156,8 @@ final class ExecutionBloodDecal {
     void render(Tessellator tess, double cameraX, double cameraY, double cameraZ, float partial) {
         double x = posX - cameraX, y = posY - cameraY, z = posZ - cameraZ;
         if(x * x + y * y + z * z > distanceSq || x * face.offsetX + y * face.offsetY + z * face.offsetZ >= 0) return;
-        float alpha = Math.min(1F, (lifetime - age - partial) / Math.min(400F, lifetime * 0.25F));
+        float alpha = MathHelper.clamp_float((lifetime - age - partial) / fadeTicks, 0F, 1F);
+        if(chipper) alpha *= alpha * (3F - 2F * alpha);
         tess.setColorRGBA_F(red, 0.018F, 0.025F, 0.9F * alpha);
         for(int i = 0; i < vertices.length; i += 3)
             tess.addVertex(x + vertices[i], y + vertices[i + 1], z + vertices[i + 2]);

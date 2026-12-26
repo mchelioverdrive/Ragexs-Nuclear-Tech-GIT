@@ -2,8 +2,11 @@ package com.hbm.particle;
 
 import com.hbm.config.ClientConfig;
 import com.hbm.config.WoodchipperConfig;
+import com.hbm.handler.restraint.WoodchipperAnimal;
 import com.hbm.handler.restraint.WoodchipperStage;
 import com.hbm.handler.restraint.ExecutionDeviceEffects.Cue;
+import com.hbm.render.entity.WoodchipperModel;
+import com.hbm.render.entity.WoodchipperModel.Piece;
 import cpw.mods.fml.common.registry.VillagerRegistry;
 import cpw.mods.fml.relauncher.ReflectionHelper;
 import cpw.mods.fml.relauncher.Side;
@@ -16,6 +19,7 @@ import net.minecraft.client.model.ModelRenderer;
 import net.minecraft.client.model.ModelVillager;
 import net.minecraft.client.model.ModelZombieVillager;
 import net.minecraft.client.particle.EntityFX;
+import net.minecraft.client.renderer.OpenGlHelper;
 import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.client.renderer.entity.Render;
 import net.minecraft.client.renderer.entity.RenderManager;
@@ -30,8 +34,9 @@ import net.minecraft.world.World;
 import org.lwjgl.opengl.GL11;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
+import java.util.List;
 
-/** One independently tumbling part of a humanoid, using the observer's skin and RTM's giblet texture. */
+/** One independently tumbling part, with its own collision and impact mark. */
 @SideOnly(Side.CLIENT)
 final class WoodchipperLimb extends EntityFX {
     private static final Method ENTITY_TEXTURE = ReflectionHelper.findMethod(Render.class, null,
@@ -55,6 +60,7 @@ final class WoodchipperLimb extends EntityFX {
             .addBox(-2, -1, -2, 4, 1, 4);
 
     private final Part part;
+    private final Piece animalPart;
     private final ResourceLocation skin;
     private static final float BABY_MODEL_SCALE = WoodchipperStage.VILLAGER_SCALE * WoodchipperStage.BABY_SCALE;
     private final float scale;
@@ -122,6 +128,20 @@ final class WoodchipperLimb extends EntityFX {
         if(renderer instanceof RendererLivingEntity && source instanceof EntityLivingBase) {
             try {
                 ModelBase model = (ModelBase) MAIN_MODEL.get(renderer);
+                if(WoodchipperAnimal.of((EntityLivingBase) source) != null) {
+                    for(WoodchipperStage stage : WoodchipperStage.values()) {
+                        if(stage.cue != cue) continue;
+                        List<Piece> pieces = WoodchipperModel.cut((RendererLivingEntity) renderer, model, (EntityLivingBase) source, stage);
+                        pieces.removeIf(Piece::empty);
+                        if(pieces.size() > maxParticles) return null;
+                        WoodchipperLimb[] result = new WoodchipperLimb[pieces.size()];
+                        for(int i = 0; i < result.length; i++)
+                            result[i] = new WoodchipperLimb(world, x, y, z, forwardX, forwardZ, lifetime,
+                                    null, pieces.get(i), null, 1F, impact);
+                        return result;
+                    }
+                    return null;
+                }
                 if(model instanceof ModelBiped) {
                     // RenderZombie shares its last active model across all zombies.
                     boolean zombieVillager = source instanceof EntityZombie
@@ -131,7 +151,7 @@ final class WoodchipperLimb extends EntityFX {
                 } else if(!(model instanceof ModelVillager)) return null;
                 skin = (ResourceLocation) ENTITY_TEXTURE.invoke(renderer, source);
             } catch(ReflectiveOperationException ignored) {
-                // Some modded renderers only resolve their texture during a render pass.
+                if(WoodchipperAnimal.of((EntityLivingBase) source) != null) return null;
             }
         }
         if(skin == null) {
@@ -154,20 +174,21 @@ final class WoodchipperLimb extends EntityFX {
         if(count > maxParticles) return null;
         WoodchipperLimb[] result = new WoodchipperLimb[count];
         for(int i = 0; i < count; i++) {
-            result[i] = new WoodchipperLimb(world, x, y, z, forwardX, forwardZ, lifetime, parts[start + i], skin, scale, impact);
+            result[i] = new WoodchipperLimb(world, x, y, z, forwardX, forwardZ, lifetime, parts[start + i], null, skin, scale, impact);
         }
         return result;
     }
 
     private WoodchipperLimb(World world, double x, double y, double z, int forwardX, int forwardZ, int lifetime,
-            Part part, ResourceLocation skin, float scale, ExecutionEffectsClient.Impact impact) {
+            Part part, Piece animalPart, ResourceLocation skin, float scale, ExecutionEffectsClient.Impact impact) {
         super(world, x, y, z);
         this.part = part;
+        this.animalPart = animalPart;
         this.skin = skin;
         this.scale = scale;
         this.impact = impact;
         int halfDepth = part == VILLAGER_PARTS[0] ? 4 : part == VILLAGER_PARTS[1] ? 3 : 2;
-        float thickness = halfDepth * scale / 8F;
+        float thickness = animalPart == null ? halfDepth * scale / 8F : animalPart.thickness();
         setSize(thickness, thickness);
         yOffset = thickness / 2;
         setPosition(x + forwardX * yOffset, y, z + forwardZ * yOffset);
@@ -208,7 +229,8 @@ final class WoodchipperLimb extends EntityFX {
         prevRotationPitch = rotationPitch;
         if(onGround) {
             // Settle flat at the nearest horizontal orientation.
-            rotationPitch = 90F + 180F * Math.round((rotationPitch - 90F) / 180F);
+            float flat = animalPart != null && animalPart.halfDepth() > animalPart.halfHeight() ? 0F : 90F;
+            rotationPitch = flat + 180F * Math.round((rotationPitch - flat) / 180F);
             motionX *= 0.45;
             motionZ *= 0.45;
         } else {
@@ -231,10 +253,16 @@ final class WoodchipperLimb extends EntityFX {
         if(onGround) {
             // The collision box is sized for a settled limb. Keep the rotating ends above its contact plane.
             double radians = Math.toRadians(pitch);
-            double extent = Math.abs(Math.cos(radians)) * Math.abs(part.cutY)
-                    + Math.abs(Math.sin(radians)) * part.halfDepth;
-            y += Math.max(0, extent * scale / 16 - yOffset);
+            double halfHeight = animalPart == null ? Math.abs(part.cutY) * scale / 16F : animalPart.halfHeight();
+            double halfDepth = animalPart == null ? part.halfDepth * scale / 16F : animalPart.halfDepth();
+            double extent = Math.abs(Math.cos(radians)) * halfHeight + Math.abs(Math.sin(radians)) * halfDepth;
+            y += Math.max(0, extent - yOffset);
         }
+        // EntityFX removes this particle at maxAge - 1. Fade to zero on that exact boundary.
+        float remaining = particleMaxAge - 1 - particleAge - partial;
+        float fade = MathHelper.clamp_float(remaining / Math.min(10F, Math.max(1F, particleMaxAge - 1)), 0F, 1F);
+        float alpha = fade * fade * (3F - 2F * fade);
+        float oldX = OpenGlHelper.lastBrightnessX, oldY = OpenGlHelper.lastBrightnessY;
         GL11.glPushAttrib(GL11.GL_CURRENT_BIT | GL11.GL_ENABLE_BIT | GL11.GL_TEXTURE_BIT
                 | GL11.GL_COLOR_BUFFER_BIT | GL11.GL_DEPTH_BUFFER_BIT | GL11.GL_POLYGON_BIT);
         GL11.glPushMatrix();
@@ -243,16 +271,26 @@ final class WoodchipperLimb extends EntityFX {
             GL11.glDepthFunc(GL11.GL_LEQUAL);
             GL11.glDepthMask(true);
             GL11.glDisable(GL11.GL_CULL_FACE);
-            GL11.glDisable(GL11.GL_BLEND);
+            // Model display lists reset Tessellator brightness. Supply the local lightmap explicitly.
+            int light = getBrightnessForRender(partial);
+            OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, light & 65535, light >>> 16);
+            GL11.glDisable(GL11.GL_LIGHTING);
+            GL11.glDisable(GL11.GL_COLOR_MATERIAL);
+            GL11.glEnable(GL11.GL_BLEND);
+            GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
             GL11.glEnable(GL11.GL_ALPHA_TEST);
-            GL11.glAlphaFunc(GL11.GL_GREATER, 0.1F);
+            GL11.glAlphaFunc(GL11.GL_GREATER, 0.1F * alpha);
             GL11.glEnable(GL11.GL_TEXTURE_2D);
             GL11.glEnable(GL11.GL_NORMALIZE);
             GL11.glTranslated(x, y, z);
             GL11.glRotatef(prevRotationYaw + (rotationYaw - prevRotationYaw) * partial, 0, 1, 0);
             GL11.glRotatef(pitch, 1, 0, 0);
             GL11.glScalef(scale, scale, scale);
-            GL11.glColor4f(1F, 1F, 1F, 1F);
+            GL11.glColor4f(1F, 1F, 1F, alpha);
+            if(animalPart != null) {
+                animalPart.render(textures, alpha);
+                return;
+            }
             textures.bindTexture(skin);
             part.model.render(1F / 16F);
             // Put the cut just outside the skin so the two faces never share depth.
@@ -262,6 +300,7 @@ final class WoodchipperLimb extends EntityFX {
         } finally {
             GL11.glPopMatrix();
             GL11.glPopAttrib();
+            OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, oldX, oldY);
         }
     }
 }
