@@ -25,6 +25,7 @@ import net.minecraft.block.Block;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.passive.EntityHorse;
 import net.minecraft.entity.passive.EntityPig;
+import net.minecraft.entity.passive.EntityVillager;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.init.Blocks;
 import net.minecraft.init.Items;
@@ -43,6 +44,9 @@ public final class TileEntityWoodchipper extends TileEntityRestraintDevice imple
     private static final int HIT_PERIOD = 20;
     private static final String WOOD_CHIPS = "blockcrack_" + Block.getIdFromBlock(Blocks.planks) + "_0";
     private int progress;
+    private int nextGrind, nextSpray, lastGrind;
+    // Mob UUIDs differ between server and client in 1.7.10. Match the render target by runtime ID.
+    private int processingEntityId = -1;
     private ItemStack progressInput;
     private boolean powerConnectionsRegistered;
     private Values appliedSettings;
@@ -52,6 +56,7 @@ public final class TileEntityWoodchipper extends TileEntityRestraintDevice imple
     private long displayedCapacity;
     private float previousAngle, angle;
     private AudioWrapper motor;
+    private boolean motorLoaded;
 
     public TileEntityWoodchipper() { super(2); }
 
@@ -163,7 +168,11 @@ public final class TileEntityWoodchipper extends TileEntityRestraintDevice imple
     @Override protected void setActive(boolean value) {
         if(active == value) return;
         super.setActive(value);
-        if(!value) cycle = 0;
+        if(!value) {
+            processingEntityId = -1;
+            cycle = 0;
+            nextGrind = nextSpray = lastGrind = 0;
+        }
         updateMotor(value, false);
     }
 
@@ -206,7 +215,8 @@ public final class TileEntityWoodchipper extends TileEntityRestraintDevice imple
         }
         if(progress > 0 && !sameInput(slots[INPUT], progressInput)) clearProgress();
         updateMotor(worked, chipped);
-        if((worldObj.getTotalWorldTime() & 3L) == 0L) networkPackNTIfDirty(64, spinning);
+        if((worldObj.getTotalWorldTime() & 3L) == 0L || worked && !chipped && cycle == lastGrind)
+            networkPackNTIfDirty(64, spinning);
     }
 
     private boolean processOccupant(EntityLivingBase occupant, Values settings) {
@@ -216,12 +226,31 @@ public final class TileEntityWoodchipper extends TileEntityRestraintDevice imple
             return false;
         }
         if(energyQuanta < settings.energyPerTick) return false;
+        processingEntityId = occupant.getEntityId();
         setStoredEnergyQuanta(energyQuanta - settings.energyPerTick);
-        if(++cycle == HIT_PERIOD) {
-            cycle = 0;
+        if(++cycle == 1) {
+            nextGrind = 4 + worldObj.rand.nextInt(4);
+            nextSpray = 1;
+            lastGrind = 0;
+        }
+        if(cycle == HIT_PERIOD) {
+            cycle = lastGrind = 0;
             // An accepted death emits its own cue and releases the captive synchronously.
             if(settings.damage > 0F && executionHit(occupant, Restraints.BLADE, settings.damage) && settings.particles && owns(occupant))
                 emitExecutionEffect(Cue.CHIPPER_HIT, occupant, outlet(0));
+        } else if(cycle == nextGrind) {
+            boolean first = cycle < 10;
+            lastGrind = cycle;
+            nextGrind = first ? 12 + worldObj.rand.nextInt(4) : HIT_PERIOD;
+            nextSpray = cycle + 2;
+            playMachineSound("hbm:block.woodchipperGrind", 1.15F, 0.85F);
+            playMachineSound("hbm:block.woodchipperCrunch", 0.85F, 0.95F);
+            boolean eject = first && occupant instanceof EntityVillager;
+            if(eject) playMachineSound("mob.villager.hit", 1.1F, 1.16F);
+            if(settings.particles) emitExecutionEffect(eject ? Cue.CHIPPER_EJECT : Cue.CHIPPER_GRIND, occupant, outlet(0));
+        } else if(settings.particles && cycle >= nextSpray) {
+            nextSpray = cycle + 2 + worldObj.rand.nextInt(3);
+            emitExecutionEffect(Cue.CHIPPER_SPRAY, occupant, outlet(0));
         }
         return active;
     }
@@ -287,7 +316,8 @@ public final class TileEntityWoodchipper extends TileEntityRestraintDevice imple
 
     private void updateMotor(boolean running, boolean material) {
         if(spinning == running && cuttingWood == material) return;
-        if(spinning != running) playMachineSound(running ? "hbm:block.reactorStart" : "hbm:block.reactorStop", 0.55F);
+        if(spinning != running) playMachineSound(running ? "hbm:block.woodchipperStart" : "hbm:block.reactorStop",
+                running ? 1.1F : 0.85F, running ? 0.88F : 1.1F);
         spinning = running;
         cuttingWood = material;
         markNetworkDirty();
@@ -295,7 +325,12 @@ public final class TileEntityWoodchipper extends TileEntityRestraintDevice imple
     }
 
     private void playMachineSound(String sound, float volume) {
-        worldObj.playSoundEffect(xCoord + 0.5D, yCoord + 0.5D, zCoord + 0.5D, sound, getVolume(volume), 1F);
+        playMachineSound(sound, volume, 1F);
+    }
+
+    private void playMachineSound(String sound, float volume, float pitch) {
+        worldObj.playSoundEffect(xCoord + 0.5D, yCoord + 0.5D, zCoord + 0.5D, sound, getVolume(volume),
+                pitch + (worldObj.rand.nextFloat() - 0.5F) * 0.12F);
     }
 
     @SideOnly(Side.CLIENT)
@@ -307,12 +342,22 @@ public final class TileEntityWoodchipper extends TileEntityRestraintDevice imple
         }
         angle += 24F;
         if(angle >= 360F) { angle -= 360F; previousAngle -= 360F; }
-        if(motor == null) {
-            motor = MainRegistry.proxy.getLoopedSound("hbm:block.centrifugeOperate", xCoord + 0.5F, yCoord + 0.5F, zCoord + 0.5F,
-                    getVolume(0.45F), 16F, 1F);
+        boolean loaded = processingOccupant();
+        float strain = loaded ? grindImpulse(0F) : 0F;
+        float pitch = (loaded ? 0.82F : 1.04F) - strain * 0.15F + (worldObj.rand.nextFloat() - 0.5F) * 0.05F;
+        float volume = getVolume(loaded ? 1F : 0.72F);
+        if(motor == null || motorLoaded != loaded || worldObj.getTotalWorldTime() % 20 == 0 && !motor.isPlaying()) {
+            stopMotor();
+            motorLoaded = loaded;
+            String loop = loaded ? "hbm:block.woodchipperMotor" : "hbm:block.centrifugeOperate";
+            motor = MainRegistry.proxy.getLoopedSound(loop, xCoord + 0.5F, yCoord + 0.5F, zCoord + 0.5F,
+                    volume, 24F, pitch, 4);
+            motor.updatePitch(pitch);
             motor.startSound();
         }
-        motor.updateVolume(getVolume(0.45F));
+        motor.keepAlive();
+        motor.updateVolume(volume);
+        motor.updatePitch(pitch);
         if(cuttingWood && showParticles && worldObj.getTotalWorldTime() % 4L == 0L) {
             Vec3 outlet = outlet((worldObj.rand.nextFloat() - 0.5F) * 0.25F);
             ForgeDirection front = MachineWoodchipper.front(getBlockMetadata());
@@ -323,8 +368,24 @@ public final class TileEntityWoodchipper extends TileEntityRestraintDevice imple
     @SideOnly(Side.CLIENT)
     public float rotorAngle(float partial) { return spinning ? previousAngle + (angle - previousAngle) * partial : angle; }
 
+    private boolean processingOccupant() { return active && spinning && captive != null; }
+
+    public boolean processingOccupant(EntityLivingBase entity) {
+        return processingOccupant() && processingEntityId == entity.getEntityId();
+    }
+
+    @SideOnly(Side.CLIENT)
+    public float grindImpulse(float partial) {
+        float elapsed = animationCycle(partial) - lastGrind;
+        return MathHelper.clamp_float(1F - elapsed / 5F, 0F, 1F);
+    }
+
     private void stopMotor() {
         if(motor != null) { motor.stopSound(); motor = null; }
+    }
+    @Override public void destroy() {
+        super.destroy();
+        updateMotor(false, false);
     }
     @Override public void invalidate() {
         stopMotor();
@@ -335,6 +396,7 @@ public final class TileEntityWoodchipper extends TileEntityRestraintDevice imple
         stopMotor();
         powerConnectionsRegistered = false;
         active = spinning = cuttingWood = false;
+        processingEntityId = -1;
         operator = null;
         cycle = 0;
         super.onChunkUnload();
@@ -365,7 +427,8 @@ public final class TileEntityWoodchipper extends TileEntityRestraintDevice imple
         buffer.writeBoolean(spinning);
         buffer.writeBoolean(cuttingWood);
         buffer.writeBoolean(showParticles);
-        buffer.writeInt(0); // Reserved former hit-sequence field. Occupant effects use event packets.
+        buffer.writeInt(lastGrind);
+        buffer.writeInt(processingEntityId);
     }
 
     @Override public void deserialize(ByteBuf buffer) {
@@ -376,7 +439,8 @@ public final class TileEntityWoodchipper extends TileEntityRestraintDevice imple
         spinning = buffer.readBoolean();
         cuttingWood = buffer.readBoolean();
         showParticles = buffer.readBoolean();
-        buffer.readInt(); // Reserved former hit-sequence field.
+        lastGrind = buffer.readInt();
+        processingEntityId = buffer.isReadable(4) ? buffer.readInt() : -1;
         if(!spinning) stopMotor();
     }
 
@@ -388,6 +452,7 @@ public final class TileEntityWoodchipper extends TileEntityRestraintDevice imple
     @Override public void readFromNBT(NBTTagCompound tag) {
         super.readFromNBT(tag);
         active = false;
+        processingEntityId = -1;
         operator = null;
         cycle = 0;
         progress = Math.max(0, Math.min(1199, tag.getInteger("progress")));

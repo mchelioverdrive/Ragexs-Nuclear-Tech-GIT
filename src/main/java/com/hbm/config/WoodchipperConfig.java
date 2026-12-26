@@ -3,6 +3,7 @@ package com.hbm.config;
 import net.minecraftforge.common.config.Configuration;
 
 public final class WoodchipperConfig {
+    public static final int MAX_FRAGMENT_TICKS = 600;
     private static final String CATEGORY = CommonConfig.CATEGORY_MACHINES;
     public static volatile Values settings = new Values(new Configuration());
 
@@ -10,8 +11,8 @@ public final class WoodchipperConfig {
 
     public static final class Values {
         public final boolean enabled, entities, players, bosses, particles;
-        public final int durationTicks, energyPerTick;
-        public final float damage;
+        public final int durationTicks, energyPerTick, maxParticles, fragmentTicks;
+        public final float damage, goreIntensity;
 
         public Values(Configuration config) {
             enabled = config.get(CATEGORY, "enableWoodchipper", true,
@@ -27,7 +28,14 @@ public final class WoodchipperConfig {
             bosses = config.get(CATEGORY, "woodchipperAllowBosses", false,
                     "Allow boss occupants that fit and meet the shared restraint and capture rules.").getBoolean(false);
             particles = config.get(CATEGORY, "woodchipperProcessingParticles", true,
-                    "Show wood chips and occupant hit and death effects.").getBoolean(true);
+                    "Show wood chips and occupant processing effects.").getBoolean(true);
+            float intensity = config.getFloat("woodchipperGoreIntensity", CATEGORY, 1F, 0F, 4F,
+                    "Scale occupant blood, debris and decals. Zero disables gore. Shared execution effect settings still apply.");
+            goreIntensity = Float.isFinite(intensity) ? intensity : 1F;
+            maxParticles = config.getInt("woodchipperMaxParticlesPerEvent", CATEGORY, 64, 0, ExecutionEffectsConfig.PARTICLE_LIMIT,
+                    "Maximum particles per occupant burst, including limb fragments. The shared execution limit also applies.");
+            fragmentTicks = config.getInt("woodchipperFragmentLifetime", CATEGORY, 100, 1, MAX_FRAGMENT_TICKS,
+                    "Lifetime of cosmetic villager limbs in client ticks.");
             double configuredDamage = config.get(CATEGORY, "woodchipperEntityDamage", 6D,
                     "Damage in health points per 20 powered ticks of entity processing.", 0D, 100D).getDouble(6D);
             damage = Double.isFinite(configuredDamage) ? (float) Math.max(0D, Math.min(100D, configuredDamage)) : 6F;

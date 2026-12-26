@@ -33,7 +33,7 @@ public final class ExecutionEffectsClient {
     private static int remainingParticles = PARTICLES_PER_TICK, remainingRays = DECAL_RAYS_PER_TICK;
 
     private enum Style {
-        BLOOD_SPRAY(BLOOD), FRAGMENT(DEBRIS), WOOD_DUST(ORDINARY),
+        BLOOD_SPRAY(BLOOD), INTAKE(BLOOD), OUTLET(BLOOD), FRAGMENT(DEBRIS), WOOD_DUST(ORDINARY),
         SMOKE(ORDINARY), STEAM(ORDINARY), HEAT(ORDINARY), FIRE(ORDINARY), SPARK(ORDINARY), PINPRICK(ORDINARY), CRIT(ORDINARY);
 
         private final int channel;
@@ -71,16 +71,30 @@ public final class ExecutionEffectsClient {
             new Emitter(Style.SMOKE, 1, 0.36, -0.44, -0.45, 0, 0.05, 0.06));
         add(Cue.INJECTION, new Emitter(Style.PINPRICK, 3, 0, 0, 0, -0.02, 0.035, 0.055));
         add(Cue.TRAPDOOR, new Emitter(Style.WOOD_DUST, 4, 0, 0, 0, 0, 0.04, 0.16));
-        add(Cue.CHIPPER_HIT, new Emitter(Style.CRIT, 3, 0, 1.31, -0.5725, 0, 0.15, 0.16),
-            new Emitter(Style.BLOOD_SPRAY, 7, 0, 0, 0, 0.30, 0.10, 0.11));
-        add(Cue.CHIPPER_DEATH, new Emitter(Style.CRIT, 3, 0, 1.31, -0.5725, 0, 0.15, 0.16),
-            new Emitter(Style.BLOOD_SPRAY, 28, 0, 0, 0, 0.37, 0.16, 0.15),
-            new Emitter(Style.FRAGMENT, 12, 0, 0, 0, 0.32, 0.20, 0.13));
+        add(Cue.CHIPPER_SPRAY, intake(6, 0.20), outlet(9, 0.28));
+        add(Cue.CHIPPER_GRIND, intake(16, 0.32), outlet(22, 0.38),
+            new Emitter(Style.FRAGMENT, 5, 0, 0, 0, 0.32, 0.15, 0.13));
+        add(Cue.CHIPPER_EJECT, intake(18, 0.36), outlet(25, 0.42),
+            new Emitter(Style.FRAGMENT, 6, 0, 0, 0, 0.32, 0.15, 0.13));
+        add(Cue.CHIPPER_HIT, intake(14, 0.32), outlet(19, 0.36),
+            new Emitter(Style.CRIT, 3, 0, 1.31, -0.5725, 0, 0.15, 0.16));
+        add(Cue.CHIPPER_DEATH, intake(22, 0.39), outlet(28, 0.42),
+            new Emitter(Style.FRAGMENT, 12, 0, 0, 0, 0.32, 0.20, 0.13),
+            new Emitter(Style.CRIT, 3, 0, 1.31, -0.5725, 0, 0.15, 0.16));
     }
 
     private ExecutionEffectsClient() { }
 
     private static void add(Cue cue, Emitter... emitters) { EMITTERS.put(cue, emitters); }
+
+    // Relative to the chute mouth, centered over the gap between the two rotors.
+    private static Emitter intake(int count, double lift) {
+        return new Emitter(Style.INTAKE, count, 0, 0.66, -0.5725, 0, lift, 0.24);
+    }
+
+    private static Emitter outlet(int count, double speed) {
+        return new Emitter(Style.OUTLET, count, 0, 0, 0, speed, 0.11, 0.13);
+    }
 
     private static void selectWorld(WorldClient world) {
         if(currentWorld == world) return;
@@ -102,7 +116,8 @@ public final class ExecutionEffectsClient {
     }
 
     public static void emit(Minecraft mc, WorldClient world, Cue cue, double x, double y, double z, int rotation,
-            int channels, float intensity, int maxParticles, int maxDecals, int decalTicks, int distance) {
+            int channels, float intensity, int maxParticles, int maxDecals, int decalTicks, int distance,
+            int fragmentTicks, int profession) {
         if(mc.renderViewEntity == null || distance < 1 || distance > ExecutionEffectsConfig.DISTANCE_LIMIT
                 || !Double.isFinite(x) || !Double.isFinite(y) || !Double.isFinite(z)
                 || !Float.isFinite(intensity) || intensity <= 0F || intensity > 8F) return;
@@ -116,6 +131,12 @@ public final class ExecutionEffectsClient {
         int forwardX = FORWARD_X[rotation], forwardZ = FORWARD_Z[rotation];
         float density = intensity / (1 + mc.gameSettings.particleSetting);
         int limit = Math.min(remainingParticles, Math.min(maxParticles, ExecutionEffectsConfig.PARTICLE_LIMIT));
+        if(cue == Cue.CHIPPER_EJECT && (channels & DEBRIS) != 0 && limit > 0 && fragmentTicks > 0
+                && (density >= 1F || random.nextFloat() < density)) {
+            mc.effectRenderer.addEffect(new WoodchipperLimb(world, x, y, z, forwardX, forwardZ, fragmentTicks, profession));
+            --limit;
+            --remainingParticles;
+        }
         Emitter[] emitters = EMITTERS.get(cue);
         int requested = 0;
         for(Emitter emitter : emitters) if((channels & emitter.style.channel) != 0) requested += emitter.count;
@@ -135,6 +156,14 @@ public final class ExecutionEffectsClient {
                     double vx = (random.nextDouble() * 2 - 1) * emitter.spread;
                     double vy = emitter.lift + (random.nextDouble() - 0.5) * emitter.spread;
                     double vz = emitter.forward * (0.65 + random.nextDouble() * 0.7) + (random.nextDouble() - 0.5) * emitter.spread;
+                    if(emitter.style == Style.INTAKE) {
+                        py = y + emitter.y + random.nextDouble() * 0.08;
+                        vy = emitter.lift * (0.55 + random.nextDouble() * 0.95);
+                        vz *= 3;
+                    } else if(emitter.style == Style.OUTLET) {
+                        vx *= 0.65;
+                        vy += random.nextDouble() * 0.06;
+                    }
                     mc.effectRenderer.addEffect(particle(world, emitter.style, px, py, pz, forwardZ * vx + forwardX * vz, vy, -forwardX * vx + forwardZ * vz));
                 }
             }
@@ -171,6 +200,8 @@ public final class ExecutionEffectsClient {
             case FIRE: return new EntityFlameFX(world, x, y, z, vx, vy, vz);
             case CRIT: return new EntityCritFX(world, x, y, z, vx, vy, vz);
             case BLOOD_SPRAY:
+            case INTAKE:
+            case OUTLET:
             case FRAGMENT:
             case WOOD_DUST: return new Dust(world, style, x, y, z, vx, vy, vz);
             default: return new AtlasParticle(world, style, x, y, z, vx, vy, vz);
@@ -194,7 +225,7 @@ public final class ExecutionEffectsClient {
         }
 
         private static Block dustBlock(Style style) {
-            if(style == Style.BLOOD_SPRAY) return Blocks.redstone_block;
+            if(style == Style.BLOOD_SPRAY || style == Style.INTAKE || style == Style.OUTLET) return Blocks.redstone_block;
             return style == Style.FRAGMENT ? Blocks.stained_hardened_clay : Blocks.planks;
         }
 

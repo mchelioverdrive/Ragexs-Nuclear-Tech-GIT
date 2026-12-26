@@ -19,11 +19,13 @@ public final class ExecutionEffectPacket implements IMessage {
     private Cue cue;
     private double x, y, z;
     private int dimension, rotation, channels, maxParticles, maxDecals, decalTicks, distance;
+    private int fragmentTicks, profession;
     private float intensity;
 
     public ExecutionEffectPacket() { }
 
-    public ExecutionEffectPacket(Cue cue, int dimension, Vec3 origin, int rotation, int channels, float intensity, Values config) {
+    public ExecutionEffectPacket(Cue cue, int dimension, Vec3 origin, int rotation, int channels, float intensity,
+            Values config, int maxParticles, int fragmentTicks, int profession) {
         this.cue = cue;
         this.dimension = dimension;
         x = origin.xCoord;
@@ -32,7 +34,9 @@ public final class ExecutionEffectPacket implements IMessage {
         this.rotation = rotation;
         this.channels = channels;
         this.intensity = intensity;
-        maxParticles = config.maxParticles;
+        this.maxParticles = maxParticles;
+        this.fragmentTicks = fragmentTicks;
+        this.profession = profession;
         maxDecals = config.maxDecals;
         decalTicks = config.decalTicks;
         distance = config.distance;
@@ -42,6 +46,7 @@ public final class ExecutionEffectPacket implements IMessage {
         buffer.writeByte(cue.ordinal()).writeInt(dimension).writeDouble(x).writeDouble(y).writeDouble(z);
         buffer.writeByte(rotation).writeByte(channels).writeFloat(intensity);
         buffer.writeShort(maxParticles).writeShort(maxDecals).writeShort(decalTicks).writeByte(distance);
+        if(cue == Cue.CHIPPER_EJECT) buffer.writeShort(fragmentTicks).writeInt(profession);
     }
 
     @Override public void fromBytes(ByteBuf buffer) {
@@ -57,6 +62,10 @@ public final class ExecutionEffectPacket implements IMessage {
         maxDecals = buffer.readUnsignedShort();
         decalTicks = buffer.readUnsignedShort();
         distance = buffer.readUnsignedByte();
+        if(cue == Cue.CHIPPER_EJECT) {
+            fragmentTicks = buffer.readUnsignedShort();
+            profession = buffer.readInt();
+        }
     }
 
     public static final class Handler implements IMessageHandler<ExecutionEffectPacket, IMessage> {
@@ -69,7 +78,8 @@ public final class ExecutionEffectPacket implements IMessage {
                 if(world == null || world != mc.theWorld || mc.getNetHandler() != connection
                         || world.provider.dimensionId != packet.dimension || packet.cue == null) return;
                 ExecutionEffectsClient.emit(mc, world, packet.cue, packet.x, packet.y, packet.z, packet.rotation,
-                        packet.channels, packet.intensity, packet.maxParticles, packet.maxDecals, packet.decalTicks, packet.distance);
+                        packet.channels, packet.intensity, packet.maxParticles, packet.maxDecals, packet.decalTicks,
+                        packet.distance, packet.fragmentTicks, packet.profession);
             });
             return null;
         }

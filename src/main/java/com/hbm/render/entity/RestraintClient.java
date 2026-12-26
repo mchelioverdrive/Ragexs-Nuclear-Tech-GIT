@@ -14,6 +14,7 @@ import com.hbm.packet.toserver.RestraintInputPacket;
 import com.hbm.particle.ParticleSpark;
 import com.hbm.tileentity.machine.TileEntityRestraintDevice;
 import com.hbm.tileentity.machine.TileEntityExecutionDevice;
+import com.hbm.tileentity.machine.TileEntityWoodchipper;
 import cpw.mods.fml.common.eventhandler.EventPriority;
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 import cpw.mods.fml.common.gameevent.InputEvent;
@@ -29,10 +30,12 @@ import net.minecraft.client.renderer.entity.RendererLivingEntity;
 import net.minecraft.client.settings.GameSettings;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
+import net.minecraft.entity.passive.EntityVillager;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.ResourceLocation;
+import net.minecraft.util.MathHelper;
 import net.minecraft.util.StatCollector;
 import net.minecraft.world.World;
 import net.minecraftforge.client.event.RenderGameOverlayEvent;
@@ -48,6 +51,7 @@ public final class RestraintClient {
     private static final ResourceLocation TEXTURE = new ResourceLocation("hbm:textures/models/restraint/garments.png");
     private final Deque<Frame> frames = new ArrayDeque<Frame>();
     private final Map<Integer, EntityLivingBase> anchored = new HashMap<Integer, EntityLivingBase>();
+    private float renderPartial;
     private EntityPlayer interactionPlayer;
     private World interactionWorld;
     private int interactionPress, interactionTarget, pulseDelay;
@@ -97,7 +101,7 @@ public final class RestraintClient {
         ModelBiped model;
         ModelVillager villager;
         boolean leftArm, rightArm, leftLeg, rightLeg, chair, cross, wheel;
-        float limb;
+        float limb, previousLimb, swing;
         ItemStack held;
     }
     private static boolean rigid(RestraintState state) {
@@ -253,6 +257,9 @@ public final class RestraintClient {
             entity.motionX = entity.motionY = entity.motionZ = 0;
         }
     }
+    @SubscribeEvent public void renderTick(TickEvent.RenderTickEvent event) {
+        if(event.phase == TickEvent.Phase.START) renderPartial = event.renderTickTime;
+    }
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public void before(RenderLivingEvent.Pre event) throws IllegalAccessException {
         RestraintState state = RestraintState.get(event.entity);
@@ -272,6 +279,8 @@ public final class RestraintClient {
         // Arbitrary non-biped renderers retain their native model; no unsafe limb assumptions.
         if(!(model instanceof ModelBiped) && !(model instanceof ModelVillager)) return;
         Frame frame = new Frame(); frame.entity = event.entity; frame.limb = event.entity.limbSwingAmount;
+        frame.previousLimb = event.entity.prevLimbSwingAmount;
+        frame.swing = event.entity.limbSwing;
         frame.held = event.entity.getHeldItem();
         if(frame.held != null) event.entity.setCurrentItemOrArmor(0, null);
         Kind kind = device == null ? null : device.kind();
@@ -303,8 +312,31 @@ public final class RestraintClient {
             if(frame.chair || frame.wheel) frame.villager.leftVillagerLeg.showModel = frame.villager.rightVillagerLeg.showModel = false;
         }
         if(state.device || state.incapacitated()) event.entity.limbSwingAmount = 0;
+        if(frame.villager != null && event.entity instanceof EntityVillager && device instanceof TileEntityWoodchipper
+                && ((TileEntityWoodchipper) device).processingOccupant(event.entity)) {
+            struggle(event, (TileEntityWoodchipper) device);
+        }
         frames.push(frame);
     }
+
+    private void struggle(RenderLivingEvent.Pre event, TileEntityWoodchipper chipper) {
+        float time = chipper.animationCycle(renderPartial);
+        float impulse = chipper.grindImpulse(renderPartial);
+        float shake = MathHelper.sin(time * 2.7F) + 0.6F * MathHelper.sin(time * 1.73F);
+        float sway = MathHelper.sin(time * 0.81F + 1.7F * MathHelper.sin(time * 0.37F));
+        float strength = 0.35F + impulse;
+        GL11.glTranslated(event.x, event.y, event.z);
+        GL11.glRotatef(chipper.yaw(), 0, 1, 0);
+        GL11.glTranslatef(0.045F * shake * strength, -0.08F * impulse, 0.035F * sway);
+        GL11.glRotatef(10F * sway * strength, 0, 0, 1);
+        GL11.glRotatef(12F * impulse + 5F * shake, 1, 0, 0);
+        GL11.glRotatef(-chipper.yaw(), 0, 1, 0);
+        GL11.glTranslated(-event.x, -event.y, -event.z);
+        // Vanilla computes its leg angles during render. Supply a temporary kick instead of editing shared parts.
+        event.entity.prevLimbSwingAmount = event.entity.limbSwingAmount = 0.25F + 0.75F * impulse;
+        event.entity.limbSwing = time * 2F + shake;
+    }
+
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public void after(RenderLivingEvent.Post event) {
         if(frames.isEmpty() || frames.peek().entity != event.entity) return;
@@ -334,6 +366,8 @@ public final class RestraintClient {
             frame.villager.leftVillagerLeg.showModel = frame.leftLeg; frame.villager.rightVillagerLeg.showModel = frame.rightLeg;
         }
         event.entity.limbSwingAmount = frame.limb;
+        event.entity.prevLimbSwingAmount = frame.previousLimb;
+        event.entity.limbSwing = frame.swing;
         if(frame.held != null) event.entity.setCurrentItemOrArmor(0, frame.held);
         GL11.glPopMatrix();
     }
