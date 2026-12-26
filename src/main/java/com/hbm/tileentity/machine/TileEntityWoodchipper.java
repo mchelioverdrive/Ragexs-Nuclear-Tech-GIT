@@ -10,6 +10,7 @@ import com.hbm.config.WoodchipperConfig.Values;
 import com.hbm.handler.restraint.ExecutionDeviceEffects.Cue;
 import com.hbm.handler.restraint.RestraintState;
 import com.hbm.handler.restraint.Restraints;
+import com.hbm.handler.restraint.VillagerFlesh;
 import com.hbm.handler.restraint.WoodchipperStage;
 import com.hbm.inventory.container.ContainerWoodchipper;
 import com.hbm.inventory.gui.GUIWoodchipper;
@@ -329,8 +330,15 @@ public final class TileEntityWoodchipper extends TileEntityRestraintDevice imple
     }
 
     private void emitStage(WoodchipperStage stage, EntityLivingBase occupant, Values settings) {
+        ejectFlesh((EntityVillager) occupant, stage);
         playMachineSound("hbm:block.woodchipperCrunch", 1F, 1.1F - stage.ordinal() * 0.08F);
         if(settings.particles) emitExecutionEffect(stage.cue, occupant, outlet(0));
+    }
+
+    private void ejectFlesh(EntityVillager villager, WoodchipperStage stage) {
+        Vec3 mouth = outlet(0);
+        Vec3 forward = mouth.subtract(local(0, 0.34, 0)).normalize();
+        VillagerFlesh.eject(villager, stage, mouth.addVector(forward.xCoord * 0.18, 0, forward.zCoord * 0.18), forward);
     }
 
     private boolean strike(EntityLivingBase occupant, float damage) {
@@ -349,7 +357,7 @@ public final class TileEntityWoodchipper extends TileEntityRestraintDevice imple
             if(WoodchipperStage.ARMS.reached(intake)) {
                 intake = WoodchipperStage.HEAD.depth;
                 emitStage(WoodchipperStage.HEAD, occupant, WoodchipperConfig.settings);
-            }
+            } else ejectFlesh((EntityVillager) occupant, WoodchipperStage.HEAD);
         } else if(active && WoodchipperConfig.settings.particles) {
             emitExecutionEffect(processingStrike ? Cue.CHIPPER_EJECT : Cue.CHIPPER_DEATH, occupant, outlet(0));
         }

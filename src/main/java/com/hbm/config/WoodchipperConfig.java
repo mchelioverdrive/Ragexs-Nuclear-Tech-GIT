@@ -13,6 +13,7 @@ public final class WoodchipperConfig {
         public final boolean enabled, entities, players, bosses, particles;
         public final int durationTicks, energyPerTick, maxParticles, fragmentTicks;
         public final float damage, goreIntensity;
+        public final String villagerFleshItem;
 
         public Values(Configuration config) {
             enabled = config.get(CATEGORY, "enableWoodchipper", true,
@@ -29,6 +30,8 @@ public final class WoodchipperConfig {
                     "Allow boss occupants that fit and meet the shared restraint and capture rules.").getBoolean(false);
             particles = config.get(CATEGORY, "woodchipperProcessingParticles", true,
                     "Show wood chips and occupant processing effects.").getBoolean(true);
+            villagerFleshItem = config.getString("woodchipperVillagerFleshItem", CATEGORY, "hbm:item.flesh",
+                    "Registered raw flesh item (modid:item) for villager processing. Missing items fall back to RTM Flesh.").trim();
             float intensity = config.getFloat("woodchipperGoreIntensity", CATEGORY, 1F, 0F, 4F,
                     "Scale occupant blood, debris and decals. Zero disables gore. Shared execution effect settings still apply.");
             goreIntensity = Float.isFinite(intensity) ? intensity : 1F;

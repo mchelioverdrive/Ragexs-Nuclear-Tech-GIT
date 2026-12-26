@@ -302,6 +302,7 @@ The `worldgen.structures.scattered.meatprocessingfacility` category controls nat
 | `woodchipperAllowPlayers` | `true` | Boolean. Also requires `equipment.restraints.allowPlayerRestraint` and PvP permission for damage. |
 | `woodchipperAllowBosses` | `false` | Boolean. Shared size limits and exclusions still apply. |
 | `woodchipperProcessingParticles` | `true` | Boolean. Controls wood chips and occupant hit and death effects. |
+| `woodchipperVillagerFleshItem` | `hbm:item.flesh` | Forge item registry name for raw villager flesh. Set this to a registered Just Enough Flesh item to use it instead. Missing items fall back to RTM Flesh. |
 | `woodchipperGoreIntensity` | 1 | 0–4. Scales spray, small fragments and decals. Zero disables occupant effects. |
 | `woodchipperMaxParticlesPerEvent` | 64 | 0–128. The lower of this and the shared event limit applies. Villager stages take one slot for the torso or head and two for each pair of limbs. Other supported humanoids require six slots for the full set. |
 | `woodchipperFragmentLifetime` | 100 | 1–600 client ticks for ejected body parts. |
@@ -320,11 +321,11 @@ All of these visual settings are in `equipment.restraints.executioneffects` and 
 | `enableExecutionDeviceEffects` | `true` | Boolean. Controls the shared execution effect events. |
 | `enableBloodParticles` | `true` | Boolean. Controls stylized blood spray. |
 | `enableDebrisParticles` | `true` | Boolean. Controls stylized woodchipper fragments. |
-| `enableBloodDecals` | `true` | Boolean. Controls temporary blood marks on exposed full-block faces. |
+| `enableBloodDecals` | `true` | Boolean. Controls temporary blood marks on exposed solid surfaces. |
 | `particleIntensityMultiplier` | `1.0` | 0–4. Scales particle and mark counts. Zero disables emission. |
 | `maxParticlesPerEvent` | `64` | 0–128. Each client also limits the total from all devices to 128 particles per tick. |
 | `maxActiveDecalsPerClient` | `128` | 0–512. The oldest mark expires first when the limit is reached. |
-| `bloodDecalLifetime` | `1200` | 1–7,200 client ticks. Marks also disappear when their support is removed. |
+| `bloodDecalLifetime` | `3600` | 1–7,200 client ticks. Marks fade during the last 400 ticks or final quarter of their lifetime, whichever is shorter. Removing the supporting block clears the mark. |
 | `maxEffectRenderingDistance` | `64` | 1–128 blocks. Limits server delivery and client visibility of the effect. |
 | `nonBiologicalEntityTypes` | `[]` | Additional vanilla entity names or Forge names such as `modid:entityName` that produce no blood or biological debris. |
 

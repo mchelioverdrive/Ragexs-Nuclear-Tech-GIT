@@ -68,11 +68,16 @@ public final class ExecutionDeviceEffects {
         int maxParticles = chipper == null ? config.maxParticles : Math.min(config.maxParticles, chipper.maxParticles);
         float intensity = config.intensity * (chipper == null ? 1F : chipper.goreIntensity);
         if(intensity <= 0F) return;
+        boolean babyVillager = chipper != null && occupant instanceof EntityVillager && occupant.isChild();
         int channels = maxParticles > 0 ? cue.channels & ORDINARY : 0;
+        if(babyVillager && cue.hasParts() && maxParticles > 0) channels |= ORDINARY;
         if((cue.channels & ~ORDINARY) != 0 && producesBlood(occupant, config)) {
             if(maxParticles > 0 && config.blood) channels |= cue.channels & BLOOD;
             if(maxParticles > 0 && config.debris) channels |= cue.channels & DEBRIS;
-            if(config.maxDecals > 0 && config.decals) channels |= cue.channels & DECALS;
+            if(config.maxDecals > 0 && config.decals) {
+                if(chipper == null) channels |= cue.channels & DECALS;
+                else if(!babyVillager && (channels & (BLOOD | DEBRIS)) != 0) channels |= DECALS;
+            }
         }
         if(channels == 0) return;
 
@@ -85,7 +90,6 @@ public final class ExecutionDeviceEffects {
             if(occupant instanceof EntityVillager) profession = ((EntityVillager) occupant).getProfession();
             occupantId = occupant.getEntityId();
         }
-        boolean babyVillager = chipper != null && occupant instanceof EntityVillager && occupant.isChild();
         PacketDispatcher.wrapper.sendToAllAround(new ExecutionEffectPacket(cue, dimension, origin, rotation, channels,
                 Math.min(8F, size * intensity), config, maxParticles, fragmentTicks, profession, occupantId, babyVillager),
                 new TargetPoint(dimension, origin.xCoord, origin.yCoord, origin.zCoord, config.distance));

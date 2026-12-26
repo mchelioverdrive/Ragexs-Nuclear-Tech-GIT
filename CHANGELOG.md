@@ -1,3 +1,9 @@
+2026-12-26 01:48 — Stage villager flesh drops and woodchipper impact marks
+
+Villagers now yield five pieces of flesh across the four cuts. The server records each payout on the villager to prevent duplicates after a release or reload. Modpacks can supply a Just Enough Flesh registry name through `woodchipperVillagerFleshItem`. Missing items fall back to RTM Flesh.
+
+Adult debris has more varied sizes and trajectories. Outlet spray and debris leave marks on contact with solid surfaces. Blood marks now default to three minutes with a gradual fade. Baby cuts add small wood chips that remain visible with gore disabled. Clients limit active limbs, marks and impact checks.
+
 2026-12-26 01:12 — Support baby villagers in the woodchipper
 
 Baby villagers can be handcuffed and escorted to an enabled woodchipper. Their intake runs 25% faster, with a strike every 16 powered ticks. The four cuts use the same hopper sequence as adults, with smaller debris, a gentler shake and scaled spray. The final burst retains the correct size after the villager disappears.

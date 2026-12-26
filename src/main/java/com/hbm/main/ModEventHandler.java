@@ -15,6 +15,7 @@ import java.util.WeakHashMap;
 import com.hbm.dim.laythe.WorldProviderLaythe;
 import com.hbm.entity.mob.EntityFRIEND;
 import com.hbm.handler.*;
+import com.hbm.handler.restraint.VillagerFlesh;
 import com.hbm.inventory.container.ContainerStapler;
 import com.hbm.items.food.ItemConserve;
 import com.hbm.items.tool.IItemAbility;
@@ -545,8 +546,9 @@ public class ModEventHandler {
 					event.entityLiving.dropItem(ModItems.ingot_steel_dusted, 1);
 				}
 
-				if(event.entityLiving instanceof EntityVillager&& event.entityLiving.getRNG().nextInt(1) == 0) {
-					event.entityLiving.dropItem(ModItems.flesh, 5);
+				if(event.entityLiving instanceof EntityVillager) {
+					int remaining = VillagerFlesh.remaining((EntityVillager) event.entityLiving);
+					if(remaining > 0) event.entityLiving.dropItem(ModItems.flesh, remaining);
 			}
 		}
 	}

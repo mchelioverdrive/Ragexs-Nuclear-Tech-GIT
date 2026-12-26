@@ -59,6 +59,7 @@ final class WoodchipperLimb extends EntityFX {
     private final float scale;
     private final int sourceX, sourceZ;
     private final float spin, tumble;
+    private ExecutionEffectsClient.Impact impact;
 
     private static final class Part {
         final ModelRenderer model;
@@ -102,7 +103,8 @@ final class WoodchipperLimb extends EntityFX {
     }
 
     static WoodchipperLimb[] create(Cue cue, World world, double x, double y, double z, int forwardX, int forwardZ,
-            int lifetime, int profession, int occupantId, int maxParticles, boolean babyVillager) {
+            int lifetime, int profession, int occupantId, int maxParticles, boolean babyVillager,
+            ExecutionEffectsClient.Impact impact) {
         Entity source = occupantId < 0 ? null : world.getEntityByID(occupantId);
         Render renderer = source == null ? null : RenderManager.instance.getEntityRenderObject(source);
         Part[] parts = VILLAGER_PARTS;
@@ -142,17 +144,25 @@ final class WoodchipperLimb extends EntityFX {
         if(count > maxParticles) return null;
         WoodchipperLimb[] result = new WoodchipperLimb[count];
         for(int i = 0; i < count; i++) {
-            result[i] = new WoodchipperLimb(world, x, y, z, forwardX, forwardZ, lifetime, parts[start + i], skin, scale);
+            result[i] = new WoodchipperLimb(world, x, y, z, forwardX, forwardZ, lifetime, parts[start + i], skin, scale, impact);
         }
         return result;
     }
 
     private WoodchipperLimb(World world, double x, double y, double z, int forwardX, int forwardZ, int lifetime,
-            Part part, ResourceLocation skin, float scale) {
+            Part part, ResourceLocation skin, float scale, ExecutionEffectsClient.Impact impact) {
         super(world, x, y, z);
         this.part = part;
         this.skin = skin;
         this.scale = scale;
+        this.impact = impact;
+        int halfDepth = part == VILLAGER_PARTS[0] ? 4 : part == VILLAGER_PARTS[1] ? 3 : 2;
+        float thickness = halfDepth * scale / 8F;
+        setSize(thickness, thickness);
+        yOffset = thickness / 2;
+        setPosition(x + forwardX * yOffset, y, z + forwardZ * yOffset);
+        prevPosX = posX;
+        prevPosZ = posZ;
         sourceX = MathHelper.floor_double(x - forwardX * 0.51);
         sourceZ = MathHelper.floor_double(z - forwardZ * 0.51);
         particleMaxAge = Math.min(lifetime, WoodchipperConfig.MAX_FRAGMENT_TICKS);
@@ -177,7 +187,12 @@ final class WoodchipperLimb extends EntityFX {
             setDead();
             return;
         }
+        double vx = motionX, vz = motionZ;
         super.onUpdate();
+        if(impact != null && isCollided) {
+            impact.contact(this, vx, vz, true);
+            if(onGround) impact = null;
+        }
         prevRotationYaw = rotationYaw;
         prevRotationPitch = rotationPitch;
         if(onGround) {
@@ -203,13 +218,7 @@ final class WoodchipperLimb extends EntityFX {
         TextureManager textures = mc.getTextureManager();
         GL11.glPushAttrib(GL11.GL_CURRENT_BIT | GL11.GL_ENABLE_BIT | GL11.GL_TEXTURE_BIT);
         GL11.glPushMatrix();
-        double offset = 0.025;
-        if(scale == BABY_MODEL_SCALE && onGround) {
-            // Match the thickness of the settled part to the particle's collision floor.
-            int halfDepth = part == VILLAGER_PARTS[0] ? 4 : part == VILLAGER_PARTS[1] ? 3 : 2;
-            offset = halfDepth * scale / 16F - yOffset;
-        }
-        GL11.glTranslated(x, y + offset, z);
+        GL11.glTranslated(x, y, z);
         GL11.glRotatef(prevRotationYaw + (rotationYaw - prevRotationYaw) * partial, 0, 1, 0);
         GL11.glRotatef(prevRotationPitch + (rotationPitch - prevRotationPitch) * partial, 1, 0, 0);
         GL11.glScalef(scale, scale, scale);

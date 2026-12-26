@@ -39,19 +39,26 @@ final class ExecutionBloodDecal extends EntityFX {
         ForgeDirection face = ForgeDirection.getOrientation(hit.sideHit);
         if(face == ForgeDirection.UNKNOWN) return null;
         int x = hit.blockX, y = hit.blockY, z = hit.blockZ;
-        if(!world.blockExists(x, y, z) || !exposed(world, x, y, z, face)) return null;
+        if(!world.blockExists(x, y, z)) return null;
         Block block = world.getBlock(x, y, z);
-        if(!block.isOpaqueCube() || !block.renderAsNormalBlock() || !block.isSideSolid(world, x, y, z, face)) return null;
         AxisAlignedBB bounds = block.getCollisionBoundingBoxFromPool(world, x, y, z);
-        if(bounds == null || bounds.minX != x || bounds.maxX != x + 1 || bounds.minY != y || bounds.maxY != y + 1
-                || bounds.minZ != z || bounds.maxZ != z + 1) return null;
+        if(bounds == null || !exposed(world, x, y, z, face)) return null;
+        double surface = face.offsetX != 0 ? (face.offsetX > 0 ? bounds.maxX : bounds.minX)
+                : face.offsetY != 0 ? (face.offsetY > 0 ? bounds.maxY : bounds.minY)
+                : (face.offsetZ > 0 ? bounds.maxZ : bounds.minZ);
+        double contact = face.offsetX != 0 ? hit.hitVec.xCoord : face.offsetY != 0 ? hit.hitVec.yCoord : hit.hitVec.zCoord;
+        if(Math.abs(surface - contact) > 0.001) return null;
 
-        double radius = 0.09 + world.rand.nextDouble() * 0.13;
+        double width = face.offsetX == 0 ? bounds.maxX - bounds.minX : 1;
+        double height = face.offsetY == 0 ? bounds.maxY - bounds.minY : 1;
+        double depth = face.offsetZ == 0 ? bounds.maxZ - bounds.minZ : 1;
+        double radius = Math.min(0.09 + world.rand.nextDouble() * 0.13, Math.min(width, Math.min(height, depth)) / 3.6);
+        if(radius < 0.035) return null;
         double margin = radius * 1.8;
         return new ExecutionBloodDecal(world, block, hit, face, radius,
-                onFace(hit.hitVec.xCoord, x, face.offsetX, margin),
-                onFace(hit.hitVec.yCoord, y, face.offsetY, margin),
-                onFace(hit.hitVec.zCoord, z, face.offsetZ, margin), lifetime, distanceSq);
+                onFace(hit.hitVec.xCoord, bounds.minX, bounds.maxX, face.offsetX, margin),
+                onFace(hit.hitVec.yCoord, bounds.minY, bounds.maxY, face.offsetY, margin),
+                onFace(hit.hitVec.zCoord, bounds.minZ, bounds.maxZ, face.offsetZ, margin), lifetime, distanceSq);
     }
 
     private ExecutionBloodDecal(World world, Block support, MovingObjectPosition hit, ForgeDirection face,
@@ -83,9 +90,9 @@ final class ExecutionBloodDecal extends EntityFX {
         bz = bitangent.zCoord * cos - tangent.zCoord * sin;
     }
 
-    private static double onFace(double hit, int block, int normal, double margin) {
-        if(normal != 0) return block + (normal > 0 ? 1 : 0) + normal * 0.003;
-        return Math.max(block + margin, Math.min(block + 1 - margin, hit));
+    private static double onFace(double hit, double min, double max, int normal, double margin) {
+        if(normal != 0) return hit + normal * 0.003;
+        return Math.max(min + margin, Math.min(max - margin, hit));
     }
 
     private static boolean exposed(World world, int x, int y, int z, ForgeDirection face) {
@@ -99,7 +106,7 @@ final class ExecutionBloodDecal extends EntityFX {
         if(++particleAge >= particleMaxAge || !ClientConfig.EXECUTION_DEVICE_GORE.get() || !worldObj.blockExists(blockX, blockY, blockZ)
                 || worldObj.getBlock(blockX, blockY, blockZ) != support || worldObj.getBlockMetadata(blockX, blockY, blockZ) != metadata
                 || !exposed(worldObj, blockX, blockY, blockZ, face)) setDead();
-        else setAlphaF(0.82F * Math.min(1F, (particleMaxAge - particleAge) / 40F));
+        else setAlphaF(0.82F * Math.min(1F, (particleMaxAge - particleAge) / Math.min(400F, particleMaxAge * 0.25F)));
     }
 
     @Override public void renderParticle(Tessellator tessellator, float partial, float viewX, float viewXZ, float viewZ, float viewYZ, float viewXY) {
