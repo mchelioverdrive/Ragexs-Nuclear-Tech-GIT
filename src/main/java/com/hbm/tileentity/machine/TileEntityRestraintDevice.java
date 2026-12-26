@@ -123,9 +123,11 @@ public class TileEntityRestraintDevice extends TileEntityMachineBase implements 
                 || !isOccupantCompatible(e) || e.worldObj != worldObj || e.ridingEntity != null || e.riddenByEntity != null
                 || e.getDistanceSq(xCoord + 0.5, yCoord + 0.5, zCoord + 0.5) > 36) return false;
         RestraintState s = RestraintState.get(e);
-        return !s.occupied() && (s.cuffs || s.jacket || s.incapacitated()) && (!kind().isHanging() || hasNoose())
+        return !s.occupied() && (s.cuffs || s.jacket || s.incapacitated() || canCaptureUnrestrained(e)) && (!kind().isHanging() || hasNoose())
                 && (kind() != Kind.BULL || temperature <= RestraintConfig.bullSafeTemperature && e.height <= 2.1F);
     }
+
+    protected boolean canCaptureUnrestrained(EntityLivingBase e) { return false; }
 
     public boolean capture(EntityLivingBase e) {
         if(!canCapture(e)) return false;

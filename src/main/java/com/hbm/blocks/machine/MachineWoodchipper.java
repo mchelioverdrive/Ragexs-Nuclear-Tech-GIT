@@ -85,9 +85,11 @@ public final class MachineWoodchipper extends BlockContainer implements ITooltip
     };
 
     private static final AxisAlignedBB[][] COLLISION = new AxisAlignedBB[4][FRAME.length];
+    private static final AxisAlignedBB[] INTAKE = new AxisAlignedBB[4];
     static {
         for(int rotation = 0; rotation < COLLISION.length; rotation++) {
             for(int i = 0; i < FRAME.length; i++) COLLISION[rotation][i] = FRAME[i].bounds(rotation);
+            INTAKE[rotation] = new Part(Finish.HOUSING, 0, 9, 1, 16, 20, 13).bounds(rotation);
         }
     }
 
@@ -102,6 +104,17 @@ public final class MachineWoodchipper extends BlockContainer implements ITooltip
     }
 
     public static ForgeDirection front(int meta) { return FRONTS[meta & 3]; }
+
+    // The entire top rim counts as intake, including the solid ledges that stop wider mobs.
+    // The lower bound is just below the hopper floor; the upper bound allows contact just above the lip.
+    public static AxisAlignedBB intakeBounds(int x, int y, int z, int meta) {
+        return INTAKE[meta & 3].getOffsetBoundingBox(x, y - 0.001D, z);
+    }
+
+    public static boolean touchesIntake(AxisAlignedBB intake, AxisAlignedBB body) {
+        // Test feet, not the entire height: a tall mob beside the machine must not be captured.
+        return body.minY >= intake.minY && body.minY < intake.maxY && intake.intersectsWith(body);
+    }
 
     @Override public void addInformation(ItemStack stack, EntityPlayer player, List list, boolean ext) {
         addStandardInfo(stack, player, list, ext);
@@ -132,6 +145,14 @@ public final class MachineWoodchipper extends BlockContainer implements ITooltip
             AxisAlignedBB box = local.getOffsetBoundingBox(x, y, z);
             if(mask.intersectsWith(box)) boxes.add(box);
         }
+    }
+
+    @Override public void onEntityCollidedWithBlock(World world, int x, int y, int z, Entity entity) {
+        // Small mobs can enter the opening without a fall event. The rim itself is a full
+        // block high, so its contacts still need the tile's spatial query.
+        if(world.isRemote || !(entity instanceof EntityLivingBase) || entity instanceof EntityPlayer) return;
+        TileEntity tile = world.getTileEntity(x, y, z);
+        if(tile instanceof TileEntityWoodchipper) ((TileEntityWoodchipper) tile).tryAutomaticIntake((EntityLivingBase) entity);
     }
 
     @Override public MovingObjectPosition collisionRayTrace(World world, int x, int y, int z, Vec3 start, Vec3 end) {

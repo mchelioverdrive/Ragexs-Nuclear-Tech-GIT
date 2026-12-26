@@ -99,13 +99,59 @@ public final class TileEntityWoodchipper extends TileEntityRestraintDevice imple
     @Override protected boolean canCapture(EntityLivingBase entity) {
         if(!super.canCapture(entity)) return false;
         Vec3 anchor = occupantAnchor();
-        AxisAlignedBB bounds = entity.boundingBox.getOffsetBoundingBox(anchor.xCoord - entity.posX,
-                anchor.yCoord - entity.posY, anchor.zCoord - entity.posZ);
+        double halfWidth = entity.width / 2D;
+        double feet = anchor.yCoord - entity.yOffset;
+        AxisAlignedBB bounds = AxisAlignedBB.getBoundingBox(anchor.xCoord - halfWidth, feet, anchor.zCoord - halfWidth,
+                anchor.xCoord + halfWidth, feet + entity.height, anchor.zCoord + halfWidth);
         return worldObj.checkChunksExist(MathHelper.floor_double(bounds.minX), MathHelper.floor_double(bounds.minY),
                 MathHelper.floor_double(bounds.minZ), MathHelper.floor_double(bounds.maxX),
                 MathHelper.floor_double(bounds.maxY), MathHelper.floor_double(bounds.maxZ))
                 && bounds.maxY <= worldObj.getHeight() && worldObj.func_147461_a(bounds).isEmpty()
                 && !worldObj.isAnyLiquid(bounds);
+    }
+
+    private boolean automaticIntakeReady(Values settings) {
+        return !worldObj.isRemote && !isInvalid() && captive == null && !active && !locked && entitiesEnabled(settings)
+                && settings.damage > 0F && energyQuanta >= settings.energyPerTick;
+    }
+
+    @Override protected boolean canCaptureUnrestrained(EntityLivingBase entity) {
+        // Automatic intake is for mobs only. Players still need the explicit, PvP-checked interaction.
+        return !(entity instanceof EntityPlayer) && !entity.isEntityInvulnerable() && automaticIntakeReady(WoodchipperConfig.settings)
+                && MachineWoodchipper.touchesIntake(MachineWoodchipper.intakeBounds(xCoord, yCoord, zCoord, getBlockMetadata()), entity.boundingBox);
+    }
+
+    /** All contact paths share the same eligibility and exclusive ownership checks. */
+    public boolean tryAutomaticIntake(EntityLivingBase entity) {
+        if(!canCaptureUnrestrained(entity) || !capture(entity)) return false;
+        rememberOperator(null);
+        cycle = 0;
+        prepareOccupant(entity);
+        setActive(true);
+        sync();
+        return true;
+    }
+
+    @Override public void position(EntityLivingBase entity) {
+        // Discard transient step and jump offsets before placing the body on the lip.
+        entity.ySize = 0F;
+        entity.setJumping(false);
+        entity.moveForward = entity.moveStrafing = 0F;
+        super.position(entity);
+    }
+
+    private void captureIntake(Values settings) {
+        if(!automaticIntakeReady(settings)) return;
+        AxisAlignedBB intake = MachineWoodchipper.intakeBounds(xCoord, yCoord, zCoord, getBlockMetadata());
+        List<EntityLivingBase> nearby = worldObj.getEntitiesWithinAABB(EntityLivingBase.class, intake);
+        Vec3 anchor = occupantAnchor();
+        // Prefer the closest contact, breaking equal distances by runtime ID for a stable choice.
+        nearby.sort((a, b) -> {
+            int distance = Double.compare(a.getDistanceSq(anchor.xCoord, anchor.yCoord, anchor.zCoord),
+                    b.getDistanceSq(anchor.xCoord, anchor.yCoord, anchor.zCoord));
+            return distance != 0 ? distance : Integer.compare(a.getEntityId(), b.getEntityId());
+        });
+        for(EntityLivingBase entity : nearby) if(tryAutomaticIntake(entity)) return;
     }
 
     @Override public boolean interact(EntityPlayer player) {
@@ -210,6 +256,19 @@ public final class TileEntityWoodchipper extends TileEntityRestraintDevice imple
         return player != null && !target.capabilities.disableDamage && target.canAttackPlayer(player);
     }
 
+    private void prepareOccupant(EntityLivingBase occupant) {
+        if(occupant == null || processingEntityId == occupant.getEntityId()) return;
+        processingEntityId = occupant.getEntityId();
+        animal = WoodchipperAnimal.of(occupant);
+        if(animal != null) {
+            // A released animal can be captured again, even by another machine.
+            float cut = occupant.getEntityData().getFloat(ANIMAL_CUT);
+            if(cut > intake && cut < 1F) intake = cut;
+            if(occupant instanceof EntityBat) ((EntityBat) occupant).setIsBatHanging(false);
+        }
+        markNetworkDirty();
+    }
+
     @Override public void updateEntity() {
         if(worldObj.isRemote) {
             updateClient();
@@ -232,20 +291,11 @@ public final class TileEntityWoodchipper extends TileEntityRestraintDevice imple
             markPowerNetDirty();
         }
 
+        captureIntake(settings);
         boolean worked = false, chipped = false;
         if(captive != null) {
             EntityLivingBase occupant = trackOccupant();
-            if(occupant != null && processingEntityId != occupant.getEntityId()) {
-                processingEntityId = occupant.getEntityId();
-                animal = WoodchipperAnimal.of(occupant);
-                if(animal != null) {
-                    // A released animal can be captured again, even by another machine.
-                    float cut = occupant.getEntityData().getFloat(ANIMAL_CUT);
-                    if(cut > intake && cut < 1F) intake = cut;
-                    if(occupant instanceof EntityBat) ((EntityBat) occupant).setIsBatHanging(false);
-                }
-                markNetworkDirty();
-            }
+            prepareOccupant(occupant);
             if(!entitiesEnabled(settings) || occupant != null && !isOccupantCompatible(occupant)) release(true);
             else if(active) worked = processOccupant(occupant, settings);
         } else if(settings.enabled && slots[INPUT] != null && energyQuanta >= settings.energyPerTick) {
@@ -522,7 +572,6 @@ public final class TileEntityWoodchipper extends TileEntityRestraintDevice imple
         return processingOccupant() && processingEntityId == entity.getEntityId();
     }
 
-    @SideOnly(Side.CLIENT)
     public boolean holdsIntake(EntityLivingBase entity) {
         return captive != null && processingEntityId == entity.getEntityId();
     }

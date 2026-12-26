@@ -1,4 +1,8 @@
-2026-12-26 02:56 — Stage animal processing and fade woodchipper blood
+2026-12-26 03:42 - Automatic woodchipper mob intake
+
+Powered woodchippers now automatically capture compatible mobs whose hitboxes reach the hopper rim or opening, without requiring restraints or a right-click. Wide animals and small mobs share the same rotated intake detection, and the existing server-owned restraint and processing sequence handles each occupant. Automatic capture respects the entity processing settings, clear space and power requirements; players still require explicit PvP-checked interaction.
+
+2026-12-26 02:56 - Stage animal processing and fade woodchipper blood
 
 The woodchipper accepts restrained passive animals, including horses, donkeys, mules, bats and compatible modded animals. Intake speed, struggling, distress calls and the amount of spray follow the animal's size and progress. Quadrupeds lose their rear legs before their front legs. Birds and bats release their own wings. The final strike releases the head and runs normal animal loot handling. Villagers retain their four cuts and staged flesh payout.
 

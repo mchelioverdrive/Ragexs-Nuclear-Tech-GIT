@@ -7,6 +7,7 @@ import java.util.Iterator;
 import java.util.WeakHashMap;
 import com.hbm.config.RestraintConfig;
 import com.hbm.config.RestraintConfig.TaserValues;
+import com.hbm.config.WoodchipperConfig;
 import com.hbm.entity.mob.EntityCyberCrab;
 import com.hbm.entity.mob.EntityUAP;
 import com.hbm.entity.mob.EntityUFO;
@@ -58,11 +59,13 @@ import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.ChatComponentTranslation;
 import net.minecraft.util.DamageSource;
 import net.minecraft.util.EntityDamageSource;
+import net.minecraft.util.MathHelper;
 import net.minecraft.world.World;
 import net.minecraftforge.common.ForgeHooks;
 import net.minecraftforge.event.entity.EntityEvent.EntityConstructing;
 import net.minecraftforge.event.entity.living.LivingAttackEvent;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
+import net.minecraftforge.event.entity.living.LivingFallEvent;
 import net.minecraftforge.event.entity.living.LivingHurtEvent;
 import net.minecraftforge.event.entity.living.LivingEvent.LivingUpdateEvent;
 import net.minecraftforge.event.entity.player.AttackEntityEvent;
@@ -186,7 +189,16 @@ public final class Restraints {
 
     /** Hook inside native living travel. Both AI modes and the jump branch are skipped, while physics still runs. */
     public static boolean stunBlocksMovement(Object entity) {
-        return RestraintState.get((EntityLivingBase) entity).stunned();
+        EntityLivingBase living = (EntityLivingBase) entity;
+        RestraintState state = RestraintState.get(living);
+        if(state.stunned()) return true;
+        // Clearing scheduled tasks alone leaves legacy AI and custom flight controllers running.
+        if(!state.occupied() || living instanceof EntityPlayer || state.dimension != living.worldObj.provider.dimensionId
+                || !living.worldObj.blockExists(state.x, state.y, state.z)) return false;
+        TileEntity tile = living.worldObj.getTileEntity(state.x, state.y, state.z);
+        if(!(tile instanceof TileEntityWoodchipper)) return false;
+        TileEntityWoodchipper chipper = (TileEntityWoodchipper) tile;
+        return living.worldObj.isRemote ? chipper.holdsIntake(living) : chipper.owns(living);
     }
 
     /** C03 supplies absolute positions. During a stun only take the player's look from the packet. */
@@ -293,6 +305,27 @@ public final class Restraints {
     @SubscribeEvent public void tracking(net.minecraftforge.event.entity.player.PlayerEvent.StartTracking event) {
         if(event.target instanceof EntityLivingBase && event.entityPlayer instanceof EntityPlayerMP)
             PacketDispatcher.wrapper.sendTo(new RestraintPacket((EntityLivingBase) event.target), (EntityPlayerMP) event.entityPlayer);
+    }
+
+    /** Catch a hard landing before native fall damage can kill a mob on the hopper rim. */
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public void woodchipperLanding(LivingFallEvent event) {
+        if(captureLanding(event.entityLiving)) event.setCanceled(true);
+    }
+
+    private static boolean captureLanding(EntityLivingBase e) {
+        if(e.worldObj.isRemote || e instanceof EntityPlayer || !TileEntityWoodchipper.entitiesEnabled()
+                || !compatibleWithWoodchipper(e, WoodchipperConfig.settings.bosses) || RestraintState.get(e).occupied()) return false;
+        int y = MathHelper.floor_double(e.boundingBox.minY - 0.001D);
+        // The entity center can be outside the block while its hitbox rests on the rim.
+        for(int x = MathHelper.floor_double(e.boundingBox.minX); x <= MathHelper.floor_double(e.boundingBox.maxX); x++) {
+            for(int z = MathHelper.floor_double(e.boundingBox.minZ); z <= MathHelper.floor_double(e.boundingBox.maxZ); z++) {
+                if(!e.worldObj.blockExists(x, y, z)) continue;
+                TileEntity tile = e.worldObj.getTileEntity(x, y, z);
+                if(tile instanceof TileEntityWoodchipper && ((TileEntityWoodchipper) tile).tryAutomaticIntake(e)) return true;
+            }
+        }
+        return false;
     }
 
     @SubscribeEvent(priority = EventPriority.HIGHEST)
@@ -444,6 +477,11 @@ public final class Restraints {
     }
 
     @SubscribeEvent(priority = EventPriority.HIGHEST) public void attack(LivingAttackEvent event) {
+        // Some mobs apply fall damage directly without posting LivingFallEvent.
+        if(event.source == DamageSource.fall && captureLanding(event.entityLiving)) {
+            event.setCanceled(true);
+            return;
+        }
         Entity source = event.source.getEntity();
         if(source instanceof EntityLivingBase && blocked((EntityLivingBase) source)) event.setCanceled(true);
     }

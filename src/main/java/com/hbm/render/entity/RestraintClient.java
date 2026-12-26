@@ -263,6 +263,7 @@ public final class RestraintClient {
                 }
             }
             // Match the server anchor after local gravity, without changing the authoritative hitbox or AI.
+            entity.ySize = 0F;
             entity.setPosition(state.anchorX, state.anchorY, state.anchorZ);
             entity.prevPosX = entity.lastTickPosX = entity.posX;
             entity.prevPosY = entity.lastTickPosY = entity.posY;
