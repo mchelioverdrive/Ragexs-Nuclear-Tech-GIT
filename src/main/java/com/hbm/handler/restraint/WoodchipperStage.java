@@ -11,6 +11,9 @@ public enum WoodchipperStage {
     HEAD(34F, Cue.CHIPPER_HEAD);
 
     public static final float HEIGHT = 34F;
+    public static final float BABY_SCALE = 0.5F;
+    public static final float VILLAGER_SCALE = 0.9375F;
+    public static final int ADULT_PERIOD = 20, BABY_PERIOD = 16;
     private static final WoodchipperStage[] STAGES = values();
     public final float depth;
     public final Cue cue;

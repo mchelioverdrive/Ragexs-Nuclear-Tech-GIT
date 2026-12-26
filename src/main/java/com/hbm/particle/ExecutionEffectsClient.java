@@ -11,6 +11,7 @@ import java.util.Random;
 
 import com.hbm.config.ClientConfig;
 import com.hbm.config.ExecutionEffectsConfig;
+import com.hbm.handler.restraint.WoodchipperStage;
 
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
@@ -28,6 +29,7 @@ import net.minecraft.world.World;
 /** Client-thread particle expansion, using the vanilla particle batches and lifecycle. */
 @SideOnly(Side.CLIENT)
 public final class ExecutionEffectsClient {
+    private static final double HOPPER_LIP = 0.66;
     private static final int PARTICLES_PER_TICK = ExecutionEffectsConfig.PARTICLE_LIMIT, DECAL_RAYS_PER_TICK = 24;
     private static final int[] FORWARD_X = {0, 1, 0, -1}, FORWARD_Z = {1, 0, -1, 0};
     private static final Deque<ExecutionBloodDecal> decals = new ArrayDeque<>();
@@ -99,7 +101,7 @@ public final class ExecutionEffectsClient {
 
     // Relative to the chute mouth, centered over the gap between the two rotors.
     private static Emitter intake(int count, double lift) {
-        return new Emitter(Style.INTAKE, count, 0, 0.66, -0.5725, 0, lift, 0.24);
+        return new Emitter(Style.INTAKE, count, 0, HOPPER_LIP, -0.5725, 0, lift, 0.24);
     }
 
     private static Emitter outlet(int count, double speed) {
@@ -135,7 +137,7 @@ public final class ExecutionEffectsClient {
 
     public static void emit(Minecraft mc, WorldClient world, Cue cue, double x, double y, double z, int rotation,
             int channels, float intensity, int maxParticles, int maxDecals, int decalTicks, int distance,
-            int fragmentTicks, int profession, int occupantId) {
+            int fragmentTicks, int profession, int occupantId, boolean babyVillager) {
         if(mc.renderViewEntity == null || distance < 1 || distance > ExecutionEffectsConfig.DISTANCE_LIMIT
                 || !Double.isFinite(x) || !Double.isFinite(y) || !Double.isFinite(z)
                 || !Float.isFinite(intensity) || intensity <= 0F || intensity > 8F) return;
@@ -148,10 +150,11 @@ public final class ExecutionEffectsClient {
         Random random = world.rand;
         int forwardX = FORWARD_X[rotation], forwardZ = FORWARD_Z[rotation];
         float density = intensity / (1 + mc.gameSettings.particleSetting);
+        float scale = babyVillager ? WoodchipperStage.BABY_SCALE : 1F;
         int limit = Math.min(remainingParticles, Math.min(maxParticles, ExecutionEffectsConfig.PARTICLE_LIMIT));
         if(cue.hasParts() && (channels & DEBRIS) != 0 && fragmentTicks > 0) {
             WoodchipperLimb[] parts = WoodchipperLimb.create(cue, world, x, y, z, forwardX, forwardZ,
-                    fragmentTicks, profession, occupantId, maxParticles);
+                    fragmentTicks, profession, occupantId, maxParticles, babyVillager);
             if(parts != null && limit >= parts.length) {
                 for(WoodchipperLimb part : parts) mc.effectRenderer.addEffect(part);
                 limit -= parts.length;
@@ -170,26 +173,32 @@ public final class ExecutionEffectsClient {
             int processed = 0, spawned = 0;
             for(Emitter emitter : emitters) {
                 if((channels & emitter.style.channel) == 0) continue;
+                double spread = emitter.spread * scale;
+                // Keep the outlet and hopper fixed. Only the sparks above the lip follow model height.
+                double height = babyVillager && emitter.style == Style.CRIT ? HOPPER_LIP + (emitter.y - HOPPER_LIP) * scale : emitter.y;
                 processed += emitter.count;
                 int target = Math.round(processed * multiplier);
                 for(; spawned < target; spawned++) {
-                    double side = (random.nextDouble() - 0.5) * emitter.spread;
-                    double forward = (random.nextDouble() - 0.5) * emitter.spread;
+                    double side = (random.nextDouble() - 0.5) * spread;
+                    double forward = (random.nextDouble() - 0.5) * spread;
                     double px = x + forwardZ * (emitter.x + side) + forwardX * (emitter.z + forward);
-                    double py = y + emitter.y + (random.nextDouble() - 0.5) * emitter.spread;
+                    double py = y + height + (random.nextDouble() - 0.5) * spread;
                     double pz = z - forwardX * (emitter.x + side) + forwardZ * (emitter.z + forward);
-                    double vx = (random.nextDouble() * 2 - 1) * emitter.spread;
-                    double vy = emitter.lift + (random.nextDouble() - 0.5) * emitter.spread;
-                    double vz = emitter.forward * (0.65 + random.nextDouble() * 0.7) + (random.nextDouble() - 0.5) * emitter.spread;
+                    double vx = (random.nextDouble() * 2 - 1) * spread;
+                    double vy = emitter.lift + (random.nextDouble() - 0.5) * spread;
+                    double vz = emitter.forward * (0.65 + random.nextDouble() * 0.7) + (random.nextDouble() - 0.5) * spread;
                     if(emitter.style == Style.INTAKE) {
-                        py = y + emitter.y + random.nextDouble() * 0.08;
+                        py = y + height + random.nextDouble() * 0.08 * scale;
                         vy = emitter.lift * (0.55 + random.nextDouble() * 0.95);
                         vz *= 3;
                     } else if(emitter.style == Style.OUTLET) {
                         vx *= 0.65;
                         vy += random.nextDouble() * 0.06;
                     }
-                    mc.effectRenderer.addEffect(particle(world, emitter.style, px, py, pz, forwardZ * vx + forwardX * vz, vy, -forwardX * vx + forwardZ * vz));
+                    EntityFX effect = particle(world, emitter.style, px, py, pz,
+                            forwardZ * vx + forwardX * vz, vy, -forwardX * vx + forwardZ * vz);
+                    if(babyVillager) effect.multipleParticleScaleBy(scale);
+                    mc.effectRenderer.addEffect(effect);
                 }
             }
             remainingParticles -= spawned;

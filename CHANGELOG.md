@@ -1,3 +1,7 @@
+2026-12-26 01:12 — Support baby villagers in the woodchipper
+
+Baby villagers can be handcuffed and escorted to an enabled woodchipper. Their intake runs 25% faster, with a strike every 16 powered ticks. The four cuts use the same hopper sequence as adults, with smaller debris, a gentler shake and scaled spray. The final burst retains the correct size after the villager disappears.
+
 2026-12-26 00:55 — Stage villager processing at the woodchipper hopper
 
 The woodchipper now ejects a villager's legs, torso, arms and head in sequence. Each cut hides the corresponding model section and triggers a crunch, blood spray and flesh fragments. The head requires a fatal strike. The animation uses a smoother shake and preserves completed cuts through pauses and chunk reloads. Other supported humanoids retain their final ejection.

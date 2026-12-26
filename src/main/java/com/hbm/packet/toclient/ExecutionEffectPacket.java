@@ -21,11 +21,18 @@ public final class ExecutionEffectPacket implements IMessage {
     private int dimension, rotation, channels, maxParticles, maxDecals, decalTicks, distance;
     private int fragmentTicks, profession, occupantId = -1;
     private float intensity;
+    private boolean babyVillager;
 
     public ExecutionEffectPacket() { }
 
     public ExecutionEffectPacket(Cue cue, int dimension, Vec3 origin, int rotation, int channels, float intensity,
             Values config, int maxParticles, int fragmentTicks, int profession, int occupantId) {
+        this(cue, dimension, origin, rotation, channels, intensity, config, maxParticles, fragmentTicks, profession, occupantId, false);
+    }
+
+    public ExecutionEffectPacket(Cue cue, int dimension, Vec3 origin, int rotation, int channels, float intensity,
+            Values config, int maxParticles, int fragmentTicks, int profession, int occupantId, boolean babyVillager) {
+        this.babyVillager = babyVillager;
         this.cue = cue;
         this.dimension = dimension;
         x = origin.xCoord;
@@ -48,6 +55,8 @@ public final class ExecutionEffectPacket implements IMessage {
         buffer.writeByte(rotation).writeByte(channels).writeFloat(intensity);
         buffer.writeShort(maxParticles).writeShort(maxDecals).writeShort(decalTicks).writeByte(distance);
         if(cue.hasParts()) buffer.writeShort(fragmentTicks).writeInt(profession).writeInt(occupantId);
+        // The final burst can arrive after the source entity is gone. Keep the original layout for other cues.
+        if(babyVillager) buffer.writeBoolean(true);
     }
 
     @Override public void fromBytes(ByteBuf buffer) {
@@ -68,6 +77,7 @@ public final class ExecutionEffectPacket implements IMessage {
             profession = buffer.readInt();
             occupantId = buffer.isReadable(4) ? buffer.readInt() : -1;
         }
+        babyVillager = cue != null && cue.isChipper() && buffer.isReadable() && buffer.readBoolean();
     }
 
     public static final class Handler implements IMessageHandler<ExecutionEffectPacket, IMessage> {
@@ -81,7 +91,7 @@ public final class ExecutionEffectPacket implements IMessage {
                         || world.provider.dimensionId != packet.dimension || packet.cue == null) return;
                 ExecutionEffectsClient.emit(mc, world, packet.cue, packet.x, packet.y, packet.z, packet.rotation,
                         packet.channels, packet.intensity, packet.maxParticles, packet.maxDecals, packet.decalTicks,
-                        packet.distance, packet.fragmentTicks, packet.profession, packet.occupantId);
+                        packet.distance, packet.fragmentTicks, packet.profession, packet.occupantId, packet.babyVillager);
             });
             return null;
         }

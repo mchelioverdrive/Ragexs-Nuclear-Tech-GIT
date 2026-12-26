@@ -85,8 +85,9 @@ public final class ExecutionDeviceEffects {
             if(occupant instanceof EntityVillager) profession = ((EntityVillager) occupant).getProfession();
             occupantId = occupant.getEntityId();
         }
+        boolean babyVillager = chipper != null && occupant instanceof EntityVillager && occupant.isChild();
         PacketDispatcher.wrapper.sendToAllAround(new ExecutionEffectPacket(cue, dimension, origin, rotation, channels,
-                Math.min(8F, size * intensity), config, maxParticles, fragmentTicks, profession, occupantId),
+                Math.min(8F, size * intensity), config, maxParticles, fragmentTicks, profession, occupantId, babyVillager),
                 new TargetPoint(dimension, origin.xCoord, origin.yCoord, origin.zCoord, config.distance));
     }
 

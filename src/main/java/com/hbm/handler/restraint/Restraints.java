@@ -87,8 +87,18 @@ public final class Restraints {
     }
 
     public static boolean compatible(EntityLivingBase e, boolean allowBosses) {
+        return compatible(e, allowBosses, false);
+    }
+
+    public static boolean compatibleWithWoodchipper(EntityLivingBase e, boolean allowBosses) {
+        return compatible(e, allowBosses, true);
+    }
+
+    private static boolean compatible(EntityLivingBase e, boolean allowBosses, boolean woodchipper) {
+        boolean babyVillager = woodchipper && e instanceof EntityVillager && e.isChild();
         if(!RestraintConfig.enabled || !e.isEntityAlive() || !allowBosses && e instanceof IBossDisplayData
-                || e.width < 0.35F || e.width > 0.95F || e.height < 1.3F || e.height > 2.5F) return false;
+                || e.width > 0.95F || e.height > 2.5F
+                || !babyVillager && (e.width < 0.35F || e.height < 1.3F)) return false;
         String name = EntityList.getEntityString(e);
         if(RestraintConfig.excluded.contains(name)) return false;
         if(e instanceof EntityPlayer) return RestraintConfig.players;
@@ -450,8 +460,15 @@ public final class Restraints {
                 || held.getItem() == ModItems.tranquilizer_syringe || held.getItem() == ModItems.taser);
     }
 
+    // Allow the cuffs and escort controls needed to bring a baby villager to the hopper.
+    private static boolean canHandle(EntityLivingBase target, ItemStack held) {
+        return compatible(target) || target instanceof EntityVillager && target.isChild()
+                && (held == null || held.getItem() == Items.lead || held.getItem() == ModItems.handcuffs)
+                && TileEntityWoodchipper.entitiesEnabled() && compatibleWithWoodchipper(target, false);
+    }
+
     public static boolean handlesEntityUse(EntityLivingBase target, ItemStack held) {
-        if(isApplicationTool(held)) return held.getItem() == ModItems.taser || compatible(target);
+        if(isApplicationTool(held)) return held.getItem() == ModItems.taser || canHandle(target, held);
         return (held == null || held.getItem() == Items.lead) && dragTarget(target, RestraintState.get(target));
     }
 
@@ -523,7 +540,7 @@ public final class Restraints {
         boolean bodyDrag = fakePersonBody(e) && !player.isSneaking() && (held == null || held.getItem() == Items.lead)
                 && RestraintConfig.enabled && !RestraintConfig.excluded.contains(EntityList.getEntityString(e));
         boolean stunDrag = s.stunned() && draggable && !player.isSneaking() && (held == null || held.getItem() == Items.lead);
-        if(!compatible(e) && !bodyDrag && !stunDrag) return null;
+        if(!canHandle(e, held) && !bodyDrag && !stunDrag) return null;
         if(s.occupied()) {
             if(feedback) message(player, "restraint.in_device");
             return null;

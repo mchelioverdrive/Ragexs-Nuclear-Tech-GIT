@@ -351,8 +351,10 @@ public final class RestraintClient {
         GL11.glEnable(GL11.GL_CLIP_PLANE0);
         // ModelVillager spans 24 pixels below the neck and 10 above it, at RenderVillager's native scale.
         float depth = chipper.intakeFraction(renderPartial);
-        float pixel = 0.9375F / 16F * (entity.isChild() ? 0.5F : 1F);
-        GL11.glTranslatef(0F, -pixel * WoodchipperStage.HEIGHT * depth, 0F);
+        float pixel = WoodchipperStage.VILLAGER_SCALE / 16F * (entity.isChild() ? WoodchipperStage.BABY_SCALE : 1F);
+        // RendererLivingEntity raises the soles by 1/128 before RenderVillager scales the model.
+        float soleOffset = entity.isChild() ? pixel / 8F : 0F;
+        GL11.glTranslatef(0F, -pixel * WoodchipperStage.HEIGHT * depth - soleOffset, 0F);
         if(frame.villager != null) {
             if(WoodchipperStage.LEGS.reached(depth))
                 frame.villager.leftVillagerLeg.showModel = frame.villager.rightVillagerLeg.showModel = false;
@@ -366,19 +368,22 @@ public final class RestraintClient {
     private void struggle(RenderLivingEvent.Pre event, TileEntityWoodchipper chipper) {
         // Follow continuous travel across strike boundaries. Keep the body upright at the narrow rim.
         float depth = chipper.intakeFraction(renderPartial);
-        float time = depth * 80F;
+        boolean baby = event.entity.isChild();
+        float time = depth * 4F * (baby ? WoodchipperStage.BABY_PERIOD : WoodchipperStage.ADULT_PERIOD);
         float shake = MathHelper.sin(time * 1.85F) + 0.6F * MathHelper.sin(time * 1.13F);
         float sway = MathHelper.sin(time * 0.81F + 1.7F * MathHelper.sin(time * 0.37F));
-        float strength = 1F - depth;
+        float strength = (1F - depth) * (baby ? 0.65F : 1F);
         GL11.glTranslated(event.x, event.y, event.z);
         GL11.glRotatef(chipper.yaw(), 0, 1, 0);
-        GL11.glTranslatef(0.027F * shake * strength, 0F, 0.018F * sway * strength);
+        float travel = baby ? strength * WoodchipperStage.BABY_SCALE : strength;
+        GL11.glTranslatef(0.027F * shake * travel, 0F, 0.018F * sway * travel);
         GL11.glRotatef(2.5F * sway * strength, 0, 0, 1);
         GL11.glRotatef(-chipper.yaw(), 0, 1, 0);
         GL11.glTranslated(-event.x, -event.y, -event.z);
         // Vanilla computes its leg angles during render. Supply a temporary kick instead of editing shared parts.
         event.entity.prevLimbSwingAmount = event.entity.limbSwingAmount = 0.35F * strength;
-        event.entity.limbSwing = time * 2F + shake;
+        // Vanilla triples the swing phase for children before computing the leg angles.
+        event.entity.limbSwing = (time * 2F + shake) / (baby ? 3F : 1F);
     }
 
     @SubscribeEvent(priority = EventPriority.HIGHEST)

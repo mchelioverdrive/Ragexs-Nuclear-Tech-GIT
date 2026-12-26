@@ -2,6 +2,7 @@ package com.hbm.particle;
 
 import com.hbm.config.ClientConfig;
 import com.hbm.config.WoodchipperConfig;
+import com.hbm.handler.restraint.WoodchipperStage;
 import com.hbm.handler.restraint.ExecutionDeviceEffects.Cue;
 import cpw.mods.fml.common.registry.VillagerRegistry;
 import cpw.mods.fml.relauncher.ReflectionHelper;
@@ -54,6 +55,7 @@ final class WoodchipperLimb extends EntityFX {
 
     private final Part part;
     private final ResourceLocation skin;
+    private static final float BABY_MODEL_SCALE = WoodchipperStage.VILLAGER_SCALE * WoodchipperStage.BABY_SCALE;
     private final float scale;
     private final int sourceX, sourceZ;
     private final float spin, tumble;
@@ -100,7 +102,7 @@ final class WoodchipperLimb extends EntityFX {
     }
 
     static WoodchipperLimb[] create(Cue cue, World world, double x, double y, double z, int forwardX, int forwardZ,
-            int lifetime, int profession, int occupantId, int maxParticles) {
+            int lifetime, int profession, int occupantId, int maxParticles, boolean babyVillager) {
         Entity source = occupantId < 0 ? null : world.getEntityByID(occupantId);
         Render renderer = source == null ? null : RenderManager.instance.getEntityRenderObject(source);
         Part[] parts = VILLAGER_PARTS;
@@ -125,7 +127,8 @@ final class WoodchipperLimb extends EntityFX {
             if(parts != VILLAGER_PARTS || profession < 0) return null;
             skin = profession < PROFESSIONS.length ? PROFESSIONS[profession] : VillagerRegistry.getVillagerSkin(profession, VILLAGER);
         }
-        float scale = source instanceof EntityLivingBase && ((EntityLivingBase) source).isChild() ? 0.5F : 1F;
+        float scale = babyVillager ? BABY_MODEL_SCALE
+                : source instanceof EntityLivingBase && ((EntityLivingBase) source).isChild() ? 0.5F : 1F;
         // Part arrays use head, torso, paired arms, paired legs for every supported skin.
         int start, count;
         switch(cue) {
@@ -200,7 +203,13 @@ final class WoodchipperLimb extends EntityFX {
         TextureManager textures = mc.getTextureManager();
         GL11.glPushAttrib(GL11.GL_CURRENT_BIT | GL11.GL_ENABLE_BIT | GL11.GL_TEXTURE_BIT);
         GL11.glPushMatrix();
-        GL11.glTranslated(x, y + 0.025, z);
+        double offset = 0.025;
+        if(scale == BABY_MODEL_SCALE && onGround) {
+            // Match the thickness of the settled part to the particle's collision floor.
+            int halfDepth = part == VILLAGER_PARTS[0] ? 4 : part == VILLAGER_PARTS[1] ? 3 : 2;
+            offset = halfDepth * scale / 16F - yOffset;
+        }
+        GL11.glTranslated(x, y + offset, z);
         GL11.glRotatef(prevRotationYaw + (rotationYaw - prevRotationYaw) * partial, 0, 1, 0);
         GL11.glRotatef(prevRotationPitch + (rotationPitch - prevRotationPitch) * partial, 1, 0, 0);
         GL11.glScalef(scale, scale, scale);

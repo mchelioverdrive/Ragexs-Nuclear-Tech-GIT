@@ -43,7 +43,7 @@ import net.minecraftforge.common.util.ForgeDirection;
 public final class TileEntityWoodchipper extends TileEntityRestraintDevice implements IGUIProvider {
     public static final int INPUT = 0, OUTPUT = 1;
     private static final int[] INPUT_SLOTS = {INPUT}, OUTPUT_SLOTS = {OUTPUT};
-    private static final int HIT_PERIOD = 20;
+    private int hitPeriod = WoodchipperStage.ADULT_PERIOD;
     private static final String WOOD_CHIPS = "blockcrack_" + Block.getIdFromBlock(Blocks.planks) + "_0";
     private int progress;
     private int nextGrind, nextSpray, lastGrind;
@@ -78,13 +78,17 @@ public final class TileEntityWoodchipper extends TileEntityRestraintDevice imple
     @Override public boolean canInsertItem(int slot, ItemStack stack, int side) { return side == 1 && isItemValidForSlot(slot, stack); }
     @Override public boolean canExtractItem(int slot, ItemStack stack, int side) { return side != 1 && slot == OUTPUT; }
 
+    public static boolean entitiesEnabled() {
+        return entitiesEnabled(WoodchipperConfig.settings);
+    }
+
     private static boolean entitiesEnabled(Values settings) {
         return settings.enabled && settings.entities && RestraintConfig.deviceEnabled(Kind.WOODCHIPPER);
     }
 
     @Override protected boolean isOccupantCompatible(EntityLivingBase occupant) {
         Values settings = WoodchipperConfig.settings;
-        return entitiesEnabled(settings) && Restraints.compatible(occupant, settings.bosses)
+        return entitiesEnabled(settings) && Restraints.compatibleWithWoodchipper(occupant, settings.bosses)
                 && occupant.ridingEntity == null && occupant.riddenByEntity == null && !(occupant instanceof EntityHorse)
                 && !(occupant instanceof EntityPig && ((EntityPig) occupant).getSaddled())
                 && (!(occupant instanceof EntityPlayer) || settings.players);
@@ -253,17 +257,24 @@ public final class TileEntityWoodchipper extends TileEntityRestraintDevice imple
         if(energyQuanta < settings.energyPerTick) return false;
         setStoredEnergyQuanta(energyQuanta - settings.energyPerTick);
         if(++cycle == 1) {
-            nextGrind = 4 + worldObj.rand.nextInt(4);
+            // Keep the strike clock stable if the villager grows up during a cycle.
+            hitPeriod = occupant instanceof EntityVillager && occupant.isChild() ? WoodchipperStage.BABY_PERIOD : WoodchipperStage.ADULT_PERIOD;
+            // A resumed baby intake has already made contact, even after a chunk reload.
+            if(hitPeriod == WoodchipperStage.BABY_PERIOD && intake > 0F) firstGrindEmitted = true;
+            nextGrind = grindTick(4);
             nextSpray = 1;
             lastGrind = 0;
             // Recalculate the remaining travel at each strike. Damage can change during processing.
             if(occupant instanceof EntityVillager && settings.damage > 0F) {
                 float hits = Math.max(1F, MathHelper.ceiling_float_int(occupant.getHealth() / settings.damage));
-                intakeStep = (1F - intake) / (hits * HIT_PERIOD);
+                intakeStep = (1F - intake) / (hits * hitPeriod);
             } else intakeStep = 0F;
         }
-        if(cycle < HIT_PERIOD && intakeStep > 0F) advanceIntake(occupant, settings);
-        if(cycle == HIT_PERIOD) {
+        boolean baby = hitPeriod == WoodchipperStage.BABY_PERIOD;
+        boolean cut = cycle < hitPeriod && intakeStep > 0F && advanceIntake(occupant, settings);
+        // A stage burst already supplies the spray and crunch on a coincident grind tick.
+        boolean burst = settings.particles && (!baby || intakeStep > 0F && !cut);
+        if(cycle == hitPeriod) {
             cycle = lastGrind = 0;
             // An accepted death emits its own cue and releases the captive synchronously.
             float health = occupant.getHealth();
@@ -272,8 +283,8 @@ public final class TileEntityWoodchipper extends TileEntityRestraintDevice imple
                     // Native death, drops and execution credit have finished. Skip the standing corpse animation.
                     occupant.setDead();
                 } else if(owns(occupant)) {
-                    if(occupant.getHealth() < health && intakeStep > 0F) advanceIntake(occupant, settings);
-                    if(settings.particles) emitExecutionEffect(Cue.CHIPPER_HIT, occupant, outlet(0));
+                    cut = occupant.getHealth() < health && intakeStep > 0F && advanceIntake(occupant, settings);
+                    if(settings.particles && !(baby && cut)) emitExecutionEffect(Cue.CHIPPER_HIT, occupant, outlet(0));
                 }
             }
             // A resisted strike must leave a visible occupant, even after repeated attempts.
@@ -281,34 +292,40 @@ public final class TileEntityWoodchipper extends TileEntityRestraintDevice imple
         } else if(cycle == nextGrind) {
             boolean first = cycle < 10;
             lastGrind = cycle;
-            nextGrind = first ? 12 + worldObj.rand.nextInt(4) : HIT_PERIOD;
+            nextGrind = first ? grindTick(12) : hitPeriod;
             nextSpray = cycle + 2;
             playMachineSound("hbm:block.woodchipperGrind", 1.15F, 0.85F);
-            playMachineSound("hbm:block.woodchipperCrunch", 0.85F, 0.95F);
+            if(!baby || !cut) playMachineSound("hbm:block.woodchipperCrunch", 0.85F, 0.95F);
             if(first && occupant instanceof EntityVillager) playMachineSound("mob.villager.hit", 1.1F, 1.16F);
-            if(settings.particles) {
+            if(burst) {
                 boolean firstBurst = first && !firstGrindEmitted;
                 if(firstBurst) firstGrindEmitted = true;
                 emitExecutionEffect(firstBurst ? Cue.CHIPPER_FIRST_GRIND : Cue.CHIPPER_GRIND, occupant, outlet(0));
             }
-        } else if(settings.particles && cycle >= nextSpray) {
+        } else if(burst && cycle >= nextSpray) {
             nextSpray = cycle + 2 + worldObj.rand.nextInt(3);
             emitExecutionEffect(Cue.CHIPPER_SPRAY, occupant, outlet(0));
         }
         return active;
     }
 
-    private void advanceIntake(EntityLivingBase occupant, Values settings) {
+    private int grindTick(int start) {
+        return Math.round((start + worldObj.rand.nextInt(4)) * hitPeriod / (float) WoodchipperStage.ADULT_PERIOD);
+    }
+
+    private boolean advanceIntake(EntityLivingBase occupant, Values settings) {
         // Keep the crown above the lip until the death hook accepts the final strike.
         float target = Math.min(1F - intakeStep, intake + intakeStep);
         WoodchipperStage next = WoodchipperStage.next(intake);
-        if(next != WoodchipperStage.HEAD && next.reached(target)) {
+        boolean cut = next != WoodchipperStage.HEAD && next.reached(target);
+        if(cut) {
             intake = next.depth;
             // Publish the cut before its burst, even between the regular four-tick updates.
             networkPackNTIfDirty(64);
             emitStage(next, occupant, settings);
         }
         intake = target;
+        return cut;
     }
 
     private void emitStage(WoodchipperStage stage, EntityLivingBase occupant, Values settings) {
