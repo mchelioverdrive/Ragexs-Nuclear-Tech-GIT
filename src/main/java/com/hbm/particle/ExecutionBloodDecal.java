@@ -104,7 +104,9 @@ final class ExecutionBloodDecal extends EntityFX {
 
     @Override public void renderParticle(Tessellator tessellator, float partial, float viewX, float viewXZ, float viewZ, float viewYZ, float viewXY) {
         if(isDead || !ClientConfig.EXECUTION_DEVICE_GORE.get()) return;
-        double x = posX - interpPosX, y = posY - interpPosY, z = posZ - interpPosZ;
+        double x = posX - EntityFX.interpPosX;
+        double y = posY - EntityFX.interpPosY;
+        double z = posZ - EntityFX.interpPosZ;
         if(x * x + y * y + z * z > distanceSq) return;
         tessellator.setColorRGBA_F(particleRed, particleGreen, particleBlue, particleAlpha);
         stamp(tessellator, x, y, z, radius, radius * 0.79);
