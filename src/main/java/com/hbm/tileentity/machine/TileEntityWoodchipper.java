@@ -22,6 +22,7 @@ import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.block.Block;
+import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.passive.EntityHorse;
 import net.minecraft.entity.passive.EntityPig;
@@ -47,7 +48,7 @@ public final class TileEntityWoodchipper extends TileEntityRestraintDevice imple
     private int nextGrind, nextSpray, lastGrind;
     // Mob UUIDs differ between server and client in 1.7.10. Match the render target by runtime ID.
     private int processingEntityId = -1;
-    private boolean limbEjected;
+    private boolean firstGrindEmitted, processingStrike;
     private float intake, intakeStep;
     private float previousIntake, clientIntake;
     private int ticksSinceSync;
@@ -181,13 +182,15 @@ public final class TileEntityWoodchipper extends TileEntityRestraintDevice imple
     }
 
     @Override public void forget() {
-        resetIntake();
+        // Keep the finishing entity ID through the release sync, even with particles disabled.
+        if(!processingStrike) resetIntake();
         super.forget();
+        if(processingStrike) resetIntake();
     }
 
     private void resetIntake() {
         processingEntityId = -1;
-        limbEjected = false;
+        firstGrindEmitted = false;
         intake = intakeStep = previousIntake = clientIntake = 0F;
         ticksSinceSync = 0;
     }
@@ -259,7 +262,7 @@ public final class TileEntityWoodchipper extends TileEntityRestraintDevice imple
             cycle = lastGrind = 0;
             // An accepted death emits its own cue and releases the captive synchronously.
             float health = occupant.getHealth();
-            if(settings.damage > 0F && executionHit(occupant, Restraints.BLADE, settings.damage)) {
+            if(settings.damage > 0F && strike(occupant, settings.damage)) {
                 if(occupant instanceof EntityVillager && occupant.dead && !owns(occupant)) {
                     // Native death, drops and execution credit have finished. Skip the standing corpse animation.
                     occupant.setDead();
@@ -279,9 +282,9 @@ public final class TileEntityWoodchipper extends TileEntityRestraintDevice imple
             playMachineSound("hbm:block.woodchipperCrunch", 0.85F, 0.95F);
             if(first && occupant instanceof EntityVillager) playMachineSound("mob.villager.hit", 1.1F, 1.16F);
             if(settings.particles) {
-                boolean eject = first && !limbEjected;
-                if(eject) limbEjected = true;
-                emitExecutionEffect(eject ? Cue.CHIPPER_EJECT : Cue.CHIPPER_GRIND, occupant, outlet(0));
+                boolean firstBurst = first && !firstGrindEmitted;
+                if(firstBurst) firstGrindEmitted = true;
+                emitExecutionEffect(firstBurst ? Cue.CHIPPER_FIRST_GRIND : Cue.CHIPPER_GRIND, occupant, outlet(0));
             }
         } else if(settings.particles && cycle >= nextSpray) {
             nextSpray = cycle + 2 + worldObj.rand.nextInt(3);
@@ -290,8 +293,20 @@ public final class TileEntityWoodchipper extends TileEntityRestraintDevice imple
         return active;
     }
 
+    private boolean strike(EntityLivingBase occupant, float damage) {
+        processingStrike = true;
+        try {
+            return executionHit(occupant, Restraints.BLADE, damage);
+        } finally {
+            processingStrike = false;
+        }
+    }
+
     @Override public void bladeDeathEffect(EntityLivingBase occupant) {
-        if(active && WoodchipperConfig.settings.particles) emitExecutionEffect(Cue.CHIPPER_DEATH, occupant, outlet(0));
+        // The accepted death completes intake. Send the skin data before the death handler forgets the captive.
+        if(active && WoodchipperConfig.settings.particles) {
+            emitExecutionEffect(processingStrike ? Cue.CHIPPER_EJECT : Cue.CHIPPER_DEATH, occupant, outlet(0));
+        }
     }
 
     private Vec3 outlet(double sideways) { return local(sideways, 0.34, 0.51); }
@@ -495,6 +510,12 @@ public final class TileEntityWoodchipper extends TileEntityRestraintDevice imple
         lastGrind = buffer.readInt();
         int previousId = processingEntityId;
         processingEntityId = buffer.isReadable(4) ? buffer.readInt() : -1;
+        if(captive == null && processingEntityId >= 0 && worldObj != null) {
+            // The server removes processed villagers immediately, but the destroy packet can arrive later.
+            Entity entity = worldObj.getEntityByID(processingEntityId);
+            if(entity instanceof EntityVillager) RestraintState.get((EntityVillager) entity).processedByWoodchipper = true;
+            processingEntityId = -1;
+        }
         intake = buffer.isReadable(8) ? buffer.readFloat() : 0F;
         intakeStep = buffer.isReadable(4) ? buffer.readFloat() : 0F;
         ticksSinceSync = 0;

@@ -268,6 +268,10 @@ public final class RestraintClient {
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public void before(RenderLivingEvent.Pre event) throws IllegalAccessException {
         RestraintState state = RestraintState.get(event.entity);
+        if(state.processedByWoodchipper) {
+            event.setCanceled(true);
+            return;
+        }
         if(!state.bound()) return;
         TileEntityRestraintDevice device = null;
         if(state.occupied() && state.dimension == event.entity.worldObj.provider.dimensionId

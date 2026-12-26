@@ -1,3 +1,7 @@
+2026-12-26 00:35 — Synchronize woodchipper limb ejection with processing
+
+The outlet now ejects body parts once when the woodchipper's fatal strike completes processing. The first grind still produces its spray and small fragments. Pausing or releasing a captive before completion prevents premature ejection.
+
 2026-12-26 00:08 — Complete woodchipper body-part ejection
 
 The first grind now ejects a head, torso, both arms and both legs once per eligible humanoid captive. The parts use the occupant's skin and share the existing particle budget with a denser blood spray.

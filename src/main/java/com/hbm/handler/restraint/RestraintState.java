@@ -21,6 +21,7 @@ public final class RestraintState implements IExtendedEntityProperties {
     UUID injectionOperator, fireOperator;
     int executionFireTicks;
     public transient boolean executionCounted;
+    public transient boolean processedByWoodchipper;
     public int stunTicks;
     long nextTaserUse;
     boolean correctStunPosition;

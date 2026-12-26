@@ -35,7 +35,8 @@ public final class ExecutionDeviceEffects {
         BLADE_DEATH(BLOOD | DECALS), BULL_HEAT(ORDINARY), CHAIR_DISCHARGE(ORDINARY),
         INJECTION(ORDINARY), TRAPDOOR(ORDINARY), CHIPPER_HIT(ORDINARY | BLOOD),
         CHIPPER_DEATH(ORDINARY | BLOOD | DEBRIS | DECALS), CAULDRON_STEAM(ORDINARY), STAKE_FIRE(ORDINARY),
-        CHIPPER_SPRAY(BLOOD), CHIPPER_GRIND(BLOOD | DEBRIS), CHIPPER_EJECT(BLOOD | DEBRIS);
+        CHIPPER_SPRAY(BLOOD), CHIPPER_GRIND(BLOOD | DEBRIS), CHIPPER_EJECT(ORDINARY | BLOOD | DEBRIS | DECALS),
+        CHIPPER_FIRST_GRIND(BLOOD | DEBRIS);
 
         private static final Cue[] VALUES = values();
         private final int channels;
@@ -44,7 +45,7 @@ public final class ExecutionDeviceEffects {
 
         public boolean isChipper() {
             return this == CHIPPER_HIT || this == CHIPPER_DEATH || this == CHIPPER_SPRAY
-                    || this == CHIPPER_GRIND || this == CHIPPER_EJECT;
+                    || this == CHIPPER_GRIND || this == CHIPPER_EJECT || this == CHIPPER_FIRST_GRIND;
         }
 
         public static Cue fromId(int id) { return id >= 0 && id < VALUES.length ? VALUES[id] : null; }

@@ -77,13 +77,14 @@ public final class ExecutionEffectsClient {
         add(Cue.CHIPPER_SPRAY, intake(7, 0.20), outlet(11, 0.28));
         add(Cue.CHIPPER_GRIND, intake(19, 0.32), outlet(26, 0.38),
             new Emitter(Style.FRAGMENT, 5, 0, 0, 0, 0.32, 0.15, 0.13));
-        add(Cue.CHIPPER_EJECT, intake(22, 0.36), outlet(30, 0.42),
+        add(Cue.CHIPPER_FIRST_GRIND, intake(22, 0.36), outlet(30, 0.42),
             new Emitter(Style.FRAGMENT, 6, 0, 0, 0, 0.32, 0.15, 0.13));
         add(Cue.CHIPPER_HIT, intake(17, 0.32), outlet(23, 0.36),
             new Emitter(Style.CRIT, 3, 0, 1.31, -0.5725, 0, 0.15, 0.16));
         add(Cue.CHIPPER_DEATH, intake(24, 0.39), outlet(30, 0.42),
             new Emitter(Style.FRAGMENT, 12, 0, 0, 0, 0.32, 0.20, 0.13),
             new Emitter(Style.CRIT, 3, 0, 1.31, -0.5725, 0, 0.15, 0.16));
+        add(Cue.CHIPPER_EJECT, EMITTERS.get(Cue.CHIPPER_DEATH));
     }
 
     private ExecutionEffectsClient() { }
