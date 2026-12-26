@@ -3,10 +3,8 @@ package com.hbm.particle;
 import static com.hbm.handler.restraint.ExecutionDeviceEffects.*;
 
 import java.util.ArrayDeque;
-import java.util.ArrayList;
 import java.util.Deque;
 import java.util.EnumMap;
-import java.util.List;
 import java.util.Random;
 
 import com.hbm.config.ClientConfig;
@@ -23,17 +21,20 @@ import net.minecraft.client.particle.EntityCritFX;
 import net.minecraft.client.particle.EntityFX;
 import net.minecraft.client.particle.EntityFlameFX;
 import net.minecraft.init.Blocks;
+import net.minecraft.client.renderer.Tessellator;
+import net.minecraft.entity.Entity;
+import org.lwjgl.opengl.GL11;
 import net.minecraft.util.Vec3;
 import net.minecraft.world.World;
 
-/** Client-thread particle expansion, using the vanilla particle batches and lifecycle. */
+/** Client-thread particle expansion, with persistent surface marks independent of the vanilla particle layers. */
 @SideOnly(Side.CLIENT)
 public final class ExecutionEffectsClient {
     private static final double HOPPER_LIP = 0.66;
     private static final int PARTICLES_PER_TICK = ExecutionEffectsConfig.PARTICLE_LIMIT, DECAL_RAYS_PER_TICK = 24;
     private static final int[] FORWARD_X = {0, 1, 0, -1}, FORWARD_Z = {1, 0, -1, 0};
     private static final Deque<ExecutionBloodDecal> decals = new ArrayDeque<>();
-    private static final List<WoodchipperLimb> pendingParts = new ArrayList<>();
+    private static final Deque<EntityFX> pending = new ArrayDeque<>();
     private static final Deque<WoodchipperLimb> activeParts = new ArrayDeque<>();
     private static final int MAX_PARTS = 96;
     private static WorldClient currentWorld;
@@ -114,7 +115,7 @@ public final class ExecutionEffectsClient {
     private static void selectWorld(WorldClient world) {
         if(currentWorld == world) return;
         decals.clear();
-        pendingParts.clear();
+        pending.clear();
         activeParts.clear();
         currentWorld = world;
         remainingParticles = PARTICLES_PER_TICK;
@@ -127,28 +128,59 @@ public final class ExecutionEffectsClient {
             mc.effectRenderer.clearEffects(null);
         }
         selectWorld(mc.theWorld);
-        if(!decals.isEmpty()) decals.removeIf(decal -> decal.isDead);
+        decals.removeIf(decal -> !decal.tick(currentWorld));
         if(!activeParts.isEmpty()) activeParts.removeIf(part -> part.isDead);
         remainingParticles = PARTICLES_PER_TICK;
         remainingRays = DECAL_RAYS_PER_TICK;
-        if(!pendingParts.isEmpty()) {
-            if(mc.effectRenderer != null && ClientConfig.EXECUTION_DEVICE_GORE.get()) {
-                for(WoodchipperLimb part : pendingParts) addPart(mc, part);
-                remainingParticles -= pendingParts.size();
-            }
-            pendingParts.clear();
-        }
+        if(mc.effectRenderer == null || !ClientConfig.EXECUTION_DEVICE_GORE.get()) pending.clear();
+        while(!pending.isEmpty() && remainingParticles > 0) addEffect(mc, pending.removeFirst());
     }
 
-    private static void addPart(Minecraft mc, WoodchipperLimb part) {
-        while(activeParts.size() >= MAX_PARTS) activeParts.removeFirst().setDead();
-        activeParts.addLast(part);
-        mc.effectRenderer.addEffect(part);
+    private static void addEffect(Minecraft mc, EntityFX effect) {
+        if(remainingParticles == 0) {
+            pending.addLast(effect);
+            return;
+        }
+        if(effect instanceof WoodchipperLimb) {
+            while(activeParts.size() >= MAX_PARTS) activeParts.removeFirst().setDead();
+            activeParts.addLast((WoodchipperLimb) effect);
+        }
+        mc.effectRenderer.addEffect(effect);
+        remainingParticles--;
+    }
+
+    public static void renderDecals(Minecraft mc, float partial) {
+        Entity camera = mc.renderViewEntity;
+        if(decals.isEmpty() || camera == null || mc.theWorld != currentWorld || !ClientConfig.EXECUTION_DEVICE_GORE.get()) return;
+        double x = camera.lastTickPosX + (camera.posX - camera.lastTickPosX) * partial;
+        double y = camera.lastTickPosY + (camera.posY - camera.lastTickPosY) * partial;
+        double z = camera.lastTickPosZ + (camera.posZ - camera.lastTickPosZ) * partial;
+        GL11.glPushAttrib(GL11.GL_ENABLE_BIT | GL11.GL_COLOR_BUFFER_BIT | GL11.GL_DEPTH_BUFFER_BIT
+                | GL11.GL_POLYGON_BIT | GL11.GL_CURRENT_BIT);
+        try {
+            GL11.glDisable(GL11.GL_TEXTURE_2D);
+            GL11.glDisable(GL11.GL_LIGHTING);
+            GL11.glDisable(GL11.GL_CULL_FACE);
+            GL11.glDisable(GL11.GL_ALPHA_TEST);
+            GL11.glEnable(GL11.GL_DEPTH_TEST);
+            GL11.glDepthFunc(GL11.GL_LEQUAL);
+            GL11.glDepthMask(false);
+            GL11.glEnable(GL11.GL_BLEND);
+            GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
+            GL11.glEnable(GL11.GL_POLYGON_OFFSET_FILL);
+            GL11.glPolygonOffset(-1F, -1F);
+            Tessellator tess = Tessellator.instance;
+            tess.startDrawing(GL11.GL_TRIANGLES);
+            for(ExecutionBloodDecal decal : decals) decal.render(tess, x, y, z, partial);
+            tess.draw();
+        } finally {
+            GL11.glPopAttrib();
+        }
     }
 
     public static void emit(Minecraft mc, WorldClient world, Cue cue, double x, double y, double z, int rotation,
             int channels, float intensity, int maxParticles, int maxDecals, int decalTicks, int distance,
-            int fragmentTicks, int profession, int occupantId, boolean babyVillager) {
+            int fragmentTicks, int profession, int occupantId, boolean babyVillager, boolean adultVillager) {
         if(mc.renderViewEntity == null || distance < 1 || distance > ExecutionEffectsConfig.DISTANCE_LIMIT
                 || !Double.isFinite(x) || !Double.isFinite(y) || !Double.isFinite(z)
                 || !Float.isFinite(intensity) || intensity <= 0F || intensity > 8F) return;
@@ -164,36 +196,32 @@ public final class ExecutionEffectsClient {
         float scale = babyVillager ? WoodchipperStage.BABY_SCALE : 1F;
         boolean adultCut = !babyVillager && cue.hasParts() && cue != Cue.CHIPPER_EJECT;
         Impact impact = (channels & DECALS) != 0 && maxDecals > 0 && decalTicks > 0
-                ? new Impact(maxDecals, decalTicks, distanceSq, density) : null;
-        int limit = Math.min(remainingParticles, Math.min(maxParticles, ExecutionEffectsConfig.PARTICLE_LIMIT));
+                ? new Impact(maxDecals, decalTicks, distanceSq, density, adultVillager) : null;
+        int limit = Math.min(maxParticles, ExecutionEffectsConfig.PARTICLE_LIMIT);
         if(cue.hasParts() && (channels & DEBRIS) != 0 && fragmentTicks > 0) {
             WoodchipperLimb[] parts = WoodchipperLimb.create(cue, world, x, y, z, forwardX, forwardZ,
                     fragmentTicks, profession, occupantId, maxParticles, babyVillager, impact);
-            if(parts != null && limit >= parts.length) {
-                for(WoodchipperLimb part : parts) addPart(mc, part);
+            if(parts != null) {
+                for(WoodchipperLimb part : parts) addEffect(mc, part);
                 limit -= parts.length;
-                remainingParticles -= parts.length;
-            } else if(parts != null && pendingParts.size() + parts.length <= PARTICLES_PER_TICK) {
-                // Earlier bursts filled this tick. Carry the whole group into the next tick.
-                for(WoodchipperLimb part : parts) pendingParts.add(part);
-                limit = 0;
             }
         }
         Emitter[] emitters = EMITTERS.get(cue);
         boolean babyDust = babyVillager && cue.hasParts() && (channels & ORDINARY) != 0;
-        int requested = babyDust ? BABY_DUST.count : 0;
+        float requested = babyDust ? BABY_DUST.count : 0;
         for(Emitter emitter : emitters) if((channels & emitter.style.channel) != 0)
-            requested += adultCut && emitter.style == Style.FRAGMENT ? emitter.count * 2 : emitter.count;
+            requested += quantity(emitter, adultCut, adultVillager);
         if(limit > 0 && requested > 0) {
-            float multiplier = Math.min(density, (float) limit / requested);
-            int processed = 0, spawned = 0;
+            float multiplier = Math.min(density, limit / requested);
+            float processed = 0;
+            int spawned = 0;
             for(int i = 0; i < emitters.length + (babyDust ? 1 : 0); i++) {
                 Emitter emitter = i == emitters.length ? BABY_DUST : emitters[i];
                 if((channels & emitter.style.channel) == 0) continue;
                 double spread = emitter.spread * scale;
                 // Keep the outlet and hopper fixed. Only the sparks above the lip follow model height.
                 double height = babyVillager && emitter.style == Style.CRIT ? HOPPER_LIP + (emitter.y - HOPPER_LIP) * scale : emitter.y;
-                processed += adultCut && emitter.style == Style.FRAGMENT ? emitter.count * 2 : emitter.count;
+                processed += quantity(emitter, adultCut, adultVillager);
                 int target = Math.round(processed * multiplier);
                 for(; spawned < target; spawned++) {
                     double side = (random.nextDouble() - 0.5) * spread;
@@ -231,16 +259,20 @@ public final class ExecutionEffectsClient {
                     if(impact != null && (emitter.style == Style.OUTLET || emitter.style == Style.FRAGMENT))
                         ((Dust) effect).impact = impact;
                     if(babyVillager) effect.multipleParticleScaleBy(emitter.style.channel == ORDINARY ? 0.6F : scale);
-                    mc.effectRenderer.addEffect(effect);
+                    addEffect(mc, effect);
                 }
             }
-            remainingParticles -= spawned;
         }
         if(impact != null && !cue.isChipper() && remainingRays > 0)
-            placeDecals(mc, world, x, y, z, forwardX, forwardZ, impact);
+            placeDecals(world, x, y, z, forwardX, forwardZ, impact);
     }
 
-    private static void placeDecals(Minecraft mc, WorldClient world, double x, double y, double z, int forwardX, int forwardZ,
+    private static float quantity(Emitter emitter, boolean adultCut, boolean adultVillager) {
+        int count = adultCut && emitter.style == Style.FRAGMENT ? emitter.count * 2 : emitter.count;
+        return adultVillager && emitter.style.channel != ORDINARY ? count * 1.4F : count;
+    }
+
+    private static void placeDecals(WorldClient world, double x, double y, double z, int forwardX, int forwardZ,
             Impact impact) {
         Random random = world.rand;
         for(int attempts = impact.remaining * 2; attempts > 0 && remainingRays > 0 && impact.remaining > 0; attempts--) {
@@ -249,7 +281,7 @@ public final class ExecutionEffectsClient {
             Vec3 start = Vec3.createVectorHelper(x, y, z);
             Vec3 end = start.addVector(forwardX * forward + forwardZ * sideways, -0.4 - random.nextDouble() * 2.8,
                     forwardZ * forward - forwardX * sideways);
-            impact.project(mc, world, start, end, false);
+            impact.project(world, start, end, false);
         }
     }
 
@@ -258,11 +290,12 @@ public final class ExecutionEffectsClient {
         private final int limit, lifetime, distanceSq;
         private int remaining;
 
-        Impact(int maxDecals, int decalTicks, int distanceSq, float density) {
+        Impact(int maxDecals, int decalTicks, int distanceSq, float density, boolean adultVillager) {
             limit = Math.min(maxDecals, ExecutionEffectsConfig.DECAL_LIMIT);
             lifetime = Math.min(decalTicks, ExecutionEffectsConfig.DECAL_TICK_LIMIT);
             this.distanceSq = distanceSq;
-            remaining = Math.min(3, Math.round(3 * density));
+            int marks = adultVillager ? 4 : 3;
+            remaining = Math.min(marks, Math.round(marks * density));
         }
 
         void contact(EntityFX particle, double vx, double vz, boolean limb) {
@@ -274,18 +307,20 @@ public final class ExecutionEffectsClient {
             if(dx == 0 && dy == 0 && dz == 0) return;
             double half = particle.width / 2 + 0.01;
             Vec3 center = Vec3.createVectorHelper(particle.posX, particle.boundingBox.minY + particle.height / 2, particle.posZ);
-            project(Minecraft.getMinecraft(), currentWorld, center,
-                    center.addVector(dx * half, dy * (particle.height / 2 + 0.01), dz * half), limb);
+            // A diagonal trace can miss the floor when a wall also clipped the box.
+            if(dy != 0 && project(currentWorld, center, center.addVector(0, dy * (particle.height / 2 + 0.01), 0), limb)) return;
+            if((dx != 0 || dz != 0) && remainingRays > 0)
+                project(currentWorld, center, center.addVector(dx * half, 0, dz * half), limb);
         }
 
-        void project(Minecraft mc, WorldClient world, Vec3 start, Vec3 end, boolean limb) {
+        boolean project(WorldClient world, Vec3 start, Vec3 end, boolean limb) {
             remainingRays--;
             ExecutionBloodDecal decal = ExecutionBloodDecal.project(world, start, end, lifetime, distanceSq);
-            if(decal == null) return;
-            while(decals.size() >= limit) decals.removeFirst().setDead();
+            if(decal == null) return false;
+            while(decals.size() >= limit) decals.removeFirst();
             decals.addLast(decal);
-            mc.effectRenderer.addEffect(decal);
             if(!limb) remaining--;
+            return true;
         }
     }
 

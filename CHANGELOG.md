@@ -1,3 +1,9 @@
+2026-12-26 02:12 — Stabilize woodchipper limbs and surface blood
+
+Detached limbs now render with their own depth and culling settings. The cut faces sit just outside the skin, and the model accounts for its rotation when settling. The villager torso includes the body beneath the open robe collar. Blood marks follow the impact point, clip to the supporting face and overlap in a single depth-tested batch. They remain at full opacity for 100 seconds and fade over the final 20 seconds by default.
+
+Adult villager spray and flesh fragments increase by about 40% over the full staged counts. Each burst can leave four spray marks plus limb contacts. Coincident emissions carry over to the next tick. The previous default particle limits, mark limit and lifetime migrate once. See the configuration guide for the new defaults.
+
 2026-12-26 01:48 — Stage villager flesh drops and woodchipper impact marks
 
 Villagers now yield five pieces of flesh across the four cuts. The server records each payout on the villager to prevent duplicates after a release or reload. Modpacks can supply a Just Enough Flesh registry name through `woodchipperVillagerFleshItem`. Missing items fall back to RTM Flesh.

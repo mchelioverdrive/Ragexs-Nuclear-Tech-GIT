@@ -6,7 +6,6 @@ import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
 import net.minecraft.block.Block;
 import net.minecraft.client.multiplayer.WorldClient;
-import net.minecraft.client.particle.EntityFX;
 import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.util.AxisAlignedBB;
 import net.minecraft.util.MathHelper;
@@ -15,13 +14,22 @@ import net.minecraft.util.Vec3;
 import net.minecraft.world.World;
 import net.minecraftforge.common.util.ForgeDirection;
 
-/** A surface-aligned quad in the vanilla particle atlas batch. */
+/** A stationary mark on a loaded block face, drawn in the shared world-space batch. */
 @SideOnly(Side.CLIENT)
-final class ExecutionBloodDecal extends EntityFX {
+final class ExecutionBloodDecal {
+    private static final double[] OUTLINE = {
+        -1, 0.1, -0.65, -0.35, -0.38, -0.78, 0.2, -0.57, 0.58, -0.76,
+        0.82, -0.25, 0.65, 0.24, 0.9, 0.6, 0.15, 0.84, -0.3, 0.53, -0.8, 0.73
+    };
+
     private final Block support;
     private final ForgeDirection face;
     private final int blockX, blockY, blockZ, metadata, distanceSq;
-    private final double ax, ay, az, bx, by, bz, radius;
+    private final double posX, posY, posZ;
+    private final float[] vertices = new float[OUTLINE.length / 2 * 9 * 3];
+    private final float red;
+    private final int lifetime;
+    private int age;
 
     static ExecutionBloodDecal project(WorldClient world, Vec3 start, Vec3 end, int lifetime, int distanceSq) {
         int minX = MathHelper.floor_double(Math.min(start.xCoord, end.xCoord)) >> 4;
@@ -52,81 +60,84 @@ final class ExecutionBloodDecal extends EntityFX {
         double width = face.offsetX == 0 ? bounds.maxX - bounds.minX : 1;
         double height = face.offsetY == 0 ? bounds.maxY - bounds.minY : 1;
         double depth = face.offsetZ == 0 ? bounds.maxZ - bounds.minZ : 1;
-        double radius = Math.min(0.09 + world.rand.nextDouble() * 0.13, Math.min(width, Math.min(height, depth)) / 3.6);
+        double radius = Math.min(0.16 + world.rand.nextDouble() * 0.12, Math.min(width, Math.min(height, depth)) / 3.2);
         if(radius < 0.035) return null;
-        double margin = radius * 1.8;
-        return new ExecutionBloodDecal(world, block, hit, face, radius,
-                onFace(hit.hitVec.xCoord, bounds.minX, bounds.maxX, face.offsetX, margin),
-                onFace(hit.hitVec.yCoord, bounds.minY, bounds.maxY, face.offsetY, margin),
-                onFace(hit.hitVec.zCoord, bounds.minZ, bounds.maxZ, face.offsetZ, margin), lifetime, distanceSq);
+        return new ExecutionBloodDecal(world, block, hit, face, bounds, radius, lifetime, distanceSq);
     }
 
     private ExecutionBloodDecal(World world, Block support, MovingObjectPosition hit, ForgeDirection face,
-            double radius, double x, double y, double z, int lifetime, int distanceSq) {
-        super(world, x, y, z);
+            AxisAlignedBB bounds, double radius, int lifetime, int distanceSq) {
+        posX = hit.hitVec.xCoord;
+        posY = hit.hitVec.yCoord;
+        posZ = hit.hitVec.zCoord;
         this.support = support;
         this.face = face;
-        this.radius = radius;
         this.distanceSq = distanceSq;
         blockX = hit.blockX;
         blockY = hit.blockY;
         blockZ = hit.blockZ;
         metadata = world.getBlockMetadata(blockX, blockY, blockZ);
-        particleMaxAge = lifetime;
-        setParticleTextureIndex(3 + rand.nextInt(4));
-        setRBGColorF(0.30F + rand.nextFloat() * 0.14F, 0.034F, 0.03F);
-        setAlphaF(0.82F);
+        this.lifetime = lifetime;
+        red = 0.42F + world.rand.nextFloat() * 0.15F;
 
         Vec3 normal = Vec3.createVectorHelper(face.offsetX, face.offsetY, face.offsetZ);
         Vec3 tangent = face.offsetY == 0 ? Vec3.createVectorHelper(0, 1, 0) : Vec3.createVectorHelper(1, 0, 0);
         Vec3 bitangent = normal.crossProduct(tangent);
-        double angle = rand.nextDouble() * 2D * Math.PI;
+        double angle = world.rand.nextDouble() * 2D * Math.PI;
         double cos = Math.cos(angle), sin = Math.sin(angle);
-        ax = tangent.xCoord * cos + bitangent.xCoord * sin;
-        ay = tangent.yCoord * cos + bitangent.yCoord * sin;
-        az = tangent.zCoord * cos + bitangent.zCoord * sin;
-        bx = bitangent.xCoord * cos - tangent.xCoord * sin;
-        by = bitangent.yCoord * cos - tangent.yCoord * sin;
-        bz = bitangent.zCoord * cos - tangent.zCoord * sin;
+        double ax = tangent.xCoord * cos + bitangent.xCoord * sin;
+        double ay = tangent.yCoord * cos + bitangent.yCoord * sin;
+        double az = tangent.zCoord * cos + bitangent.zCoord * sin;
+        double bx = bitangent.xCoord * cos - tangent.xCoord * sin;
+        double by = bitangent.yCoord * cos - tangent.yCoord * sin;
+        double bz = bitangent.zCoord * cos - tangent.zCoord * sin;
+
+        // Clip the outline once at impact. Moving the entire stamp inward clusters hits at block centers.
+        int offset = 0;
+        for(int stamp = 0; stamp < 3; stamp++) {
+            double size = radius * (stamp == 0 ? 1 : stamp == 1 ? 0.25 : 0.18);
+            double u = stamp == 1 ? radius * 1.25 : 0;
+            double v = stamp == 2 ? -radius * 1.28 : 0;
+            for(int i = 0; i < OUTLINE.length; i += 2) {
+                int next = (i + 2) % OUTLINE.length;
+                for(int point = 0; point < 3; point++) {
+                    int index = point == 1 ? i : next;
+                    double a = point == 0 ? u : u + OUTLINE[index] * size;
+                    double b = point == 0 ? v : v + OUTLINE[index + 1] * size;
+                    vertices[offset++] = clip(ax * a + bx * b, bounds.minX - posX, bounds.maxX - posX);
+                    vertices[offset++] = clip(ay * a + by * b, bounds.minY - posY, bounds.maxY - posY);
+                    vertices[offset++] = clip(az * a + bz * b, bounds.minZ - posZ, bounds.maxZ - posZ);
+                }
+            }
+        }
     }
 
-    private static double onFace(double hit, double min, double max, int normal, double margin) {
-        if(normal != 0) return hit + normal * 0.003;
-        return Math.max(min + margin, Math.min(max - margin, hit));
+    private static float clip(double value, double min, double max) {
+        return (float) Math.max(min, Math.min(max, value));
     }
 
     private static boolean exposed(World world, int x, int y, int z, ForgeDirection face) {
         x += face.offsetX;
         y += face.offsetY;
         z += face.offsetZ;
-        return world.blockExists(x, y, z) && !world.getChunkFromBlockCoords(x, z).isEmpty() && world.isAirBlock(x, y, z);
+        return world.blockExists(x, y, z) && !world.getChunkFromBlockCoords(x, z).isEmpty()
+                && world.getBlock(x, y, z).getCollisionBoundingBoxFromPool(world, x, y, z) == null;
     }
 
-    @Override public void onUpdate() {
-        if(++particleAge >= particleMaxAge || !ClientConfig.EXECUTION_DEVICE_GORE.get() || !worldObj.blockExists(blockX, blockY, blockZ)
-                || worldObj.getBlock(blockX, blockY, blockZ) != support || worldObj.getBlockMetadata(blockX, blockY, blockZ) != metadata
-                || !exposed(worldObj, blockX, blockY, blockZ, face)) setDead();
-        else setAlphaF(0.82F * Math.min(1F, (particleMaxAge - particleAge) / Math.min(400F, particleMaxAge * 0.25F)));
+    boolean tick(WorldClient world) {
+        return ++age < lifetime && ClientConfig.EXECUTION_DEVICE_GORE.get()
+                && world.blockExists(blockX, blockY, blockZ)
+                && world.getBlock(blockX, blockY, blockZ) == support
+                && world.getBlockMetadata(blockX, blockY, blockZ) == metadata
+                && exposed(world, blockX, blockY, blockZ, face);
     }
 
-    @Override public void renderParticle(Tessellator tessellator, float partial, float viewX, float viewXZ, float viewZ, float viewYZ, float viewXY) {
-        if(isDead || !ClientConfig.EXECUTION_DEVICE_GORE.get()) return;
-        double x = posX - EntityFX.interpPosX;
-        double y = posY - EntityFX.interpPosY;
-        double z = posZ - EntityFX.interpPosZ;
-        if(x * x + y * y + z * z > distanceSq) return;
-        tessellator.setColorRGBA_F(particleRed, particleGreen, particleBlue, particleAlpha);
-        stamp(tessellator, x, y, z, radius, radius * 0.79);
-        stamp(tessellator, x + ax * radius, y + ay * radius, z + az * radius, radius * 0.31, radius * 0.25);
-        stamp(tessellator, x - bx * radius, y - by * radius, z - bz * radius, radius * 0.22, radius * 0.18);
-    }
-
-    private void stamp(Tessellator tessellator, double x, double y, double z, double width, double height) {
-        double u = particleTextureIndexX / 16D, v = particleTextureIndexY / 16D, extent = 0.0624375;
-        double ux = ax * width, uy = ay * width, uz = az * width, vx = bx * height, vy = by * height, vz = bz * height;
-        tessellator.addVertexWithUV(x - ux - vx, y - uy - vy, z - uz - vz, u, v + extent);
-        tessellator.addVertexWithUV(x + ux - vx, y + uy - vy, z + uz - vz, u + extent, v + extent);
-        tessellator.addVertexWithUV(x + ux + vx, y + uy + vy, z + uz + vz, u + extent, v);
-        tessellator.addVertexWithUV(x - ux + vx, y - uy + vy, z - uz + vz, u, v);
+    void render(Tessellator tess, double cameraX, double cameraY, double cameraZ, float partial) {
+        double x = posX - cameraX, y = posY - cameraY, z = posZ - cameraZ;
+        if(x * x + y * y + z * z > distanceSq || x * face.offsetX + y * face.offsetY + z * face.offsetZ >= 0) return;
+        float alpha = Math.min(1F, (lifetime - age - partial) / Math.min(400F, lifetime * 0.25F));
+        tess.setColorRGBA_F(red, 0.018F, 0.025F, 0.9F * alpha);
+        for(int i = 0; i < vertices.length; i += 3)
+            tess.addVertex(x + vertices[i], y + vertices[i + 1], z + vertices[i + 2]);
     }
 }

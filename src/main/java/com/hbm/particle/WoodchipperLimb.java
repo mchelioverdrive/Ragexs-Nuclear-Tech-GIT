@@ -10,6 +10,7 @@ import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.ModelBase;
+import net.minecraft.client.model.ModelBox;
 import net.minecraft.client.model.ModelBiped;
 import net.minecraft.client.model.ModelRenderer;
 import net.minecraft.client.model.ModelVillager;
@@ -64,10 +65,13 @@ final class WoodchipperLimb extends EntityFX {
     private static final class Part {
         final ModelRenderer model;
         final int cutY;
+        final float halfDepth;
 
         Part(ModelRenderer model, int cutY) {
             this.model = model;
             this.cutY = cutY;
+            ModelBox body = (ModelBox) model.cubeList.get(0);
+            halfDepth = (body.posZ2 - body.posZ1) / 2F;
         }
     }
 
@@ -83,6 +87,12 @@ final class WoodchipperLimb extends EntityFX {
         }
         ModelRenderer torso = villager ? box(0, 38, 64, 8, 18, 6, false)
                 : box(16, 16, textureHeight, 8, 12, 4, false);
+        if(villager) {
+            // Vanilla's robe has an open collar. Keep the body underneath slightly inset to avoid coplanar faces.
+            torso.setTextureOffset(16, 20).addBox(-4, -9, -3, 8, 12, 6, -0.0625F);
+            // The hem is transparent on the robe. Close it with the underside of the same body texture.
+            torso.setTextureOffset(16, 20).addBox(-4, 8, -3, 8, 1, 6, -0.0625F);
+        }
         int limbV = villager ? 22 : 16;
         int armU = villager ? 44 : 40;
         int armHeight = villager ? 8 : 12;
@@ -162,6 +172,7 @@ final class WoodchipperLimb extends EntityFX {
         yOffset = thickness / 2;
         setPosition(x + forwardX * yOffset, y, z + forwardZ * yOffset);
         prevPosX = posX;
+        prevPosY = posY;
         prevPosZ = posZ;
         sourceX = MathHelper.floor_double(x - forwardX * 0.51);
         sourceZ = MathHelper.floor_double(z - forwardZ * 0.51);
@@ -216,19 +227,41 @@ final class WoodchipperLimb extends EntityFX {
         double z = prevPosZ + (posZ - prevPosZ) * partial - camera.lastTickPosZ - (camera.posZ - camera.lastTickPosZ) * partial;
         if(x * x + y * y + z * z > 64 * 64) return;
         TextureManager textures = mc.getTextureManager();
-        GL11.glPushAttrib(GL11.GL_CURRENT_BIT | GL11.GL_ENABLE_BIT | GL11.GL_TEXTURE_BIT);
+        float pitch = prevRotationPitch + (rotationPitch - prevRotationPitch) * partial;
+        if(onGround) {
+            // The collision box is sized for a settled limb. Keep the rotating ends above its contact plane.
+            double radians = Math.toRadians(pitch);
+            double extent = Math.abs(Math.cos(radians)) * Math.abs(part.cutY)
+                    + Math.abs(Math.sin(radians)) * part.halfDepth;
+            y += Math.max(0, extent * scale / 16 - yOffset);
+        }
+        GL11.glPushAttrib(GL11.GL_CURRENT_BIT | GL11.GL_ENABLE_BIT | GL11.GL_TEXTURE_BIT
+                | GL11.GL_COLOR_BUFFER_BIT | GL11.GL_DEPTH_BUFFER_BIT | GL11.GL_POLYGON_BIT);
         GL11.glPushMatrix();
-        GL11.glTranslated(x, y, z);
-        GL11.glRotatef(prevRotationYaw + (rotationYaw - prevRotationYaw) * partial, 0, 1, 0);
-        GL11.glRotatef(prevRotationPitch + (rotationPitch - prevRotationPitch) * partial, 1, 0, 0);
-        GL11.glScalef(scale, scale, scale);
-        GL11.glColor4f(1F, 1F, 1F, 1F);
-        textures.bindTexture(skin);
-        part.model.render(1F / 16F);
-        GL11.glTranslatef(0, part.cutY / 16F, 0);
-        textures.bindTexture(MEAT);
-        CUT.render(1F / 16F);
-        GL11.glPopMatrix();
-        GL11.glPopAttrib();
+        try {
+            GL11.glEnable(GL11.GL_DEPTH_TEST);
+            GL11.glDepthFunc(GL11.GL_LEQUAL);
+            GL11.glDepthMask(true);
+            GL11.glDisable(GL11.GL_CULL_FACE);
+            GL11.glDisable(GL11.GL_BLEND);
+            GL11.glEnable(GL11.GL_ALPHA_TEST);
+            GL11.glAlphaFunc(GL11.GL_GREATER, 0.1F);
+            GL11.glEnable(GL11.GL_TEXTURE_2D);
+            GL11.glEnable(GL11.GL_NORMALIZE);
+            GL11.glTranslated(x, y, z);
+            GL11.glRotatef(prevRotationYaw + (rotationYaw - prevRotationYaw) * partial, 0, 1, 0);
+            GL11.glRotatef(pitch, 1, 0, 0);
+            GL11.glScalef(scale, scale, scale);
+            GL11.glColor4f(1F, 1F, 1F, 1F);
+            textures.bindTexture(skin);
+            part.model.render(1F / 16F);
+            // Put the cut just outside the skin so the two faces never share depth.
+            GL11.glTranslatef(0, (part.cutY > 0 ? part.cutY + 1.01F : part.cutY - 0.01F) / 16F, 0);
+            textures.bindTexture(MEAT);
+            CUT.render(1F / 16F);
+        } finally {
+            GL11.glPopMatrix();
+            GL11.glPopAttrib();
+        }
     }
 }

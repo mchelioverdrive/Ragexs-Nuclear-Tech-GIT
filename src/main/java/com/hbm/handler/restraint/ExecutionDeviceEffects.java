@@ -91,7 +91,7 @@ public final class ExecutionDeviceEffects {
             occupantId = occupant.getEntityId();
         }
         PacketDispatcher.wrapper.sendToAllAround(new ExecutionEffectPacket(cue, dimension, origin, rotation, channels,
-                Math.min(8F, size * intensity), config, maxParticles, fragmentTicks, profession, occupantId, babyVillager),
+                Math.min(8F, size * intensity), config, maxParticles, fragmentTicks, profession, occupantId, babyVillager, chipper != null && occupant instanceof EntityVillager && !babyVillager),
                 new TargetPoint(dimension, origin.xCoord, origin.yCoord, origin.zCoord, config.distance));
     }
 

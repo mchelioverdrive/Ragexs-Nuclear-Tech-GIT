@@ -304,7 +304,7 @@ The `worldgen.structures.scattered.meatprocessingfacility` category controls nat
 | `woodchipperProcessingParticles` | `true` | Boolean. Controls wood chips and occupant hit and death effects. |
 | `woodchipperVillagerFleshItem` | `hbm:item.flesh` | Forge item registry name for raw villager flesh. Set this to a registered Just Enough Flesh item to use it instead. Missing items fall back to RTM Flesh. |
 | `woodchipperGoreIntensity` | 1 | 0–4. Scales spray, small fragments and decals. Zero disables occupant effects. |
-| `woodchipperMaxParticlesPerEvent` | 64 | 0–128. The lower of this and the shared event limit applies. Villager stages take one slot for the torso or head and two for each pair of limbs. Other supported humanoids require six slots for the full set. |
+| `woodchipperMaxParticlesPerEvent` | 128 | 0–128. The lower of this and the shared event limit applies. Villager stages take one slot for the torso or head and two for each pair of limbs. Other supported humanoids require six slots for the full set. |
 | `woodchipperFragmentLifetime` | 100 | 1–600 client ticks for ejected body parts. |
 | `woodchipperEntityDamage` | 6 | 0–100 health points per strike. Strikes occur every 20 powered ticks, or every 16 for baby villagers. Zero disables damage. |
 
@@ -323,11 +323,13 @@ All of these visual settings are in `equipment.restraints.executioneffects` and 
 | `enableDebrisParticles` | `true` | Boolean. Controls stylized woodchipper fragments. |
 | `enableBloodDecals` | `true` | Boolean. Controls temporary blood marks on exposed solid surfaces. |
 | `particleIntensityMultiplier` | `1.0` | 0–4. Scales particle and mark counts. Zero disables emission. |
-| `maxParticlesPerEvent` | `64` | 0–128. Each client also limits the total from all devices to 128 particles per tick. |
-| `maxActiveDecalsPerClient` | `128` | 0–512. The oldest mark expires first when the limit is reached. |
-| `bloodDecalLifetime` | `3600` | 1–7,200 client ticks. Marks fade during the last 400 ticks or final quarter of their lifetime, whichever is shorter. Removing the supporting block clears the mark. |
+| `maxParticlesPerEvent` | `128` | 0–128. Each client also limits the total from all devices to 128 particles per tick and carries excess emissions into subsequent ticks. |
+| `maxActiveDecalsPerClient` | `512` | 0–512. The oldest mark expires first when the limit is reached. |
+| `bloodDecalLifetime` | `2400` | 1–7,200 client ticks. Marks fade during the last 400 ticks or final quarter of their lifetime, whichever is shorter. Removing the supporting block clears the mark. |
 | `maxEffectRenderingDistance` | `64` | 1–128 blocks. Limits server delivery and client visibility of the effect. |
 | `nonBiologicalEntityTypes` | `[]` | Additional vanilla entity names or Forge names such as `modid:entityName` that produce no blood or biological debris. |
+
+Adult villagers produce about 40% more spray and fragments at the default settings. The first load upgrades the previous default event caps of 64, the mark cap of 128 and lifetimes of 1,200 or 3,600 ticks. The internal effectDefaultsUpdated and woodchipperEffectDefaultsUpdated flags prevent repeated upgrades. You can set those values again after migration.
 
 Players can run `/ntmclient set EXECUTION_DEVICE_GORE false` to hide blood particles, fragments and marks. Smoke, fire, sparks, ordinary wood chips, device animations and sounds still play. The Minecraft particle setting also reduces particle density.
 

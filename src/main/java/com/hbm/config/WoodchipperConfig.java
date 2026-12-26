@@ -35,7 +35,9 @@ public final class WoodchipperConfig {
             float intensity = config.getFloat("woodchipperGoreIntensity", CATEGORY, 1F, 0F, 4F,
                     "Scale occupant blood, debris and decals. Zero disables gore. Shared execution effect settings still apply.");
             goreIntensity = Float.isFinite(intensity) ? intensity : 1F;
-            maxParticles = config.getInt("woodchipperMaxParticlesPerEvent", CATEGORY, 64, 0, ExecutionEffectsConfig.PARTICLE_LIMIT,
+            boolean migrate = ExecutionEffectsConfig.migrateDefaults(config, CATEGORY, "woodchipperEffectDefaultsUpdated");
+            maxParticles = ExecutionEffectsConfig.effectLimit(config, CATEGORY, "woodchipperMaxParticlesPerEvent",
+                    ExecutionEffectsConfig.PARTICLE_LIMIT, 64, migrate,
                     "Maximum particles per occupant burst, including limb fragments. The shared execution limit also applies.");
             fragmentTicks = config.getInt("woodchipperFragmentLifetime", CATEGORY, 100, 1, MAX_FRAGMENT_TICKS,
                     "Lifetime of cosmetic humanoid body parts in client ticks.");
