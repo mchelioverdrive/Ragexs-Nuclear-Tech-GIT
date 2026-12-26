@@ -36,7 +36,9 @@ public final class ExecutionDeviceEffects {
         INJECTION(ORDINARY), TRAPDOOR(ORDINARY), CHIPPER_HIT(ORDINARY | BLOOD),
         CHIPPER_DEATH(ORDINARY | BLOOD | DEBRIS | DECALS), CAULDRON_STEAM(ORDINARY), STAKE_FIRE(ORDINARY),
         CHIPPER_SPRAY(BLOOD), CHIPPER_GRIND(BLOOD | DEBRIS), CHIPPER_EJECT(ORDINARY | BLOOD | DEBRIS | DECALS),
-        CHIPPER_FIRST_GRIND(BLOOD | DEBRIS);
+        CHIPPER_FIRST_GRIND(BLOOD | DEBRIS),
+        CHIPPER_LEGS(BLOOD | DEBRIS), CHIPPER_TORSO(BLOOD | DEBRIS), CHIPPER_ARMS(BLOOD | DEBRIS),
+        CHIPPER_HEAD(ORDINARY | BLOOD | DEBRIS | DECALS);
 
         private static final Cue[] VALUES = values();
         private final int channels;
@@ -45,7 +47,12 @@ public final class ExecutionDeviceEffects {
 
         public boolean isChipper() {
             return this == CHIPPER_HIT || this == CHIPPER_DEATH || this == CHIPPER_SPRAY
-                    || this == CHIPPER_GRIND || this == CHIPPER_EJECT || this == CHIPPER_FIRST_GRIND;
+                    || this == CHIPPER_GRIND || hasParts() || this == CHIPPER_FIRST_GRIND;
+        }
+
+        public boolean hasParts() {
+            return this == CHIPPER_EJECT || this == CHIPPER_LEGS || this == CHIPPER_TORSO
+                    || this == CHIPPER_ARMS || this == CHIPPER_HEAD;
         }
 
         public static Cue fromId(int id) { return id >= 0 && id < VALUES.length ? VALUES[id] : null; }
@@ -73,7 +80,7 @@ public final class ExecutionDeviceEffects {
         int dimension = world.provider.dimensionId;
         int rotation = Math.round(yaw / 90F) & 3;
         int fragmentTicks = 0, profession = -1, occupantId = -1;
-        if(cue == Cue.CHIPPER_EJECT && (channels & DEBRIS) != 0) {
+        if(cue.hasParts() && (channels & DEBRIS) != 0) {
             fragmentTicks = chipper.fragmentTicks;
             if(occupant instanceof EntityVillager) profession = ((EntityVillager) occupant).getProfession();
             occupantId = occupant.getEntityId();

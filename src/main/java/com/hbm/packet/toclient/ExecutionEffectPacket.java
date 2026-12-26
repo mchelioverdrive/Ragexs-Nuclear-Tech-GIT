@@ -47,7 +47,7 @@ public final class ExecutionEffectPacket implements IMessage {
         buffer.writeByte(cue.ordinal()).writeInt(dimension).writeDouble(x).writeDouble(y).writeDouble(z);
         buffer.writeByte(rotation).writeByte(channels).writeFloat(intensity);
         buffer.writeShort(maxParticles).writeShort(maxDecals).writeShort(decalTicks).writeByte(distance);
-        if(cue == Cue.CHIPPER_EJECT) buffer.writeShort(fragmentTicks).writeInt(profession).writeInt(occupantId);
+        if(cue.hasParts()) buffer.writeShort(fragmentTicks).writeInt(profession).writeInt(occupantId);
     }
 
     @Override public void fromBytes(ByteBuf buffer) {
@@ -63,7 +63,7 @@ public final class ExecutionEffectPacket implements IMessage {
         maxDecals = buffer.readUnsignedShort();
         decalTicks = buffer.readUnsignedShort();
         distance = buffer.readUnsignedByte();
-        if(cue == Cue.CHIPPER_EJECT) {
+        if(cue != null && cue.hasParts()) {
             fragmentTicks = buffer.readUnsignedShort();
             profession = buffer.readInt();
             occupantId = buffer.isReadable(4) ? buffer.readInt() : -1;

@@ -2,6 +2,7 @@ package com.hbm.particle;
 
 import com.hbm.config.ClientConfig;
 import com.hbm.config.WoodchipperConfig;
+import com.hbm.handler.restraint.ExecutionDeviceEffects.Cue;
 import cpw.mods.fml.common.registry.VillagerRegistry;
 import cpw.mods.fml.relauncher.ReflectionHelper;
 import cpw.mods.fml.relauncher.Side;
@@ -48,7 +49,6 @@ final class WoodchipperLimb extends EntityFX {
     private static final Part[] BIPED_PARTS = createParts(false, 32, false);
     private static final Part[] TALL_SKIN_PARTS = createParts(false, 64, false);
     private static final Part[] ZOMBIE_VILLAGER_PARTS = createParts(false, 64, true);
-    static final int PART_COUNT = VILLAGER_PARTS.length;
     private static final ModelRenderer CUT = new ModelRenderer(MODEL, 0, 0).setTextureSize(16, 16)
             .addBox(-2, -1, -2, 4, 1, 4);
 
@@ -99,8 +99,8 @@ final class WoodchipperLimb extends EntityFX {
         return model.addBox(-width / 2F, -height / 2F, -depth / 2F, width, height, depth);
     }
 
-    static WoodchipperLimb[] create(World world, double x, double y, double z, int forwardX, int forwardZ,
-            int lifetime, int profession, int occupantId) {
+    static WoodchipperLimb[] create(Cue cue, World world, double x, double y, double z, int forwardX, int forwardZ,
+            int lifetime, int profession, int occupantId, int maxParticles) {
         Entity source = occupantId < 0 ? null : world.getEntityByID(occupantId);
         Render renderer = source == null ? null : RenderManager.instance.getEntityRenderObject(source);
         Part[] parts = VILLAGER_PARTS;
@@ -126,9 +126,20 @@ final class WoodchipperLimb extends EntityFX {
             skin = profession < PROFESSIONS.length ? PROFESSIONS[profession] : VillagerRegistry.getVillagerSkin(profession, VILLAGER);
         }
         float scale = source instanceof EntityLivingBase && ((EntityLivingBase) source).isChild() ? 0.5F : 1F;
-        WoodchipperLimb[] result = new WoodchipperLimb[parts.length];
-        for(int i = 0; i < parts.length; i++) {
-            result[i] = new WoodchipperLimb(world, x, y, z, forwardX, forwardZ, lifetime, parts[i], skin, scale);
+        // Part arrays use head, torso, paired arms, paired legs for every supported skin.
+        int start, count;
+        switch(cue) {
+            case CHIPPER_LEGS: start = 4; count = 2; break;
+            case CHIPPER_TORSO: start = 1; count = 1; break;
+            case CHIPPER_ARMS: start = 2; count = 2; break;
+            case CHIPPER_HEAD: start = 0; count = 1; break;
+            case CHIPPER_EJECT: start = 0; count = parts.length; break;
+            default: return null;
+        }
+        if(count > maxParticles) return null;
+        WoodchipperLimb[] result = new WoodchipperLimb[count];
+        for(int i = 0; i < count; i++) {
+            result[i] = new WoodchipperLimb(world, x, y, z, forwardX, forwardZ, lifetime, parts[start + i], skin, scale);
         }
         return result;
     }

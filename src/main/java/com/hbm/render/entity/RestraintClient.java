@@ -10,6 +10,7 @@ import java.util.Map;
 import com.hbm.blocks.machine.BlockRestraintDevice.Kind;
 import com.hbm.handler.restraint.RestraintState;
 import com.hbm.handler.restraint.Restraints;
+import com.hbm.handler.restraint.WoodchipperStage;
 import com.hbm.packet.PacketDispatcher;
 import com.hbm.packet.toserver.RestraintInputPacket;
 import com.hbm.particle.ParticleSpark;
@@ -105,7 +106,7 @@ public final class RestraintClient {
         ModelVillager villager;
         boolean leftArm, rightArm, leftLeg, rightLeg, chair, cross, wheel;
         float limb, previousLimb, swing;
-        boolean intake;
+        boolean intake, body, torsoProcessed, armsProcessed;
         float yaw, previousYaw, headYaw, previousHeadYaw;
         ItemStack held;
     }
@@ -315,6 +316,7 @@ public final class RestraintClient {
             if(frame.chair || frame.wheel) frame.model.bipedLeftLeg.showModel = frame.model.bipedRightLeg.showModel = false;
         } else if(model instanceof ModelVillager) {
             frame.villager = (ModelVillager) model;
+            frame.body = frame.villager.villagerBody.showModel;
             frame.leftArm = frame.villager.villagerArms.showModel;
             frame.leftLeg = frame.villager.leftVillagerLeg.showModel; frame.rightLeg = frame.villager.rightVillagerLeg.showModel;
             if(state.jacket || frame.cross) frame.villager.villagerArms.showModel = false;
@@ -348,25 +350,34 @@ public final class RestraintClient {
         GL11.glClipPlane(GL11.GL_CLIP_PLANE0, hopperPlane);
         GL11.glEnable(GL11.GL_CLIP_PLANE0);
         // ModelVillager spans 24 pixels below the neck and 10 above it, at RenderVillager's native scale.
-        float height = 34F / 16F * 0.9375F * (entity.isChild() ? 0.5F : 1F);
-        GL11.glTranslatef(0F, -height * chipper.intakeFraction(renderPartial), 0F);
+        float depth = chipper.intakeFraction(renderPartial);
+        float pixel = 0.9375F / 16F * (entity.isChild() ? 0.5F : 1F);
+        GL11.glTranslatef(0F, -pixel * WoodchipperStage.HEIGHT * depth, 0F);
+        if(frame.villager != null) {
+            if(WoodchipperStage.LEGS.reached(depth))
+                frame.villager.leftVillagerLeg.showModel = frame.villager.rightVillagerLeg.showModel = false;
+            frame.torsoProcessed = WoodchipperStage.TORSO.reached(depth);
+            frame.armsProcessed = WoodchipperStage.ARMS.reached(depth);
+            if(frame.torsoProcessed) frame.villager.villagerBody.showModel = false;
+            if(frame.armsProcessed) frame.villager.villagerArms.showModel = false;
+        }
     }
 
     private void struggle(RenderLivingEvent.Pre event, TileEntityWoodchipper chipper) {
-        float time = chipper.animationCycle(renderPartial);
-        float impulse = chipper.grindImpulse(renderPartial);
-        float shake = MathHelper.sin(time * 2.7F) + 0.6F * MathHelper.sin(time * 1.73F);
+        // Follow continuous travel across strike boundaries. Keep the body upright at the narrow rim.
+        float depth = chipper.intakeFraction(renderPartial);
+        float time = depth * 80F;
+        float shake = MathHelper.sin(time * 1.85F) + 0.6F * MathHelper.sin(time * 1.13F);
         float sway = MathHelper.sin(time * 0.81F + 1.7F * MathHelper.sin(time * 0.37F));
-        float strength = (0.35F + impulse) * (1F - chipper.intakeFraction(renderPartial));
+        float strength = 1F - depth;
         GL11.glTranslated(event.x, event.y, event.z);
         GL11.glRotatef(chipper.yaw(), 0, 1, 0);
-        GL11.glTranslatef(0.02F * shake * strength, 0F, 0.015F * sway * strength);
-        GL11.glRotatef(3F * sway * strength, 0, 0, 1);
-        GL11.glRotatef((4F * impulse + 2F * shake) * strength, 1, 0, 0);
+        GL11.glTranslatef(0.027F * shake * strength, 0F, 0.018F * sway * strength);
+        GL11.glRotatef(2.5F * sway * strength, 0, 0, 1);
         GL11.glRotatef(-chipper.yaw(), 0, 1, 0);
         GL11.glTranslated(-event.x, -event.y, -event.z);
         // Vanilla computes its leg angles during render. Supply a temporary kick instead of editing shared parts.
-        event.entity.prevLimbSwingAmount = event.entity.limbSwingAmount = 0.25F + 0.75F * impulse;
+        event.entity.prevLimbSwingAmount = event.entity.limbSwingAmount = 0.35F * strength;
         event.entity.limbSwing = time * 2F + shake;
     }
 
@@ -381,9 +392,9 @@ public final class RestraintClient {
         GL11.glScalef(scale, scale, scale);
         Minecraft.getMinecraft().getTextureManager().bindTexture(TEXTURE);
         GL11.glColor4f(1, 1, 1, 1);
-        if(s.jacket) jacket.render(0.0625F);
+        if(s.jacket && !frame.torsoProcessed) jacket.render(0.0625F);
         if(frame.cross) outstretchedArms.render(0.0625F);
-        else {
+        else if(!frame.armsProcessed) {
             if(frame.model != null && (s.cuffs || s.jacket || s.device) || frame.villager != null && s.jacket) sleeves.render(0.0625F);
             if(s.cuffs) cuffs.render(0.0625F);
         }
@@ -395,6 +406,7 @@ public final class RestraintClient {
             frame.model.bipedLeftLeg.showModel = frame.leftLeg; frame.model.bipedRightLeg.showModel = frame.rightLeg;
         }
         if(frame.villager != null) {
+            frame.villager.villagerBody.showModel = frame.body;
             frame.villager.villagerArms.showModel = frame.leftArm;
             frame.villager.leftVillagerLeg.showModel = frame.leftLeg; frame.villager.rightVillagerLeg.showModel = frame.rightLeg;
         }

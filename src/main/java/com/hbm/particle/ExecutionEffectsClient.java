@@ -85,6 +85,12 @@ public final class ExecutionEffectsClient {
             new Emitter(Style.FRAGMENT, 12, 0, 0, 0, 0.32, 0.20, 0.13),
             new Emitter(Style.CRIT, 3, 0, 1.31, -0.5725, 0, 0.15, 0.16));
         add(Cue.CHIPPER_EJECT, EMITTERS.get(Cue.CHIPPER_DEATH));
+        add(Cue.CHIPPER_LEGS, intake(23, 0.32), outlet(29, 0.38),
+            new Emitter(Style.FRAGMENT, 10, 0, 0, 0, 0.32, 0.17, 0.16));
+        add(Cue.CHIPPER_TORSO, intake(24, 0.38), outlet(28, 0.42),
+            new Emitter(Style.FRAGMENT, 11, 0, 0, 0, 0.32, 0.20, 0.16));
+        add(Cue.CHIPPER_ARMS, EMITTERS.get(Cue.CHIPPER_LEGS));
+        add(Cue.CHIPPER_HEAD, EMITTERS.get(Cue.CHIPPER_DEATH));
     }
 
     private ExecutionEffectsClient() { }
@@ -143,14 +149,15 @@ public final class ExecutionEffectsClient {
         int forwardX = FORWARD_X[rotation], forwardZ = FORWARD_Z[rotation];
         float density = intensity / (1 + mc.gameSettings.particleSetting);
         int limit = Math.min(remainingParticles, Math.min(maxParticles, ExecutionEffectsConfig.PARTICLE_LIMIT));
-        if(cue == Cue.CHIPPER_EJECT && (channels & DEBRIS) != 0 && fragmentTicks > 0 && maxParticles >= WoodchipperLimb.PART_COUNT) {
-            WoodchipperLimb[] parts = WoodchipperLimb.create(world, x, y, z, forwardX, forwardZ, fragmentTicks, profession, occupantId);
+        if(cue.hasParts() && (channels & DEBRIS) != 0 && fragmentTicks > 0) {
+            WoodchipperLimb[] parts = WoodchipperLimb.create(cue, world, x, y, z, forwardX, forwardZ,
+                    fragmentTicks, profession, occupantId, maxParticles);
             if(parts != null && limit >= parts.length) {
                 for(WoodchipperLimb part : parts) mc.effectRenderer.addEffect(part);
                 limit -= parts.length;
                 remainingParticles -= parts.length;
             } else if(parts != null && pendingParts.size() + parts.length <= PARTICLES_PER_TICK) {
-                // Earlier bursts filled this tick. Carry only the complete set into the next tick.
+                // Earlier bursts filled this tick. Carry the whole group into the next tick.
                 for(WoodchipperLimb part : parts) pendingParts.add(part);
                 limit = 0;
             }

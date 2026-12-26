@@ -1,3 +1,7 @@
+2026-12-26 00:55 — Stage villager processing at the woodchipper hopper
+
+The woodchipper now ejects a villager's legs, torso, arms and head in sequence. Each cut hides the corresponding model section and triggers a crunch, blood spray and flesh fragments. The head requires a fatal strike. The animation uses a smoother shake and preserves completed cuts through pauses and chunk reloads. Other supported humanoids retain their final ejection.
+
 2026-12-26 00:35 — Synchronize woodchipper limb ejection with processing
 
 The outlet now ejects body parts once when the woodchipper's fatal strike completes processing. The first grind still produces its spray and small fragments. Pausing or releasing a captive before completion prevents premature ejection.
