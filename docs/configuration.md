@@ -302,6 +302,9 @@ The `worldgen.structures.scattered.meatprocessingfacility` category controls nat
 | `woodchipperAllowPlayers` | `true` | Boolean. Also requires `equipment.restraints.allowPlayerRestraint` and PvP permission for damage. |
 | `woodchipperAllowBosses` | `false` | Boolean. Shared size limits and exclusions still apply. |
 | `woodchipperProcessingParticles` | `true` | Boolean. Controls wood chips and occupant hit and death effects. |
+| `woodchipperGoreIntensity` | 1 | 0–4. Scales spray, small fragments and decals. Zero disables occupant effects. |
+| `woodchipperMaxParticlesPerEvent` | 64 | 0–128. The lower of this and the shared event limit applies. A complete set of body parts takes six slots. |
+| `woodchipperFragmentLifetime` | 100 | 1–600 client ticks for ejected body parts. |
 | `woodchipperEntityDamage` | 6 | 0–100 health points per 20 powered ticks. Zero disables damage. |
 
 At the default rate of 100 HE/t, the woodchipper draws 1 kW and stores up to 5 kJ. It accepts power from any face, through RTM cables or directly adjacent energy storage supplying power. Feed wood from above and extract biomass from the sides or bottom. A redstone signal pauses material processing. Occupant processing starts with a right-click near an eligible restrained occupant and pauses automatically during a power shortage. Material work also pauses without sufficient power or room for the full output. Progress is saved with the current input. Replacing it with a different item resets progress.

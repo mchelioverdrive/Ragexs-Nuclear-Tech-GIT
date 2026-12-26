@@ -1,3 +1,7 @@
+2026-12-26 00:08 — Complete woodchipper body-part ejection
+
+The first grind now ejects a head, torso, both arms and both legs once per eligible humanoid captive. The parts use the occupant's skin and share the existing particle budget with a denser blood spray.
+
 2026-12-25 23:26 — Expand woodchipper effects
 
 Powered woodchippers now spray blood from the hopper and chute, eject tumbling villager limbs, and animate struggling villagers in time with the grinder. The motor changes pitch under load and stops on interruption or unload. Server owners can tune gore intensity, particles per burst, and fragment lifetime in the woodchipper settings. Shared execution effect limits and client gore preferences still apply.

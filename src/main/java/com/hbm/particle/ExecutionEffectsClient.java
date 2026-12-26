@@ -3,8 +3,10 @@ package com.hbm.particle;
 import static com.hbm.handler.restraint.ExecutionDeviceEffects.*;
 
 import java.util.ArrayDeque;
+import java.util.ArrayList;
 import java.util.Deque;
 import java.util.EnumMap;
+import java.util.List;
 import java.util.Random;
 
 import com.hbm.config.ClientConfig;
@@ -29,6 +31,7 @@ public final class ExecutionEffectsClient {
     private static final int PARTICLES_PER_TICK = ExecutionEffectsConfig.PARTICLE_LIMIT, DECAL_RAYS_PER_TICK = 24;
     private static final int[] FORWARD_X = {0, 1, 0, -1}, FORWARD_Z = {1, 0, -1, 0};
     private static final Deque<ExecutionBloodDecal> decals = new ArrayDeque<>();
+    private static final List<WoodchipperLimb> pendingParts = new ArrayList<>();
     private static WorldClient currentWorld;
     private static int remainingParticles = PARTICLES_PER_TICK, remainingRays = DECAL_RAYS_PER_TICK;
 
@@ -71,14 +74,14 @@ public final class ExecutionEffectsClient {
             new Emitter(Style.SMOKE, 1, 0.36, -0.44, -0.45, 0, 0.05, 0.06));
         add(Cue.INJECTION, new Emitter(Style.PINPRICK, 3, 0, 0, 0, -0.02, 0.035, 0.055));
         add(Cue.TRAPDOOR, new Emitter(Style.WOOD_DUST, 4, 0, 0, 0, 0, 0.04, 0.16));
-        add(Cue.CHIPPER_SPRAY, intake(6, 0.20), outlet(9, 0.28));
-        add(Cue.CHIPPER_GRIND, intake(16, 0.32), outlet(22, 0.38),
+        add(Cue.CHIPPER_SPRAY, intake(7, 0.20), outlet(11, 0.28));
+        add(Cue.CHIPPER_GRIND, intake(19, 0.32), outlet(26, 0.38),
             new Emitter(Style.FRAGMENT, 5, 0, 0, 0, 0.32, 0.15, 0.13));
-        add(Cue.CHIPPER_EJECT, intake(18, 0.36), outlet(25, 0.42),
+        add(Cue.CHIPPER_EJECT, intake(22, 0.36), outlet(30, 0.42),
             new Emitter(Style.FRAGMENT, 6, 0, 0, 0, 0.32, 0.15, 0.13));
-        add(Cue.CHIPPER_HIT, intake(14, 0.32), outlet(19, 0.36),
+        add(Cue.CHIPPER_HIT, intake(17, 0.32), outlet(23, 0.36),
             new Emitter(Style.CRIT, 3, 0, 1.31, -0.5725, 0, 0.15, 0.16));
-        add(Cue.CHIPPER_DEATH, intake(22, 0.39), outlet(28, 0.42),
+        add(Cue.CHIPPER_DEATH, intake(24, 0.39), outlet(30, 0.42),
             new Emitter(Style.FRAGMENT, 12, 0, 0, 0, 0.32, 0.20, 0.13),
             new Emitter(Style.CRIT, 3, 0, 1.31, -0.5725, 0, 0.15, 0.16));
     }
@@ -99,6 +102,7 @@ public final class ExecutionEffectsClient {
     private static void selectWorld(WorldClient world) {
         if(currentWorld == world) return;
         decals.clear();
+        pendingParts.clear();
         currentWorld = world;
         remainingParticles = PARTICLES_PER_TICK;
         remainingRays = DECAL_RAYS_PER_TICK;
@@ -113,11 +117,18 @@ public final class ExecutionEffectsClient {
         if(!decals.isEmpty()) decals.removeIf(decal -> decal.isDead);
         remainingParticles = PARTICLES_PER_TICK;
         remainingRays = DECAL_RAYS_PER_TICK;
+        if(!pendingParts.isEmpty()) {
+            if(mc.effectRenderer != null && ClientConfig.EXECUTION_DEVICE_GORE.get()) {
+                for(WoodchipperLimb part : pendingParts) mc.effectRenderer.addEffect(part);
+                remainingParticles -= pendingParts.size();
+            }
+            pendingParts.clear();
+        }
     }
 
     public static void emit(Minecraft mc, WorldClient world, Cue cue, double x, double y, double z, int rotation,
             int channels, float intensity, int maxParticles, int maxDecals, int decalTicks, int distance,
-            int fragmentTicks, int profession, int villagerId) {
+            int fragmentTicks, int profession, int occupantId) {
         if(mc.renderViewEntity == null || distance < 1 || distance > ExecutionEffectsConfig.DISTANCE_LIMIT
                 || !Double.isFinite(x) || !Double.isFinite(y) || !Double.isFinite(z)
                 || !Float.isFinite(intensity) || intensity <= 0F || intensity > 8F) return;
@@ -131,11 +142,17 @@ public final class ExecutionEffectsClient {
         int forwardX = FORWARD_X[rotation], forwardZ = FORWARD_Z[rotation];
         float density = intensity / (1 + mc.gameSettings.particleSetting);
         int limit = Math.min(remainingParticles, Math.min(maxParticles, ExecutionEffectsConfig.PARTICLE_LIMIT));
-        if(cue == Cue.CHIPPER_EJECT && (channels & DEBRIS) != 0 && limit > 0 && fragmentTicks > 0
-                && (density >= 1F || random.nextFloat() < density)) {
-            mc.effectRenderer.addEffect(new WoodchipperLimb(world, x, y, z, forwardX, forwardZ, fragmentTicks, profession, villagerId));
-            --limit;
-            --remainingParticles;
+        if(cue == Cue.CHIPPER_EJECT && (channels & DEBRIS) != 0 && fragmentTicks > 0 && maxParticles >= WoodchipperLimb.PART_COUNT) {
+            WoodchipperLimb[] parts = WoodchipperLimb.create(world, x, y, z, forwardX, forwardZ, fragmentTicks, profession, occupantId);
+            if(parts != null && limit >= parts.length) {
+                for(WoodchipperLimb part : parts) mc.effectRenderer.addEffect(part);
+                limit -= parts.length;
+                remainingParticles -= parts.length;
+            } else if(parts != null && pendingParts.size() + parts.length <= PARTICLES_PER_TICK) {
+                // Earlier bursts filled this tick. Carry only the complete set into the next tick.
+                for(WoodchipperLimb part : parts) pendingParts.add(part);
+                limit = 0;
+            }
         }
         Emitter[] emitters = EMITTERS.get(cue);
         int requested = 0;

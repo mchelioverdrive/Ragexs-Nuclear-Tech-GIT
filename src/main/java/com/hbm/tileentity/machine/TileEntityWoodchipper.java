@@ -277,12 +277,11 @@ public final class TileEntityWoodchipper extends TileEntityRestraintDevice imple
             nextSpray = cycle + 2;
             playMachineSound("hbm:block.woodchipperGrind", 1.15F, 0.85F);
             playMachineSound("hbm:block.woodchipperCrunch", 0.85F, 0.95F);
-            boolean eject = first && occupant instanceof EntityVillager;
-            if(eject) playMachineSound("mob.villager.hit", 1.1F, 1.16F);
+            if(first && occupant instanceof EntityVillager) playMachineSound("mob.villager.hit", 1.1F, 1.16F);
             if(settings.particles) {
-                boolean spawnLimb = eject && !limbEjected;
-                if(spawnLimb) limbEjected = true;
-                emitExecutionEffect(spawnLimb ? Cue.CHIPPER_EJECT : Cue.CHIPPER_GRIND, occupant, outlet(0));
+                boolean eject = first && !limbEjected;
+                if(eject) limbEjected = true;
+                emitExecutionEffect(eject ? Cue.CHIPPER_EJECT : Cue.CHIPPER_GRIND, occupant, outlet(0));
             }
         } else if(settings.particles && cycle >= nextSpray) {
             nextSpray = cycle + 2 + worldObj.rand.nextInt(3);

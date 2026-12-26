@@ -71,14 +71,14 @@ public final class ExecutionDeviceEffects {
         float size = MathHelper.clamp_float(occupant.width * occupant.height / (0.6F * 1.8F), 0.5F, 2F);
         int dimension = world.provider.dimensionId;
         int rotation = Math.round(yaw / 90F) & 3;
-        int fragmentTicks = 0, profession = 0, villagerId = -1;
-        if(cue == Cue.CHIPPER_EJECT && occupant instanceof EntityVillager) {
+        int fragmentTicks = 0, profession = -1, occupantId = -1;
+        if(cue == Cue.CHIPPER_EJECT && (channels & DEBRIS) != 0) {
             fragmentTicks = chipper.fragmentTicks;
-            profession = ((EntityVillager) occupant).getProfession();
-            villagerId = occupant.getEntityId();
+            if(occupant instanceof EntityVillager) profession = ((EntityVillager) occupant).getProfession();
+            occupantId = occupant.getEntityId();
         }
         PacketDispatcher.wrapper.sendToAllAround(new ExecutionEffectPacket(cue, dimension, origin, rotation, channels,
-                Math.min(8F, size * intensity), config, maxParticles, fragmentTicks, profession, villagerId),
+                Math.min(8F, size * intensity), config, maxParticles, fragmentTicks, profession, occupantId),
                 new TargetPoint(dimension, origin.xCoord, origin.yCoord, origin.zCoord, config.distance));
     }
 

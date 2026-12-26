@@ -8,25 +8,32 @@ import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.ModelBase;
+import net.minecraft.client.model.ModelBiped;
 import net.minecraft.client.model.ModelRenderer;
+import net.minecraft.client.model.ModelVillager;
+import net.minecraft.client.model.ModelZombieVillager;
 import net.minecraft.client.particle.EntityFX;
 import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.client.renderer.entity.Render;
 import net.minecraft.client.renderer.entity.RenderManager;
+import net.minecraft.client.renderer.entity.RendererLivingEntity;
 import net.minecraft.client.renderer.texture.TextureManager;
 import net.minecraft.entity.Entity;
-import net.minecraft.entity.passive.EntityVillager;
+import net.minecraft.entity.EntityLivingBase;
+import net.minecraft.entity.monster.EntityZombie;
 import net.minecraft.util.MathHelper;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.world.World;
 import org.lwjgl.opengl.GL11;
+import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 
-/** A client-only particle with the villager's sleeve or leg UVs and RTM's giblet texture. */
+/** One independently tumbling part of a humanoid, using the observer's skin and RTM's giblet texture. */
 @SideOnly(Side.CLIENT)
 final class WoodchipperLimb extends EntityFX {
     private static final Method ENTITY_TEXTURE = ReflectionHelper.findMethod(Render.class, null,
             new String[] {"getEntityTexture", "func_110775_a"}, Entity.class);
+    private static final Field MAIN_MODEL = ReflectionHelper.findField(RendererLivingEntity.class, "mainModel", "field_77045_g");
     private static final ResourceLocation VILLAGER = new ResourceLocation("textures/entity/villager/villager.png");
     private static final ResourceLocation[] PROFESSIONS = {
         new ResourceLocation("textures/entity/villager/farmer.png"),
@@ -37,29 +44,103 @@ final class WoodchipperLimb extends EntityFX {
     };
     private static final ResourceLocation MEAT = new ResourceLocation("hbm:textures/particle/meat.png");
     private static final ModelBase MODEL = new ModelBase() { };
-    private static final ModelRenderer ARM = new ModelRenderer(MODEL, 44, 22).setTextureSize(64, 64)
-            .addBox(-2, -4, -2, 4, 8, 4);
-    private static final ModelRenderer LEG = new ModelRenderer(MODEL, 0, 22).setTextureSize(64, 64)
-            .addBox(-2, -6, -2, 4, 12, 4);
+    private static final Part[] VILLAGER_PARTS = createParts(true, 64, false);
+    private static final Part[] BIPED_PARTS = createParts(false, 32, false);
+    private static final Part[] TALL_SKIN_PARTS = createParts(false, 64, false);
+    private static final Part[] ZOMBIE_VILLAGER_PARTS = createParts(false, 64, true);
+    static final int PART_COUNT = VILLAGER_PARTS.length;
     private static final ModelRenderer CUT = new ModelRenderer(MODEL, 0, 0).setTextureSize(16, 16)
             .addBox(-2, -1, -2, 4, 1, 4);
 
-    private final boolean arm;
+    private final Part part;
     private final ResourceLocation skin;
     private final float scale;
     private final int sourceX, sourceZ;
     private final float spin, tumble;
 
-    WoodchipperLimb(World world, double x, double y, double z, int forwardX, int forwardZ, int lifetime, int profession, int villagerId) {
+    private static final class Part {
+        final ModelRenderer model;
+        final int cutY;
+
+        Part(ModelRenderer model, int cutY) {
+            this.model = model;
+            this.cutY = cutY;
+        }
+    }
+
+    // Detached, centered geometry keeps the live renderer's pose and visibility flags out of the particles.
+    private static Part[] createParts(boolean villager, int textureHeight, boolean zombieVillager) {
+        int headHeight = villager || zombieVillager ? 10 : 8;
+        int headV = zombieVillager ? 32 : 0;
+        ModelRenderer head = box(0, headV, textureHeight, 8, headHeight, 8, false);
+        if(villager || zombieVillager) {
+            head.setTextureOffset(24, headV).addBox(-1, 2, -6, 2, 4, 2);
+        } else {
+            head.setTextureOffset(32, 0).addBox(-4, -4, -4, 8, 8, 8, 0.5F);
+        }
+        ModelRenderer torso = villager ? box(0, 38, 64, 8, 18, 6, false)
+                : box(16, 16, textureHeight, 8, 12, 4, false);
+        int limbV = villager ? 22 : 16;
+        int armU = villager ? 44 : 40;
+        int armHeight = villager ? 8 : 12;
+        return new Part[] {
+            new Part(head, headHeight / 2),
+            new Part(torso, villager ? -9 : -6),
+            new Part(box(armU, limbV, textureHeight, 4, armHeight, 4, true), -armHeight / 2),
+            new Part(box(armU, limbV, textureHeight, 4, armHeight, 4, false), -armHeight / 2),
+            new Part(box(0, limbV, textureHeight, 4, 12, 4, true), -6),
+            new Part(box(0, limbV, textureHeight, 4, 12, 4, false), -6)
+        };
+    }
+
+    private static ModelRenderer box(int u, int v, int textureHeight, int width, int height, int depth, boolean mirror) {
+        ModelRenderer model = new ModelRenderer(MODEL, u, v).setTextureSize(64, textureHeight);
+        model.mirror = mirror;
+        return model.addBox(-width / 2F, -height / 2F, -depth / 2F, width, height, depth);
+    }
+
+    static WoodchipperLimb[] create(World world, double x, double y, double z, int forwardX, int forwardZ,
+            int lifetime, int profession, int occupantId) {
+        Entity source = occupantId < 0 ? null : world.getEntityByID(occupantId);
+        Render renderer = source == null ? null : RenderManager.instance.getEntityRenderObject(source);
+        Part[] parts = VILLAGER_PARTS;
+        ResourceLocation skin = null;
+        if(renderer instanceof RendererLivingEntity && source instanceof EntityLivingBase) {
+            try {
+                ModelBase model = (ModelBase) MAIN_MODEL.get(renderer);
+                if(model instanceof ModelBiped) {
+                    // RenderZombie shares its last active model across all zombies.
+                    boolean zombieVillager = source instanceof EntityZombie
+                            ? ((EntityZombie) source).isVillager() : model instanceof ModelZombieVillager;
+                    parts = zombieVillager ? ZOMBIE_VILLAGER_PARTS
+                            : model.textureHeight == 64 ? TALL_SKIN_PARTS : BIPED_PARTS;
+                } else if(!(model instanceof ModelVillager)) return null;
+                skin = (ResourceLocation) ENTITY_TEXTURE.invoke(renderer, source);
+            } catch(ReflectiveOperationException ignored) {
+                // Some modded renderers only resolve their texture during a render pass.
+            }
+        }
+        if(skin == null) {
+            // A distant observer may receive the cue without tracking the occupant.
+            if(parts != VILLAGER_PARTS || profession < 0) return null;
+            skin = profession < PROFESSIONS.length ? PROFESSIONS[profession] : VillagerRegistry.getVillagerSkin(profession, VILLAGER);
+        }
+        float scale = source instanceof EntityLivingBase && ((EntityLivingBase) source).isChild() ? 0.5F : 1F;
+        WoodchipperLimb[] result = new WoodchipperLimb[parts.length];
+        for(int i = 0; i < parts.length; i++) {
+            result[i] = new WoodchipperLimb(world, x, y, z, forwardX, forwardZ, lifetime, parts[i], skin, scale);
+        }
+        return result;
+    }
+
+    private WoodchipperLimb(World world, double x, double y, double z, int forwardX, int forwardZ, int lifetime,
+            Part part, ResourceLocation skin, float scale) {
         super(world, x, y, z);
-        // Snapshot the tracked villager's texture on the client thread while the first grind is still in progress.
-        Entity source = villagerId < 0 ? null : world.getEntityByID(villagerId);
-        EntityVillager villager = source instanceof EntityVillager ? (EntityVillager) source : null;
-        skin = texture(villager, profession);
-        scale = villager != null && villager.isChild() ? 0.5F : 1F;
+        this.part = part;
+        this.skin = skin;
+        this.scale = scale;
         sourceX = MathHelper.floor_double(x - forwardX * 0.51);
         sourceZ = MathHelper.floor_double(z - forwardZ * 0.51);
-        arm = rand.nextBoolean();
         particleMaxAge = Math.min(lifetime, WoodchipperConfig.MAX_FRAGMENT_TICKS);
         particleGravity = 1F;
         double speed = 0.18 + rand.nextDouble() * 0.17;
@@ -71,23 +152,6 @@ final class WoodchipperLimb extends EntityFX {
         rotationPitch = prevRotationPitch = rand.nextFloat() * 360F;
         spin = (rand.nextFloat() - 0.5F) * 60F;
         tumble = (rand.nextBoolean() ? 1 : -1) * (24F + rand.nextFloat() * 32F);
-    }
-
-    private static ResourceLocation texture(EntityVillager villager, int profession) {
-        if(villager != null) {
-            Render renderer = RenderManager.instance.getEntityRenderObject(villager);
-            if(renderer != null) {
-                try {
-                    ResourceLocation texture = (ResourceLocation) ENTITY_TEXTURE.invoke(renderer, villager);
-                    if(texture != null) return texture;
-                } catch(ReflectiveOperationException ignored) {
-                    // A modded renderer can reject a texture lookup outside its render pass.
-                }
-            }
-        }
-        // The observer may be outside entity tracking range or receive the cue after removal.
-        return profession >= 0 && profession < PROFESSIONS.length ? PROFESSIONS[profession]
-                : VillagerRegistry.getVillagerSkin(profession, VILLAGER);
     }
 
     @Override public int getFXLayer() { return 3; }
@@ -131,8 +195,8 @@ final class WoodchipperLimb extends EntityFX {
         GL11.glScalef(scale, scale, scale);
         GL11.glColor4f(1F, 1F, 1F, 1F);
         textures.bindTexture(skin);
-        (arm ? ARM : LEG).render(1F / 16F);
-        GL11.glTranslatef(0, (arm ? -4F : -6F) / 16F, 0);
+        part.model.render(1F / 16F);
+        GL11.glTranslatef(0, part.cutY / 16F, 0);
         textures.bindTexture(MEAT);
         CUT.render(1F / 16F);
         GL11.glPopMatrix();
