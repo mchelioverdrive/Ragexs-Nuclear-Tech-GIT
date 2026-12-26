@@ -1,6 +1,7 @@
 package com.hbm.render.entity;
 
 import java.lang.reflect.Field;
+import java.nio.DoubleBuffer;
 import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.HashMap;
@@ -43,6 +44,7 @@ import net.minecraftforge.client.event.RenderLivingEvent;
 import net.minecraftforge.event.entity.living.LivingEvent.LivingUpdateEvent;
 import net.minecraftforge.event.entity.player.EntityInteractEvent;
 import net.minecraftforge.event.entity.player.PlayerInteractEvent;
+import org.lwjgl.BufferUtils;
 import org.lwjgl.opengl.GL11;
 
 /** Cosmetic transforms only; authoritative position, AI and damage remain on the server. */
@@ -50,6 +52,7 @@ public final class RestraintClient {
     private static final Field MAIN_MODEL = ReflectionHelper.findField(RendererLivingEntity.class, "mainModel", "field_77045_g");
     private static final ResourceLocation TEXTURE = new ResourceLocation("hbm:textures/models/restraint/garments.png");
     private final Deque<Frame> frames = new ArrayDeque<Frame>();
+    private final DoubleBuffer hopperPlane = BufferUtils.createDoubleBuffer(4);
     private final Map<Integer, EntityLivingBase> anchored = new HashMap<Integer, EntityLivingBase>();
     private float renderPartial;
     private EntityPlayer interactionPlayer;
@@ -102,6 +105,8 @@ public final class RestraintClient {
         ModelVillager villager;
         boolean leftArm, rightArm, leftLeg, rightLeg, chair, cross, wheel;
         float limb, previousLimb, swing;
+        boolean intake;
+        float yaw, previousYaw, headYaw, previousHeadYaw;
         ItemStack held;
     }
     private static boolean rigid(RestraintState state) {
@@ -312,11 +317,35 @@ public final class RestraintClient {
             if(frame.chair || frame.wheel) frame.villager.leftVillagerLeg.showModel = frame.villager.rightVillagerLeg.showModel = false;
         }
         if(state.device || state.incapacitated()) event.entity.limbSwingAmount = 0;
-        if(frame.villager != null && event.entity instanceof EntityVillager && device instanceof TileEntityWoodchipper
-                && ((TileEntityWoodchipper) device).processingOccupant(event.entity)) {
-            struggle(event, (TileEntityWoodchipper) device);
+        if(event.entity instanceof EntityVillager && device instanceof TileEntityWoodchipper) {
+            TileEntityWoodchipper chipper = (TileEntityWoodchipper) device;
+            if(chipper.holdsVillager((EntityVillager) event.entity)) {
+                intake(event, frame, chipper);
+                if(frame.villager != null && chipper.processingOccupant(event.entity)) struggle(event, chipper);
+            }
         }
         frames.push(frame);
+    }
+
+    private void intake(RenderLivingEvent.Pre event, Frame frame, TileEntityWoodchipper chipper) {
+        EntityLivingBase entity = event.entity;
+        frame.intake = true;
+        frame.yaw = entity.renderYawOffset;
+        frame.previousYaw = entity.prevRenderYawOffset;
+        frame.headYaw = entity.rotationYawHead;
+        frame.previousHeadYaw = entity.prevRotationYawHead;
+        entity.renderYawOffset = entity.prevRenderYawOffset = -chipper.yaw();
+        entity.rotationYawHead = entity.prevRotationYawHead = -chipper.yaw();
+
+        // Define the plane at the fixed hopper rim before moving the model and its restraint overlays.
+        GL11.glPushAttrib(GL11.GL_TRANSFORM_BIT | GL11.GL_ENABLE_BIT);
+        hopperPlane.clear();
+        hopperPlane.put(0).put(1).put(0).put(-event.y).flip();
+        GL11.glClipPlane(GL11.GL_CLIP_PLANE0, hopperPlane);
+        GL11.glEnable(GL11.GL_CLIP_PLANE0);
+        // ModelVillager spans 24 pixels below the neck and 10 above it, at RenderVillager's native scale.
+        float height = 34F / 16F * 0.9375F * (entity.isChild() ? 0.5F : 1F);
+        GL11.glTranslatef(0F, -height * chipper.intakeFraction(renderPartial), 0F);
     }
 
     private void struggle(RenderLivingEvent.Pre event, TileEntityWoodchipper chipper) {
@@ -324,12 +353,12 @@ public final class RestraintClient {
         float impulse = chipper.grindImpulse(renderPartial);
         float shake = MathHelper.sin(time * 2.7F) + 0.6F * MathHelper.sin(time * 1.73F);
         float sway = MathHelper.sin(time * 0.81F + 1.7F * MathHelper.sin(time * 0.37F));
-        float strength = 0.35F + impulse;
+        float strength = (0.35F + impulse) * (1F - chipper.intakeFraction(renderPartial));
         GL11.glTranslated(event.x, event.y, event.z);
         GL11.glRotatef(chipper.yaw(), 0, 1, 0);
-        GL11.glTranslatef(0.045F * shake * strength, -0.08F * impulse, 0.035F * sway);
-        GL11.glRotatef(10F * sway * strength, 0, 0, 1);
-        GL11.glRotatef(12F * impulse + 5F * shake, 1, 0, 0);
+        GL11.glTranslatef(0.02F * shake * strength, 0F, 0.015F * sway * strength);
+        GL11.glRotatef(3F * sway * strength, 0, 0, 1);
+        GL11.glRotatef((4F * impulse + 2F * shake) * strength, 1, 0, 0);
         GL11.glRotatef(-chipper.yaw(), 0, 1, 0);
         GL11.glTranslated(-event.x, -event.y, -event.z);
         // Vanilla computes its leg angles during render. Supply a temporary kick instead of editing shared parts.
@@ -369,6 +398,13 @@ public final class RestraintClient {
         event.entity.prevLimbSwingAmount = frame.previousLimb;
         event.entity.limbSwing = frame.swing;
         if(frame.held != null) event.entity.setCurrentItemOrArmor(0, frame.held);
+        if(frame.intake) {
+            event.entity.renderYawOffset = frame.yaw;
+            event.entity.prevRenderYawOffset = frame.previousYaw;
+            event.entity.rotationYawHead = frame.headYaw;
+            event.entity.prevRotationYawHead = frame.previousHeadYaw;
+            GL11.glPopAttrib();
+        }
         GL11.glPopMatrix();
     }
 }

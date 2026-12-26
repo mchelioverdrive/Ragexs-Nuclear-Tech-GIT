@@ -167,3 +167,7 @@ Clover and the Human-Scale Parasites have original articulated models, positiona
 2026-12-22 21:58 — Simplify woodchipper occupant activation
 
 One right-click finds and secures a restrained or incapacitated occupant near the hopper and begins processing when sufficient power is available. All faces accept RTM power connections, including adjacent energy storage. Occupant processing ignores redstone, pauses when power runs short, and resets after the occupant dies. Automatic material processing retains its recipes and redstone pause. Activation messages identify the failed condition, and the inventory shows when an active occupant is waiting for power.
+
+2026-12-25 23:55 — Synchronize woodchipper villager intake and limb textures
+
+Villagers descend through the hopper rim across powered damage cycles and pause when the machine stops. A fatal blade hit removes the villager after normal death handling. The first grind can eject one limb per captive. Each observer uses the tracked villager's texture, with the synchronized profession as a fallback.

@@ -117,7 +117,7 @@ public final class ExecutionEffectsClient {
 
     public static void emit(Minecraft mc, WorldClient world, Cue cue, double x, double y, double z, int rotation,
             int channels, float intensity, int maxParticles, int maxDecals, int decalTicks, int distance,
-            int fragmentTicks, int profession) {
+            int fragmentTicks, int profession, int villagerId) {
         if(mc.renderViewEntity == null || distance < 1 || distance > ExecutionEffectsConfig.DISTANCE_LIMIT
                 || !Double.isFinite(x) || !Double.isFinite(y) || !Double.isFinite(z)
                 || !Float.isFinite(intensity) || intensity <= 0F || intensity > 8F) return;
@@ -133,7 +133,7 @@ public final class ExecutionEffectsClient {
         int limit = Math.min(remainingParticles, Math.min(maxParticles, ExecutionEffectsConfig.PARTICLE_LIMIT));
         if(cue == Cue.CHIPPER_EJECT && (channels & DEBRIS) != 0 && limit > 0 && fragmentTicks > 0
                 && (density >= 1F || random.nextFloat() < density)) {
-            mc.effectRenderer.addEffect(new WoodchipperLimb(world, x, y, z, forwardX, forwardZ, fragmentTicks, profession));
+            mc.effectRenderer.addEffect(new WoodchipperLimb(world, x, y, z, forwardX, forwardZ, fragmentTicks, profession, villagerId));
             --limit;
             --remainingParticles;
         }

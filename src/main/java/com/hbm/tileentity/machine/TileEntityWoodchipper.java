@@ -47,6 +47,10 @@ public final class TileEntityWoodchipper extends TileEntityRestraintDevice imple
     private int nextGrind, nextSpray, lastGrind;
     // Mob UUIDs differ between server and client in 1.7.10. Match the render target by runtime ID.
     private int processingEntityId = -1;
+    private boolean limbEjected;
+    private float intake, intakeStep;
+    private float previousIntake, clientIntake;
+    private int ticksSinceSync;
     private ItemStack progressInput;
     private boolean powerConnectionsRegistered;
     private Values appliedSettings;
@@ -169,11 +173,23 @@ public final class TileEntityWoodchipper extends TileEntityRestraintDevice imple
         if(active == value) return;
         super.setActive(value);
         if(!value) {
-            processingEntityId = -1;
+            intakeStep = 0F;
             cycle = 0;
             nextGrind = nextSpray = lastGrind = 0;
         }
         updateMotor(value, false);
+    }
+
+    @Override public void forget() {
+        resetIntake();
+        super.forget();
+    }
+
+    private void resetIntake() {
+        processingEntityId = -1;
+        limbEjected = false;
+        intake = intakeStep = previousIntake = clientIntake = 0F;
+        ticksSinceSync = 0;
     }
 
     private static boolean mayHurt(EntityLivingBase occupant, EntityPlayer player) {
@@ -232,12 +248,28 @@ public final class TileEntityWoodchipper extends TileEntityRestraintDevice imple
             nextGrind = 4 + worldObj.rand.nextInt(4);
             nextSpray = 1;
             lastGrind = 0;
+            // Recalculate the remaining travel at each strike. Damage can change during processing.
+            if(occupant instanceof EntityVillager && settings.damage > 0F) {
+                float hits = Math.max(1F, MathHelper.ceiling_float_int(occupant.getHealth() / settings.damage));
+                intakeStep = (1F - intake) / (hits * HIT_PERIOD);
+            } else intakeStep = 0F;
         }
+        if(cycle < HIT_PERIOD && intakeStep > 0F) intake = Math.min(1F - intakeStep, intake + intakeStep);
         if(cycle == HIT_PERIOD) {
             cycle = lastGrind = 0;
             // An accepted death emits its own cue and releases the captive synchronously.
-            if(settings.damage > 0F && executionHit(occupant, Restraints.BLADE, settings.damage) && settings.particles && owns(occupant))
-                emitExecutionEffect(Cue.CHIPPER_HIT, occupant, outlet(0));
+            float health = occupant.getHealth();
+            if(settings.damage > 0F && executionHit(occupant, Restraints.BLADE, settings.damage)) {
+                if(occupant instanceof EntityVillager && occupant.dead && !owns(occupant)) {
+                    // Native death, drops and execution credit have finished. Skip the standing corpse animation.
+                    occupant.setDead();
+                } else if(owns(occupant)) {
+                    if(occupant.getHealth() < health) intake = Math.min(0.99F, intake + intakeStep);
+                    if(settings.particles) emitExecutionEffect(Cue.CHIPPER_HIT, occupant, outlet(0));
+                }
+            }
+            // A resisted strike must leave a visible occupant, even after repeated attempts.
+            if(occupant.getHealth() >= health) intakeStep = 0F;
         } else if(cycle == nextGrind) {
             boolean first = cycle < 10;
             lastGrind = cycle;
@@ -247,7 +279,11 @@ public final class TileEntityWoodchipper extends TileEntityRestraintDevice imple
             playMachineSound("hbm:block.woodchipperCrunch", 0.85F, 0.95F);
             boolean eject = first && occupant instanceof EntityVillager;
             if(eject) playMachineSound("mob.villager.hit", 1.1F, 1.16F);
-            if(settings.particles) emitExecutionEffect(eject ? Cue.CHIPPER_EJECT : Cue.CHIPPER_GRIND, occupant, outlet(0));
+            if(settings.particles) {
+                boolean spawnLimb = eject && !limbEjected;
+                if(spawnLimb) limbEjected = true;
+                emitExecutionEffect(spawnLimb ? Cue.CHIPPER_EJECT : Cue.CHIPPER_GRIND, occupant, outlet(0));
+            }
         } else if(settings.particles && cycle >= nextSpray) {
             nextSpray = cycle + 2 + worldObj.rand.nextInt(3);
             emitExecutionEffect(Cue.CHIPPER_SPRAY, occupant, outlet(0));
@@ -335,6 +371,12 @@ public final class TileEntityWoodchipper extends TileEntityRestraintDevice imple
 
     @SideOnly(Side.CLIENT)
     private void updateClient() {
+        previousIntake = clientIntake;
+        if(processingOccupant() && intakeStep > 0F) {
+            // Follow the powered clock between four-tick updates, even when the rotor cycle wraps.
+            float target = Math.min(0.99F, intake + Math.min(4, ++ticksSinceSync) * intakeStep);
+            clientIntake += MathHelper.clamp_float(target - clientIntake, 0F, 1.5F * intakeStep);
+        }
         previousAngle = angle;
         if(!spinning) {
             stopMotor();
@@ -375,6 +417,16 @@ public final class TileEntityWoodchipper extends TileEntityRestraintDevice imple
     }
 
     @SideOnly(Side.CLIENT)
+    public boolean holdsVillager(EntityVillager entity) {
+        return captive != null && processingEntityId == entity.getEntityId();
+    }
+
+    @SideOnly(Side.CLIENT)
+    public float intakeFraction(float partial) {
+        return previousIntake + (clientIntake - previousIntake) * partial;
+    }
+
+    @SideOnly(Side.CLIENT)
     public float grindImpulse(float partial) {
         float elapsed = animationCycle(partial) - lastGrind;
         return MathHelper.clamp_float(1F - elapsed / 5F, 0F, 1F);
@@ -396,7 +448,7 @@ public final class TileEntityWoodchipper extends TileEntityRestraintDevice imple
         stopMotor();
         powerConnectionsRegistered = false;
         active = spinning = cuttingWood = false;
-        processingEntityId = -1;
+        resetIntake();
         operator = null;
         cycle = 0;
         super.onChunkUnload();
@@ -429,6 +481,8 @@ public final class TileEntityWoodchipper extends TileEntityRestraintDevice imple
         buffer.writeBoolean(showParticles);
         buffer.writeInt(lastGrind);
         buffer.writeInt(processingEntityId);
+        buffer.writeFloat(intake);
+        buffer.writeFloat(intakeStep);
     }
 
     @Override public void deserialize(ByteBuf buffer) {
@@ -440,7 +494,12 @@ public final class TileEntityWoodchipper extends TileEntityRestraintDevice imple
         cuttingWood = buffer.readBoolean();
         showParticles = buffer.readBoolean();
         lastGrind = buffer.readInt();
+        int previousId = processingEntityId;
         processingEntityId = buffer.isReadable(4) ? buffer.readInt() : -1;
+        intake = buffer.isReadable(8) ? buffer.readFloat() : 0F;
+        intakeStep = buffer.isReadable(4) ? buffer.readFloat() : 0F;
+        ticksSinceSync = 0;
+        if(previousId != processingEntityId || !spinning) previousIntake = clientIntake = intake;
         if(!spinning) stopMotor();
     }
 
@@ -452,7 +511,7 @@ public final class TileEntityWoodchipper extends TileEntityRestraintDevice imple
     @Override public void readFromNBT(NBTTagCompound tag) {
         super.readFromNBT(tag);
         active = false;
-        processingEntityId = -1;
+        resetIntake();
         operator = null;
         cycle = 0;
         progress = Math.max(0, Math.min(1199, tag.getInteger("progress")));
