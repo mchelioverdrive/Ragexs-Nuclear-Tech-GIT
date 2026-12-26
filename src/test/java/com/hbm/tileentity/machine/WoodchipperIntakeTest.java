@@ -107,16 +107,13 @@ public class WoodchipperIntakeTest {
                     double x = approach[0], z = approach[1];
                     for(int r = 0; r < rotation; r++) { double oldX = x; x = 1-z; z = oldX; }
                     mob.setPosition(8+x,64+height,8+z);
-                    // Apply the same vertical AABB clipping as Entity.moveEntity against the actual frame.
-                    AxisAlignedBB body = mob.boundingBox.copy();
-                    double dy = -height;
-                    List<AxisAlignedBB> collisions = new ArrayList<>();
-                    world.machine.addCollisionBoxesToList(world,8,64,8,body.addCoord(0,dy,0),collisions,mob);
-                    for(AxisAlignedBB collision : collisions) dy = collision.calculateYOffset(body,dy);
-                    mob.setPosition(mob.posX,mob.posY+dy,mob.posZ);
+                    mob.moveEntity(0, -height, 0);
                     String label = mob.getClass().getSimpleName()+" child="+mob.isChild()+" rotation="+rotation+" height="+height+" offset="+x+","+z;
                     assertTrue(label, MachineWoodchipper.touchesIntake(intake,mob.boundingBox));
                     assertTrue(label, canCapture(tile,mob));
+                    tile.position(mob);
+                    assertEquals(label, 65D, mob.boundingBox.minY, 0.0001D);
+                    assertTrue(label, world.func_147461_a(mob.boundingBox).isEmpty());
                 }
             }
         }
@@ -202,6 +199,11 @@ public class WoodchipperIntakeTest {
             return Blocks.air;
         }
         @Override public int getBlockMetadata(int x,int y,int z) { return rotation; }
+        @Override public List getEntitiesWithinAABBExcludingEntity(Entity entity, AxisAlignedBB bounds) {
+            return Collections.emptyList();
+        }
+        @Override public boolean func_147470_e(AxisAlignedBB bounds) { return false; }
+        @Override public void playSoundAtEntity(Entity entity, String sound, float volume, float pitch) {}
         @Override protected IChunkProvider createChunkProvider() {
             return (IChunkProvider)Proxy.newProxyInstance(IChunkProvider.class.getClassLoader(),new Class<?>[]{IChunkProvider.class},
                     (proxy,method,args) -> method.getReturnType()==boolean.class ? true : null);

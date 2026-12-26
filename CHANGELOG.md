@@ -1,3 +1,7 @@
+2026-12-26 03:52 — Secure woodchipper landings
+
+The woodchipper now catches mobs inside the hopper and intercepts direct fall damage on the rim, including horse landings. Captured mobs stay centered while their AI and jumping are suspended. The existing processing sequence retains the individual cut timings, effects and drops.
+
 2026-12-26 03:42 - Automatic woodchipper mob intake
 
 Powered woodchippers now automatically capture compatible mobs whose hitboxes reach the hopper rim or opening, without requiring restraints or a right-click. Wide animals and small mobs share the same rotated intake detection, and the existing server-owned restraint and processing sequence handles each occupant. Automatic capture respects the entity processing settings, clear space and power requirements; players still require explicit PvP-checked interaction.
